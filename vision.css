@@ -4,7 +4,7 @@
 .vision .sellos[hidden]{display:none}
 .vision form{--tinta:#ffcf80;--borde:#ffc6769c;--sombra:#fcb4462b;text-align:center;width:min(45%,240px);color:var(--tinta)}
 .vision form+form{--tinta:#a6f5ee;--borde:#7bd7dba6;--sombra:#83d9ff2b}
-.vision label{display:block;font:normal clamp(17px,2.7vh,25px)/1.15 Fra,serif;letter-spacing:.04em;margin-bottom:9px;text-shadow:0 2px 6px #030816,0 0 15px var(--sombra)}
+.vision label{display:flex;align-items:center;justify-content:center;min-height:2.3em;font:normal clamp(17px,2.7vh,25px)/1.15 Fra,serif;letter-spacing:.04em;margin-bottom:9px;text-shadow:0 2px 6px #030816,0 0 15px var(--sombra)}
 .vision .cerrojo{display:flex;align-items:center;height:48px;color:inherit;background:linear-gradient(to bottom,#0b1021d9,#060816fa);border:1px solid var(--borde);border-radius:8px;box-shadow:0 0 21px var(--sombra),inset 0 0 14px #b19dff0b}
 .vision .cerrojo:focus-within{border-color:var(--tinta);box-shadow:0 0 16px var(--sombra)}
 .vision .cerrojo>svg{width:17px;margin-left:12px;flex-shrink:0}

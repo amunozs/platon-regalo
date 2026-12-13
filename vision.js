@@ -309,7 +309,7 @@ const Aparicion=(()=>{
 // Claves de ensayo hasta que se decidan las pistas físicas.
 const clavesCuadros=['LUZ','SOMBRA'];
 function vision(){
- const nombres=['Velázquez','Klee'],pintar=Aparicion.construir();
+ const nombres=['El Cristo de las derivadas','El robot juzgón'],pintar=Aparicion.construir();
  const candado='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 10V7a5 5 0 0 1 10 0v3"/><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M12 15v2"/></svg>';
  const flecha='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
  play.innerHTML=`<section class="scene fill vision">
