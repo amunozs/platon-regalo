@@ -1,9 +1,10 @@
 'use strict';
 // La cámara mira al exterior. El lado derecho en pantalla es el del sofá.
+const gesto={toques:[7.38,8.04],miau:13.12,espera:14.36};
 const Ventana=(()=>{
  const {sin,cos,PI,abs,max,min}=Math;
  const {puestos}=Palomar;
- function crear({M,Model,group,vec,cam,cat,ease,mix,sat},juego){
+ function crear({M,Model,group,vec,cam,cat,ease,mix,sat,sofa},juego){
    const world=new M.Scene();
    world.background=new M.Color(0x121832);
    let semilla=43;
@@ -88,6 +89,35 @@ const Ventana=(()=>{
      marco.c[j]*=luz*borde;marco.c[j+1]*=luz*borde;marco.c[j+2]*=borde
    }
    marco.mesh(world);
+   // El contraplano se asoma al rincón del salón junto al sofá.
+   const dentro=group(world);
+   if(sofa){
+     const copia=sofa.clone();copia.geometry=sofa.geometry.clone();
+     copia.visible=true;copia.position.set(-.19,-.925,3.575);copia.rotation.y=PI;
+     dentro.add(copia)
+   }
+   const interior=new Model(0);
+   interior.wall(2.07,.6,2.4,.09,3.1,3.14,0xb8a195);
+   interior.wall(2,-.87,2.4,.07,.109,3.14,0x825342);
+   interior.wall(.48,.52,3.88,3.1,3.1,.07,0x736376);
+   const paso=.22/13;
+   for(let i=-4;i<9;i++)for(let j=0;j<12;j++){
+     const x=.22*i,z=.895+.22*j;
+     const tabla=(a,b,w,d,color)=>{
+       const k=interior.vert(x+a*paso,-.925,z+b*paso,color);
+       interior.vert(x+(a+w)*paso,-.925,z+b*paso,color);
+       interior.vert(x+(a+w)*paso,-.925,z+(b+d)*paso,color);
+       interior.vert(x+a*paso,-.925,z+(b+d)*paso,color);interior.face(k,k+1,k+2,k+3)
+     };
+     const tono=()=>[0xad7650,0x935e40,0xb57b56,0xaa7044][Math.floor(rand()*4)];
+     tabla(5,5,3,3,0x41232b);
+     for(let k=0;k<3;k++){
+       const h=5/3,u=k*h;
+       tabla(5,u,8,h,tono());tabla(0,8+u,8,h,tono());
+       tabla(u,0,h,8,tono());tabla(8+u,5,h,8,tono())
+     }
+   }
+   interior.mesh(dentro);
    const bombillas=[];
    const guirnalda=new Model(2);
    let prev;
@@ -211,12 +241,56 @@ const Ventana=(()=>{
      gr.addColorStop(1,'rgba('+color+',0)');
      ctx.fillStyle=gr;ctx.fillRect(x-r,y-r,r*2,r*2)
    }
+   // El reflejo se limita al paño de cristal entre el carril y el marco.
+   // Tanto la huella como el brillo de contacto se proyectan sobre ese plano.
+   function reflejo(W,H,u,tiempo){
+     const proy=(x,y)=>{
+       const v=vec(x,y,.842).project(cam);
+       return [(v.x+1)*W/2,(1-v.y)*H/2]
+     };
+     const esquina=proy(.919,-.873),base=proy(.25,-.873),alto=proy(.919,.65);
+     const borde=(x)=>esquina[1]+(x-esquina[0])*(base[1]-esquina[1])/(base[0]-esquina[0]);
+     const lateral=y=>esquina[0]+(y-esquina[1])*(alto[0]-esquina[0])/(alto[1]-esquina[1]);
+     const contacto=proy(.602,-.69);
+     const r=abs(contacto[1]-proy(.602,-.59)[1]);
+     ctx.save();ctx.globalAlpha=u;
+     ctx.beginPath();ctx.moveTo(-2,-2);ctx.lineTo(lateral(-2),-2);
+     ctx.lineTo(...esquina);ctx.lineTo(-2,borde(-2));ctx.closePath();ctx.clip();
+     const tinte=ctx.createLinearGradient(0,0,esquina[0],0);
+     tinte.addColorStop(0,'#69caff11');tinte.addColorStop(.63,'#7ec8fa33');
+     tinte.addColorStop(.95,'#8bd3ff27');tinte.addColorStop(1,'#e2ffff10');
+     ctx.fillStyle=tinte;ctx.fillRect(0,0,W,H);
+     const x=contacto[0],y=contacto[1];
+     const luz=ctx.createLinearGradient(x-3*r,y-r,x+.5*r,y-2.55*r);
+     for(const [k,c] of [[0,0],[.28,.03],[.281,.19],[.48,.08],[.481,0],[.54,0],[.542,.26],[.59,.18],[.591,.015],[1,0]])
+       luz.addColorStop(k,'rgba(194,234,255,'+c+')');
+     ctx.fillStyle=luz;ctx.fillRect(0,0,W,H);
+     ctx.strokeStyle='#c2edff91';ctx.lineWidth=1.5;
+     ctx.beginPath();ctx.moveTo(...esquina);ctx.lineTo(0,borde(0));ctx.stroke();
+     // Breve vaho de la almohadilla tras los dos toques.
+     for(const instante of gesto.toques){
+       const desde=tiempo-instante;
+       if(desde<0||desde>2.65)continue;
+       const pulso=1-ease(0,.37,desde);
+       ctx.globalAlpha=u;
+       glow(vec(.602,-.69,.842),r*1.72,.38*pulso,W,H,'191,227,255');
+       ctx.globalAlpha=u*.54*(1-ease(.26,2.65,desde));
+       ctx.fillStyle='#d5f4ff';
+       ctx.save();ctx.translate(x,y);ctx.transform(.52,-.12,0,1,0,0);
+       for(const [dx,dy,w,h] of [[0,.09,.36,.25],[-.38,-.16,.11,.15],[-.13,-.34,.116,.18],[.13,-.34,.116,.18],[.38,-.16,.11,.15]]){
+         ctx.beginPath();ctx.ellipse(dx*r,dy*r,w*r,h*r,dx*.8,0,2*PI);ctx.fill()
+       }
+       ctx.restore()
+     }
+     ctx.restore()
+   }
    let giro=0;
    function frame(dt,reloj,W,H){
      const {fase,t,p,etapa,indice,numero,elegida,fila}=juego.avanzar(dt);
      const entrando=fase==='llegada',buscando=fase==='vuelo',fallo=fase==='fallo';
      const final=fase==='caida'||fase==='suelo';
-     const tiempo=fase==='suelo'?6:final?t:0;
+     const tiempo=fase==='suelo'?gesto.espera+t:final?t:0;
+     const abrirEncuadre=ease(5.18,6.98,tiempo);
      const abrir=entrando&&motion?ease(0,1.34,t):1;
      const vuelos=buscando?aves.map((_,id)=>Palomar.vuelo(etapa,id,p)):null;
      const aire=vuelos?vuelos.reduce((sum,v)=>sum+v.aire,0)/aves.length:0;
@@ -310,14 +384,24 @@ const Ventana=(()=>{
        f.rotation.x=i===0?.18*suelo:0
      });
      const salto=ease(.63,1.06,tiempo)*(1-ease(1.13,1.68,tiempo));
-     const rasca=ease(2.13,2.65,tiempo)*(1-ease(4.36,5.25,tiempo));
      const seguir=ease(1.38,3.8,tiempo);
-     cat.base.position.set(-.046+.175*seguir,-.924+.264*salto,1.36-.064*salto);
-     marca.position.x=cat.base.position.x;
-     cat.base.rotation.y=PI-.1-.32*seguir;
-     cat.animate(reloj,dt,0,0,false,0);
+     // Durante el plano detalle, Platón se acerca al lado derecho del estor.
+     const acercar=ease(3.35,5.24,tiempo),pasos=ease(5.24,6.98,tiempo);
+     const mirar=ease(8.92,9.73,tiempo)-ease(10.98,11.49,tiempo)+ease(12.29,12.95,tiempo);
+     const espera=fase==='suelo'&&motion?(t+2)%8.6:0;
+     const ojos=mirar-ease(6,6.62,espera)+ease(7.51,8.19,espera);
+     const voz=ease(gesto.miau,gesto.miau+.18,tiempo)*(1-ease(gesto.miau+.62,gesto.miau+1,tiempo));
+     const inclinar=ojos*(.036*sin(reloj*1.63)-.15*ease(9.63,10.05,tiempo)+.22*ease(11.93,12.92,tiempo));
+     const pata=gesto.toques.reduce((total,t0)=>total+ease(t0-.27,t0,tiempo)*(1-ease(t0+.11,t0+.38,tiempo)),0);
+     const girar=ease(9.03,9.81,tiempo);
+     const andar=.44*sin(PI*pasos)+.28*sin(PI*girar);
+     cat.base.position.set(mix(-.046+.175*seguir,.697,acercar),-.924+.264*salto,1.36-.064*salto+.46*acercar-.514*pasos+.074*girar);
+     marca.position.x=cat.base.position.x;marca.position.z=cat.base.position.z;
+     cat.base.rotation.y=PI+mix(-.1-.32*seguir,0,acercar)+.46*girar;
+     marca.rotation.y=cat.base.rotation.y;
+     cat.animate(reloj,dt,andar,0,false,0);
      giro=mix(giro,-sat(mirada,-.9,.9)*.78,1-Math.exp(-7*dt));
-     cat.vigilar(giro,-.36-.29*altura+.99*seguir,salto,rasca,reloj,
+     cat.vigilar(giro,-.36-.29*altura+.99*seguir,salto,reloj,
        etapa?.tipo==='parar'&&motion?sin(p*PI*3)*sin(p*PI)*.22:0);
      // El encuadre se define en metros de barandilla, también en horizontal.
      const proporcion=W/H;
@@ -336,7 +420,13 @@ const Ventana=(()=>{
      ojo.lerp(vec(finX,-.43,finZ),cerca);
      ojo.z-=.258*sin(cerca*PI);
      punto.lerp(vec(.826,-.918,.697),cerca);
-     const campo=mix(mix(ancho,max(1.72,1.32*proporcion),baja),max(.51,.42*proporcion),cerca);
+     const primerPlano=motion?(ease(8.78,9.98,tiempo)-ease(10.67,11.66,tiempo)):0;
+     ojo.lerp(vec(-.51+.23*primerPlano,-.35-.063*primerPlano,1.21),abrirEncuadre);
+     punto.lerp(vec(.684-.124*primerPlano,-.601+.151*primerPlano,1.008+.021*girar+.107*primerPlano),abrirEncuadre);
+     const conjunto=max(.945,1.01*proporcion),retrato=max(.663,.76*proporcion);
+     const campo=mix(mix(mix(ancho,max(1.72,1.32*proporcion),baja),max(.51,.42*proporcion),cerca),
+       mix(conjunto,retrato,primerPlano),abrirEncuadre);
+     if(abrirEncuadre>0)cat.pedir(ojo,papel.position,ojos,pata,inclinar,voz);
      cam.position.copy(ojo);cam.lookAt(punto);cam.zoom=1;
      cam.fov=360/PI*Math.atan(campo/(2*ojo.distanceTo(punto)*proporcion));
      cam.updateProjectionMatrix();cam.updateMatrixWorld();
@@ -345,8 +435,12 @@ const Ventana=(()=>{
      ctx.globalCompositeOperation='lighter';
      if(abrir>.93&&tiempo<1.6)glow(moon.position,min(W,H)*.24,.15*ease(.93,1,abrir)*(1-ease(1,1.6,tiempo)),W,H,'255,199,136');
      if(tiempo<1.28)for(const bulb of bombillas)glow(vec(bulb.x,bulb.y+luzY,bulb.z),min(W,H)*.093,.39,W,H);
-     if(papel.visible)glow(papel.position,min(W,H)*(.092+.17*cerca),.14+.047*sin(reloj*4),W,H);
+     if(papel.visible){
+       const calidez=abrirEncuadre*(1-ojos);
+       glow(papel.position,min(W,H)*(.092+.17*cerca-.118*abrirEncuadre),.14+.11*calidez+.047*sin(reloj*4),W,H)
+     }
      ctx.globalCompositeOperation='source-over';
+     if(abrirEncuadre>.78)reflejo(W,H,ease(.78,1,abrirEncuadre),tiempo);
      if(fase==='elegir'){
        for(const [i,x] of puestos.entries()){
          const at=vec(x,.115,0).project(cam);
@@ -375,12 +469,29 @@ function balcon(){
  let plan=Palomar.ronda(numero,indice);
  let fase,t=0,k=0,fila=null;
  const paso=()=>plan.tramos[k];
+ // La escena se queda en silencio. Un toque recupera la navegación.
+ let timerMandos;
+ function mandos(activar){
+   clearTimeout(timerMandos);
+   document.body.classList.toggle('verMandos',activar);
+   if(activar)timerMandos=setTimeout(()=>mandos(false),4200)
+ }
+ ui.addEventListener('click',e=>{
+   if(!e.target.closest('button')&&(fase==='caida'||fase==='suelo'))
+     mandos(!document.body.classList.contains('verMandos'))
+ });
+ function teclado(e){
+   if(e.key==='Tab'&&(fase==='caida'||fase==='suelo'))mandos(true)
+ }
+ document.addEventListener('keydown',teclado);
  function mando(etiqueta,icono,fn){
    const b=document.createElement('button');b.className='circle';b.setAttribute('aria-label',etiqueta);
    b.innerHTML=ico(icono);b.onclick=()=>{if(!dialog.open){init();fn()}};acciones.appendChild(b)
  }
  function pasar(nueva){
    fase=nueva;t=0;
+   document.body.classList.toggle('mirada',fase==='caida'||fase==='suelo');
+   if(fase!=='suelo')mandos(false);
    ui.dataset.fase=fase;acciones.replaceChildren();
    const ganadas=numero-1+Number(['acierto','caida','suelo'].includes(fase));
    [...estrellas.children].forEach((el,i)=>{
@@ -388,7 +499,7 @@ function balcon(){
      el.classList.toggle('actual',i===numero-1)
    });
    estrellas.setAttribute('aria-label',fase==='elegir'?'Elige la paloma del hilo rojo':
-      fase==='fallo'?'Las palomas se van. Vuelves al salón':ganadas===total?'Nota recuperada':'Ronda '+numero+' de '+total);
+      fase==='fallo'?'Las palomas se van. Vuelves al salón':fase==='suelo'?'Platón mira la nota al otro lado del cristal y vuelve a mirarte':ganadas===total?'La nota cae al balcón':'Ronda '+numero+' de '+total);
    botones.forEach(b=>b.hidden=fase!=='elegir');
    if(fase==='llegada')Surco.play('miau',.55);
    if(fase==='lista'){k=0;fila=null}
@@ -455,7 +566,9 @@ function balcon(){
      if(al(1.34))aleteo();
      if(al(2.42))tone(68,.42,.085);
      if(al(4.32))chime(1);
-     if(t>5.34)pasar('suelo')
+     if(gesto.toques.some(al)){tone(97,.112,.12);tone(78,.096,.073,0,'triangle')}
+     if(al(gesto.miau))Surco.play('miau',.95);
+     if(t>=gesto.espera)pasar('suelo')
    }
    const etapa=fase==='vuelo'?paso():null;
    return {fase,t,p:etapa?t/etapa.segundos:0,etapa,indice,numero,elegida,fila}
@@ -463,5 +576,9 @@ function balcon(){
  pasar(g.mensajera?'caida':'llegada');
  registerExit();
  const stop=Casa.start('balcon',{avanzar,botones});
- cleanup=()=>{stop();unregisterExit()}
+ cleanup=()=>{
+   mandos(false);document.body.classList.remove('mirada');
+   document.removeEventListener('keydown',teclado);
+   stop();unregisterExit()
+ }
 }

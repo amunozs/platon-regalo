@@ -220,6 +220,10 @@ function kitten(other=false){
  head.rod([0,-.07,.192],[0,-.041,.19],.005,.028,0xef948d,10);
  head.ball(0,-.043,.193,.026,.009,.022,0xf5ada2,10,6);
  head.ball(0,-.11,.132,.066,.032,.04,fur).mesh(skull);
+ const boca=new Model(0);
+ boca.ball(0,-.104,.181,.028,.026,.008,0x391e29,18,10);
+ boca.ball(0,-.116,.188,.018,.009,.004,0xe68c8f,14,7);
+ const miau=boca.mesh(skull);miau.visible=false;
 
  for(let side of [-1,1])for(let front of [-1,1]){
   const pivot=group(base,.095*side,.288,front*.195),shin=group(pivot,0,-.116,front>0?-.008:.015);
@@ -241,6 +245,7 @@ function kitten(other=false){
  }
  let phase=0;
  function animate(time,dt,speed,air,mode,call){
+  miau.visible=false;skull.rotation.order='XYZ';
   const k=sat(speed/1.5),jump=sat(abs(air)*.32);
   phase+=speed*dt*9.5;
   let breathe=sin(time*2.7)*.006,step=sin(phase*2)*.012*k;
@@ -281,18 +286,38 @@ function kitten(other=false){
   }
   rib.rotation.x+=hit*.16
  }
- function vigilar(x,y,salto,rasca,t,sacudida=0){
+ function vigilar(x,y,salto,t,sacudida=0){
    skull.rotation.y=x;
    skull.rotation.x=y;
    skull.rotation.z=sin(t*2.7)*.043+sacudida;
    rib.rotation.x-=.37*salto;
    for(const {pivot,shin,front,side} of legs)if(front>0){
-     pivot.rotation.x-=salto*(1.65+.19*side)+rasca*(1.4+.42*sin(t*16+side));
-     shin.rotation.x+=salto*.18+rasca*.39;
+     pivot.rotation.x-=salto*(1.65+.19*side);
+     shin.rotation.x+=salto*.18;
    }
    tail.forEach((p,i)=>{p.rotation.x*=.14;p.rotation.y=(i===0?.85:.19)+.05*sin(t*4-i*.64)})
  }
- return {base,animate,chase,reactToName,vigilar}
+ // Mirar primero el papel y luego el objetivo de la cámara. El cuello
+ // acompaña al giro de los hombros y la pata más cercana toca el vidrio.
+ function pedir(ojo,nota,mirar,toque,inclinacion,voz){
+   const origen=skull.getWorldPosition(vec());
+   function angulos(destino){
+     const v=destino.clone().sub(origen);
+     return [atan2(-v.x,-v.z)+PI-base.rotation.y,-atan2(v.y,hypot(v.x,v.z))]
+   }
+   const [a,b]=angulos(nota),[c,d]=angulos(ojo);
+   // Limitar el giro hacia el marco cuando la nota le queda de lado.
+   const yaw=mix(max(.095+PI-base.rotation.y,a),c,mirar),pitch=mix(min(.81,b),d,mirar);
+   skull.rotation.set(pitch-.065*voz,yaw,inclinacion,'YXZ');
+   if(toque>0){
+     const pata=legs.find(l=>l.front>0&&l.side===1);
+     pata.pivot.rotation.x=-1.05*toque;
+     pata.shin.rotation.x=-.52*toque+.52*sin(PI*toque)
+   }
+   miau.visible=voz>.02;
+   miau.scale.y=voz;miau.position.y=-.088*(1-voz)
+ }
+ return {base,animate,chase,reactToName,vigilar,pedir}
 }
 const X=2.2,Z=2.88,obstacles=[],walls=[],sparks3=[],floating=[],balls=[],glows=[],occlusion=[];
 const block=(x,z,a,b,h,bottom=0)=>obstacles.push({x,z,a:a*.5,b:b*.5,h,bottom});
@@ -1602,7 +1627,7 @@ function start(kind,num=0){
  const stage=$('#immersive');stage.append(board,fx);size();
  if(mode==='balcon'){
    fxc.clearRect(0,0,W,H);
-   ventana=Ventana.crear({M,Model,group,vec,cam,cat,ease,mix,sat},num)
+   ventana=Ventana.crear({M,Model,group,vec,cam,cat,ease,mix,sat,sofa:scene3.getObjectByName('sofa')},num)
  }
  if(mode==='play'){
 

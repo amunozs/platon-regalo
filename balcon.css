@@ -9,6 +9,9 @@
 @keyframes temblor{25%,75%{transform:translateX(-4px)}50%{transform:translateX(4px)}}
 .balcony[data-fase=vuelo] .constelacion{opacity:.42}
 .balcony[data-fase=suelo] .constelacion{opacity:0}
+.balcony[data-fase=caida] .constelacion{opacity:0;transition-delay:1.04s}
+.mirada :is(#tools,.balcony .goSalon,.balcony footer,#dust){transition:opacity .28s,visibility .28s}
+.mirada:not(.verMandos) :is(#tools,.balcony .goSalon,.balcony footer),.mirada #dust{opacity:0;visibility:hidden;pointer-events:none}
 .balcony footer{position:absolute;bottom:max(5%,var(--bot));left:0;right:0;margin:0;gap:16px}
 .balcony footer .circle{width:50px;height:50px;background:#09162aee}
 #perchas button{position:absolute;border-radius:46%;transform:translate(-50%,-50%);min-height:44px}

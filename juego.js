@@ -2,7 +2,7 @@
 const $=q=>document.querySelector(q), play=$('#play'), dialog=$('#dialog'), tools=$('#tools');
 const T=Noche,test=location.hash==='#ensayo'||new URLSearchParams(location.search).has('ensayo');
 const rehearsal=new URLSearchParams(location.search).get('escena');
-const scenePreview=test&&['libros','disco','balcon'].includes(rehearsal);
+const scenePreview=test&&['libros','disco','balcon','mirada'].includes(rehearsal);
 const clave='platon-reyes-v6'+(test?'-ensayo':'');
 
 const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -62,7 +62,7 @@ function purr(){
 }
 function chord(full=false){(full?[48,55,60,64,67,72,76,79,84]:[64,69,71,76]).forEach((n,j)=>tone(n,2.4,.15,j*(full?.21:.12)))}
 setInterval(()=>{
- if(!audio||!sound||document.hidden||['pads','found','vinyl','author','folio'].includes(scene)||performance.now()<quietUntil||scene==='intro')return;
+ if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['pads','found','vinyl','author','folio'].includes(scene)||performance.now()<quietUntil||scene==='intro')return;
  const bars=[[50,57,62,64,69,66,64,57],[47,54,59,62,66,69,62,54],[43,50,59,62,69,71,66,62],[45,52,59,61,64,69,61,52]];
  const note=bars[Math.floor(tick/8)%4][tick%8];if(tick%8!==7)tone(note,2.45,tick%8===0?.066:.044);tick++;
 },630);
@@ -318,7 +318,12 @@ document.addEventListener('click',e=>{
   inspectScrap,readScraps,ringSample(){Surco.stop();Surco.play('cascabeles',1.25)},insert,lpHint,lpHelp:musicTip,
   audio(){sound=!sound;init();sampler?.mute();if(sound)Surco.warm();if(master)master.gain.value=sound?.5:0;if(sound)tone(72);try{localStorage.setItem('platonaudio',sound?'1':'0')}catch(e){}toolBar()},
   full(){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('La pantalla completa no está disponible en este navegador.'))},
-  start(){if(scenePreview){g=fresh();T.prepare(g);g.avatar=rehearsal==='balcon'?{...Palomar.punto}:rehearsal==='disco'?{x:.81,y:0,z:.43,yaw:-1.55,angle:1.55,pitch:.45}:{x:.24,y:0,z:-1.19,yaw:-.31,angle:2.86,pitch:.42};go('explore')}else go(hasSave?g.page:'intro')},
+  start(){if(scenePreview){
+    g=fresh();T.prepare(g);
+    if(rehearsal==='mirada'){
+      g.avatar={...Palomar.punto};g.mensajera=true;go('balcon');return
+    }
+    g.avatar=rehearsal==='balcon'?{...Palomar.punto}:rehearsal==='disco'?{x:.81,y:0,z:.43,yaw:-1.55,angle:1.55,pitch:.45}:{x:.24,y:0,z:-1.19,yaw:-.31,angle:2.86,pitch:.42};go('explore')}else go(hasSave?g.page:'intro')},
   pet(){Casa.caress();sparks(e.clientX,e.clientY);toast('Platón ronronea. El universo sigue en orden.')},
   begin:()=>go('explore'),menu,close:()=>dialog.close(),home:()=>go('cover'),restart:askRestart,new:restart,
   room(){g.returnSpot=g.avatar;g.roam=true;go('explore')},
