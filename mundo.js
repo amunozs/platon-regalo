@@ -242,11 +242,30 @@ const fur=0xfff3df,maskFur=0x392c32,backFur=0x46363a,black=0x201c2b;
 function kitten(other=false){
  const base=group(scene3),rib=group(base,0,.319,0),skull=group(rib,0,.144,.247),legs=[],tail=[],eyes=[],earParts=[];
  const coat=(x,y,z)=>y<-.28||z>.81||z>.18&&z<.48?fur:other&&sin(8*z+3*x)>-.2?0xc3672e:z>.4?0x664a41:backFur;
- const body=new Model(0).ball(0,0,0,.177,.177,.339,coat,24,20);
- body.ball(0,.026,.188,.161,.191,.144,fur,16,13);
- body.ball(0,.006,-.19,.176,.168,.184,(x,y,z)=>y<-.43?fur:other&&x>0?0xc3763c:backFur,16,12).mesh(rib);
+ // Una misma mancha cruza los tres volúmenes del cuerpo. Coordenadas
+ // locales del tronco, con +Z hacia la cabeza y +X a su izquierda.
+ function pelaje(x,y,z){
+   const borde=z+.013*sin(30*x+2)+.007*sin(52*x);
+   const centro=.017+.022*sin(18*z);
+   const franja=(.035+.023*ease(.04,-.10,z))*ease(-.218,-.145,z);
+   const blanco=max(-.053+.022*sin(18*z+3*x)-y,borde-.151,
+     y>0&&z>-.218?franja-abs(x-centro):-1,
+     x>0&&y>0?.035-abs(z+.071-.16*x):-1,
+     z>.01?.014+.47*z-y:-1);
+   const tono=hex(0x44312d),hombros=hex(0x896e5d),crema=hex(fur);
+   return tono.map((c,i)=>mix(mix(c,hombros[i],ease(-.265,.08,z)),crema[i],ease(-.014,.014,blanco)))
+ }
+ const body=new Model(0);
+ function tramo(y,z,a,b,c,color,n,m){
+   body.ball(0,y,z,a,b,c,other?color:(i,j,k)=>pelaje(i*a,y+j*b,z+k*c),other?n:52,other?m:32)
+ }
+ tramo(0,0,.177,.177,.339,coat,24,20);
+ tramo(.026,.188,.161,.191,.144,fur,16,13);
+ tramo(.006,-.19,.176,.168,.184,(x,y)=>y<-.43?fur:x>0?0xc3763c:backFur,16,12);
+ body.mesh(rib);
  const head=new Model(0);
  head.ball(0,0,0,.205,.178,.177,(x,y,z)=>{
+  if(!other&&z<-.5&&y>-.45)return hex(maskFur).map((c,i)=>mix(c,hex(0x80624d)[i],ease(-.56,-.93,z)));
   const blaze=abs(x-.024)<.172-y*.408+.019*sin(11*y);
   return y<-.48||z>0&&blaze?fur:other&&x<-.10?0xd5813d:maskFur
  },56,40);
@@ -1233,13 +1252,14 @@ function floorAt(x,y,z,r=0){
 function support(){
  const s=state;return floorAt(s.x,s.y,s.z,.052)
 }
+const escalaPlaton=.85, radioPaso=.114*escalaPlaton;
 function walk(dx,dz){
  const s=state;
  for(let axis of ['x','z']){
   let nx=s.x+(axis==='x'?dx:0),nz=s.z+(axis==='z'?dz:0),ok=true;
   for(let o of obstacles){
-   if(s.y>=o.h-.039||s.y+.57<o.bottom||!nearBox(o,nx,nz,.114))continue;
-   if(nearBox(o,s.x,s.z,.114)){
+   if(s.y>=o.h-.039||s.y+.57*escalaPlaton<o.bottom||!nearBox(o,nx,nz,radioPaso))continue;
+   if(nearBox(o,s.x,s.z,radioPaso)){
     if(abs((axis==='x'?nx:nz)-o[axis])>=abs(s[axis]-o[axis]))continue
    }
    ok=false;break
@@ -1425,7 +1445,7 @@ const tabiques=[
  [-2.25,-1.99,-.06,1.59],[-1.28,-.65,-4.55,-4.26],
  [1.207,1.87,2.284,2.563],
  // Hoja abierta, armario y baldas altas del estudio.
- [2.28,2.69,-2.91,-1.92],[2.28,2.98,-1.562,1.4],[3.65,5.6,-2.84,-2.59]
+ [2.28,2.69,-2.91,-1.92],[2.28,2.98,-1.562,Z],[3.65,5.6,-2.84,-2.59]
 ];
 function ajustarVista(s,p){
  const dx=p.x-s.x,dz=p.z-s.z,d=hypot(dx,dz);
@@ -1445,7 +1465,7 @@ function ajustarVista(s,p){
  }
  // Para salvar un respaldo o una mesa, calcular el ángulo mínimo desde
  // el lomo de Platón. Si no queda altura libre se acorta también el brazo.
- const lomo=s.y+.34;
+ const lomo=s.y+.34*escalaPlaton;
  let pendiente=0;
  for(const [,x,z,a,b,h] of occlusion){
    if(h+.13<=lomo)continue;
@@ -1615,7 +1635,7 @@ function positionCamera(dt){
  }
  cam.updateMatrixWorld();
  const interior=mode==='play'&&!intro,mapa=zoom>.001;
- if(interior&&obstacles.some(o=>o.bottom>s.y+.57&&nearBox(o,s.x,s.z,.27)))cam.layers.enable(1);
+ if(interior&&obstacles.some(o=>o.bottom>s.y+.57*escalaPlaton&&nearBox(o,s.x,s.z,.27)))cam.layers.enable(1);
  else cam.layers.disable(1);
  salon.visible=anexo.mostrar(cam,s,mapa,clock,interior);
  for(const [object,k,limit,sign]of walls){
@@ -1780,7 +1800,7 @@ function render(now){
  const realSpeed=hypot(s.vx,s.vz),title=mode==='menu'||mode==='eyes';
  cat.base.position.set(s.x,s.y-.024*landing,s.z);cat.base.rotation.y=title?.57:mix(s.angle,.57,coverT);
  cat.animate(clock,dt,title?0:realSpeed,s.vy,title||exhibit||mode==='found'||coverT>.68,petting);
- ballShadow.position.set(s.x,support()+.009,s.z);friend.base.visible=friendShadow.visible=mode==='play';ballShadow.rotation.y=s.angle;ballShadow.scale.setScalar(1.11-.27*sat(s.y-support()));
+ ballShadow.position.set(s.x,support()+.009,s.z);friend.base.visible=friendShadow.visible=mode==='play';ballShadow.rotation.y=s.angle;ballShadow.scale.setScalar(cat.base.scale.x*(1.11-.27*sat(s.y-support())));
  if(mode==='vision')cat.vigilar(-.1,-.84,0,clock);
  tickToys(dt);arcana();
  fragments.visible=mode==='play'&&roaming&&Noche.atRecord(g);
@@ -1863,6 +1883,7 @@ function start(kind,num=0,desdeArriba=false){
  }
  cam.layers.disable(1);
  petTime=0;cat.base.rotation.set(0,0,0);mode=kind;guiding=null;listening=0;ringStage=0;chapter=num;roaming=mode==='play'&&!!g.roam;elapsed=0;enabled=true;flourish=effect=0;petting=0;reset();coverT=0;
+ cat.base.scale.setScalar(mode==='play'?escalaPlaton:1);
  const stage=$('#immersive');stage.append(board,fx);size();
  if(mode==='balcon'){
    fxc.clearRect(0,0,W,H);
@@ -1871,7 +1892,10 @@ function start(kind,num=0,desdeArriba=false){
  if(mode==='play'){
 
    if(g.avatar){
-     Object.assign(state,g.avatar);state.y=floorAt(state.x,state.y,state.z,.06);
+     Object.assign(state,g.avatar);
+     // Partidas anteriores a la ampliación del armario.
+     if(state.z>1.26&&state.x>2.28&&state.x<3.07)state.x=3.12;
+     state.y=floorAt(state.x,state.y,state.z,.06);
    }else{state.yaw=.59;state.angle=state.yaw+PI}
    wide=desdeArriba||(!roaming&&g.stage==='search');zoom=wide?1:0;
    focoDisco=Noche.station(state.x,state.z)==='vinyl'&&roaming?ease(.54,.91,cos(state.yaw))*ease(4.79,4.35,state.x):0;

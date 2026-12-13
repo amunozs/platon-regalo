@@ -295,15 +295,16 @@ const Ampliacion=(()=>{
    izq.wall(2.654,.625,-1.777,.435,.048,.383,0x38333b,.021);
    izq.wall(2.654,.657,-1.777,.042,.022,.152,negro,.01);
    block(2.654,-1.777,.43,.38,.66);
-   izq.wall(2.598,1.525,-.084,.636,3.05,2.91,roble);
-   izq.wall(2.614,3.031,-.084,.693,.08,2.956,miel,.008);
-   for(let j=0;j<6;j++){
-     let z=-1.287+j*.481;
-     izq.wall(2.93,1.537,z,.048,2.932,.472,j%2?0xc7864b:0xc08349,.006);
+   const inicio=-1.539,largo=fachada-inicio,medio=inicio+largo/2,hoja=largo/10;
+   izq.wall(2.598,1.525,medio,.636,3.05,largo,roble);
+   izq.wall(2.614,3.031,medio,.693,.08,largo,miel,.008);
+   for(let j=0;j<10;j++){
+     let z=inicio+(j+.5)*hoja;
+     izq.wall(2.93,1.537,z,.048,2.932,hoja-.009,j%2?0xc7864b:0xc08349,.006);
      bola(izq,2.986,1.333,z+(j%2?-.185:.185),.031,0x85421e);
-     for(let i=0;i<11;i++)izq.wall(2.955,1.534,z-.218+azar()*.441,.002,2.91,.004,i%2?0xc68a54:0xbb7d4a)
+     for(let i=0;i<11;i++)izq.wall(2.955,1.534,z+(azar()-.5)*(hoja-.036),.002,2.91,.004,i%2?0xc68a54:0xbb7d4a)
    }
-   mueble(2.616,-.084,.692,2.92,3.1);
+   mueble(2.616,medio,.692,largo,3.1);
    izq.mesh(armario);
    // Una pared exterior bañada por la luz de la ventana.
    const cortina=new Model(2);
