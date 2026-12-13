@@ -1,0 +1,26 @@
+.balcony .nightEdge{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#040b1eae,transparent 34%,transparent 62%,#09111fb5 90%,#071021e6)}
+.balcony header,.balcony footer{position:absolute;left:0;right:0;text-align:center;padding:0 12px;text-shadow:0 2px 6px #0e1028,0 1px 14px #15192d;pointer-events:none}
+.balcony header{top:max(calc(var(--top) + 56px),13.5%);transition:opacity .28s}
+.balcony header h2{margin-top:7px;line-height:1.13;font-size:clamp(22px,min(7.5vw,4.8vh),40px);text-wrap:balance}
+.balcony footer{bottom:max(5%,var(--bot))}
+.balcony footer p{margin:auto;max-width:23em;line-height:1.28;text-wrap:balance;font-size:clamp(16px,2.4vh,20px)}
+.balcony .actions{gap:10px;display:flex;justify-content:center;flex-wrap:wrap;margin:0}
+.balcony .actions button{pointer-events:auto}
+.balcony .actions:not(:empty){margin-top:15px}
+.balcony .primary{border-radius:40px;padding:10px 24px;min-height:48px}
+.balcony .mini{background:#09162aee}
+#perchas button{position:absolute;border-radius:46%;transform:translate(-50%,-50%);min-height:48px}
+#perchas button[hidden]{display:none}
+#perchas button:is(:hover,:focus-visible,:active){background:radial-gradient(ellipse at center,#ffdd7d1a 52%,#ffcf6885 71%,transparent 72%)}
+.balcony:is([data-fase=caida],[data-fase=suelo]) .nightEdge{background:linear-gradient(#0e152751,transparent 33%,transparent 67%,#080e1855)}
+@media(max-height:520px) and (orientation:landscape){
+ .balcony header{top:var(--top);left:120px;right:120px}
+ .balcony header .kicker{font-size:.68rem}
+ .balcony header h2{margin-top:2px;font-size:clamp(17px,4.9vh,24px)}
+ .balcony footer{bottom:max(env(safe-area-inset-bottom),12px);display:flex;justify-content:center;align-items:center;gap:12px}
+ .balcony footer p{margin:0;max-width:43%;font-size:15px}
+ .balcony .actions:not(:empty){margin:0}
+ .balcony .mini,.balcony .primary{padding:0 11px;font-size:.86rem;gap:6px;min-height:41px}
+}
+@media(max-width:355px){.balcony .mini,.balcony .primary{padding:0 9px;font-size:.86rem}}
+.balcony .kicker:empty,.balcony h2:empty{display:none}

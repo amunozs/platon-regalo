@@ -16,19 +16,19 @@ function panelBlend(t){
  const fade=returnAt===null?1:Math.max(0,1-(t-returnAt)/.6);
  return k*k*(3-2*k)*fade
 }
-// Las dos escenas comparten la vuelta al mismo punto del salón.
+// Las escenas comparten la vuelta al mismo punto del salón.
 let nearStation,fastBook=false,swat=-10;
 function approachStation(next){
  if(nearStation===next)return;
  nearStation=next;
  const quest=$('#quest');
- quest.innerHTML='<b>'+(next==='found'?'La estantería':next==='vinyl'?'El disco':g.dante?'El salón':'Dos destellos')+'</b>';
+ quest.innerHTML='<b>'+(next==='balcon'?'El balcón':next==='found'?'La estantería':next==='vinyl'?'El disco':g.dante?'El salón':g.mensajera?'Dos destellos':'Tres destellos')+'</b>';
  $('#miaow').classList.toggle('call',!!next);
  if(!next&&nearbyScrap){const id=nearbyScrap;nearbyScrap=null;approachScrap(id);return}
- if(!next){$('#field').innerHTML='<div>'+(g.dante?'Puedes seguir explorando.':'Acércate al disco o a los libros.')+'</div>';return}
- $('#field').innerHTML='<div>'+(next==='found'?'Pulsa Miau para llamar a los libros.':g.dante?'Miau · Recordar la pista del disco':'Pulsa Miau para poner el disco.')+'</div>'
+ if(!next){$('#field').innerHTML='<div>'+(g.dante?'Puedes seguir explorando.':'Explora el balcón, el disco o los libros.')+'</div>';return}
+ $('#field').innerHTML='<div>'+(next==='balcon'?(g.mensajera?'Miau · Volver a ver la caída':'Pulsa Miau junto al estor.') : next==='found'?'Pulsa Miau para llamar a los libros.':g.dante?'Miau · Recordar la pista del disco':'Pulsa Miau para poner el disco.')+'</div>'
 }
-function callBooks(next){
+function callStation(next){
  if(scene!=='explore'||g.stage!=='found'||advancing)return;
  Casa.stash();go(next==='vinyl'&&g.dante?'author':next)
 }
@@ -41,7 +41,7 @@ function unregisterExit(){
 }
 function leavePuzzle(){
  if(scene==='found'){endFlight('explore');return}
- if(['author','vinyl','folio'].includes(scene)){T.visitSalon(g);go('explore')}
+ if(['author','vinyl','folio','balcon'].includes(scene)){T.visitSalon(g);go('explore')}
 }
 function measureFlight(){
  const panel=$('#authorForm');
@@ -134,7 +134,7 @@ function askAuthor(){
  }
 }
 function booksHint(){
- modal('Los libros de Platón',g.dante?'<p>Recuerda qué quedó en pantalla cuando desaparecieron los títulos de las canciones.</p>':'<p>Hay algo que suena en el mueble de la tele. Pulsa Atrás para explorarlo con Platón.</p>',btn('close','Seguir'))
+ modal('Los libros de Platón',g.dante?'<p>Recuerda qué quedó en pantalla cuando desaparecieron los títulos de las canciones.</p>':'<p>Hay algo que suena en el mueble de la tele. El balcón esconde una pista sobre el disco. Pulsa Atrás para explorarlo con Platón.</p>',btn('close','Seguir'))
 }
 function folio(){
  fastBook=!motion;
@@ -170,7 +170,7 @@ const scraps={
 function approachScrap(id){
  if(id===nearbyScrap)return;
  nearbyScrap=id;
- if(!nearStation)$('#field').innerHTML=id?btn('inspectScrap',g.scraps?.[id]?'Volver a leer':scraps[id].action,'mini','eye'):'<div>Acércate al disco o a los libros.</div>'
+ if(!nearStation)$('#field').innerHTML=id?btn('inspectScrap',g.scraps?.[id]?'Volver a leer':scraps[id].action,'mini','eye'):'<div>Explora el balcón, el disco o los libros.</div>'
 }
 function paperClue(id){
  const clue=scraps[id];
