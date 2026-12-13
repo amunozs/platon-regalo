@@ -1,86 +1,89 @@
 'use strict';
-// Cada modelo conserva su identidad durante toda la ronda. Las filas contienen
-// el puesto de cada ave, de modo que incluso las dos parejas pueden cruzarse.
+// Los patrones indican a qué puesto vuela cada paloma de izquierda a derecha.
+// Un dígito sigue a la misma ave hasta que termina el cruce.
 const Palomar=(()=>{
  const puestos=[-.68,-.34,0,.34,.68];
  const punto={x:-.19,y:0,z:2.16,yaw:Math.PI,angle:0,pitch:.36};
- const individuales=[[0,1],[1,2],[2,3],[3,4],[0,2],[1,3],[2,4]];
- const dobles=[[[0,1],[2,3]],[[1,2],[3,4]],[[0,1],[3,4]],[[0,2],[3,4]],[[0,1],[2,4]]];
+ const parejas=['10234','02134','01324','01243'];
+ const dobles=['10324','02143','10243'];
+ const relevos=['12034','20134','02314','03124','01342','01423'];
+ const cinco=['12043','20143','10342','10423'];
+ const barridos=['23401','34012','12340','40123'];
  const suave=p=>p*p*(3-2*p);
  const limite=p=>Math.max(0,Math.min(p,1));
+
  function ronda(numero,inicio,azar=Math.random){
    const elegir=lista=>lista[Math.floor(azar()*lista.length)];
    const tramos=[];
-   let fila=puestos.map((_,i)=>i),anterior=[];
-   function paso(tipo,segundos,pares=[]){
-     const desde=fila,altas=[];
-     const hasta=desde.slice();
-     for(const [a,b] of pares){
-       const i=desde.indexOf(a),j=desde.indexOf(b);
-       hasta[i]=b;hasta[j]=a;
-       altas.push(azar()<.5?i:j)
-     }
-     tramos.push({tipo,segundos,desde,hasta,altas});
-     anterior=pares;fila=hasta
+   let fila=puestos.map((_,i)=>i),quieta=false,anterior='';
+   function paso(tipo,segundos,patron='01234',amago=null){
+     const desde=fila,hasta=desde.map(x=>+patron[x]);
+     const sentido=azar()<.5?1:-1;
+     const altas=desde.flatMap((x,id)=>(hasta[id]-x)*sentido>0?[id]:[]);
+     tramos.push({tipo,segundos,desde,hasta,altas,amago});
+     anterior=patron;quieta=desde[inicio]===hasta[inicio];fila=hasta
    }
-   paso('ocultar',.74);
-   // Las parejas simultáneas ocupan intervalos distintos. Evitar deshacer
-   // el movimiento anterior o dejar a la mensajera quieta demasiado tiempo.
-   const cambios=[0,5,6,5][numero];
-   let pausa=0;
-   for(let j=0;j<cambios;j++){
+   function mezclar(tipo,j,grupo,base,finta=false){
      const x=fila[inicio];
-     const participa=par=>par.includes(x);
-     const obligar=j===0||pausa>0||j===cambios-1&&x===inicio;
-     const diferente=par=>!anterior.some(([a,b])=>par[0]===a&&par[1]===b);
-     const opciones=individuales.filter(par=>diferente(par)&&(!obligar||participa(par)));
-     let pares;
-     if(numero>1&&j!==2){
-       const grupos=dobles.filter(grupo=>grupo.every(diferente)&&(!obligar||grupo.some(participa)));
-       if(grupos.length)pares=elegir(grupos)
-     }
-     if(!pares){
-       const cortas=opciones.filter(([a,b])=>b-a===1);
-       pares=[elegir(numero===1&&j<2&&cortas.length?cortas:opciones)]
-     }
-     pausa=pares.some(participa)?0:pausa+1;
-     const duracion=[0,1.14,.91,.76][numero]-.035*j;
-     paso('salto',duracion+(pares.some(([a,b])=>b-a===2)?.13:0),pares)
+     let opciones=grupo.filter(c=>c!==anterior&&(!quieta||+c[x]!==x));
+     if(!opciones.length)opciones=grupo.filter(c=>c!==anterior);
+     const patron=elegir(opciones);
+     // El mismo impulso de despegue puede terminar en un cambio de puesto
+     // o en dos aves que se acercan y vuelven a su sitio.
+     const amago=finta?patron.indexOf('01')===0?0:3:null;
+     const largo=Math.max(...puestos.map((_,i)=>Math.abs(+patron[i]-i)));
+     const segundos=base+(largo-1)*.067+azar()*.075-(j%3)*.022;
+     paso(tipo,segundos,patron,amago)
+   }
+   paso('ocultar',.66);
+   const saltos=[0,8,11,6][numero];
+   const ritmo=[0,.56,.425,.367][numero];
+   const enganio=1+Math.floor(azar()*(saltos-2));
+   for(let j=0;j<saltos;j++){
+     const finta=j===enganio||numero===2&&j===(enganio+5)%10;
+     let grupo;
+     if(finta)grupo=['01324','02134','12034','20134','01342','01423'];
+     else if(numero===1)grupo=j<2?parejas:j%3===0?relevos:dobles;
+     else grupo=j%4===0?dobles:j%4===2?barridos:cinco;
+     mezclar('salto',j,grupo,ritmo,finta)
    }
    if(numero===3){
-     // Una única salida en bandada. Cambian de sitio en el aire antes de
-     // bajar juntas. Cada pasada deja libre un extremo diferente.
-     const ala=azar()<.5?0:1;
-     paso('subir',.92);
-     const pasadas=azar()<.5?2:4;
-     for(let i=0;i<pasadas;i++){
-       const a=(i+ala)%2;
-       paso('cruce',.77,[[a,a+1],[a+2,a+3]])
+     paso('subir',.72);
+     const cruces=7+Math.floor(azar()*2);
+     for(let j=0;j<cruces;j++){
+       const finta=j===2||j===5;
+       const grupo=finta?['12034','20134','01342','01423']:
+         j===1||j===cruces-1?barridos:j%2?dobles:cinco;
+       mezclar('cruce',j,grupo,.337,finta)
      }
-     paso('bajar',1.03)
+     paso('bajar',.74)
    }
-   paso('parar',.49);
+   paso('parar',.4);
    return {inicio,numero,tramos,fin:fila[inicio]}
  }
- // En los saltos bajos las aves avanzan a ras de la barandilla. Las otras
- // dibujan un arco por detrás. Cada cruce se separa en altura y profundidad.
+
  function vuelo(etapa,id,p){
-   const {tipo,desde,hasta,altas}=etapa;
+   const {tipo,desde,hasta,altas,amago}=etapa;
    const a=desde[id],b=hasta[id];
-   const alto=altas.includes(id),signo=Math.sign(b-a);
+   const alto=altas.includes(id);
+   const finta=amago!==null&&(a===amago||a===amago+1);
    const grupo=tipo==='subir'||tipo==='cruce'||tipo==='bajar';
    const q=limite(p);
    const desfase=.055*Math.abs(a-2);
    const u=tipo==='subir'?limite((q-desfase)/(1-desfase)):tipo==='bajar'?limite(q/(1-desfase)):q;
    const aire=tipo==='subir'?suave(u):tipo==='bajar'?1-suave(u):tipo==='cruce'?1:0;
-   const f=signo?suave(limite((u-.053)/.894)):0;
-   const arco=signo?Math.sin(u*Math.PI)**1.22:0;
-   const x=(puestos[a]+(puestos[b]-puestos[a])*f)*(1+.23*aire);
-   const y=grupo?.73*aire+arco*(alto?.295:-.234)+.07*aire*Math.sin(2*Math.PI*u):
-      arco*(Math.abs(b-a)===2?(alto?.795:.355):(alto?.51:.106));
-   const z=-.93*aire+arco*(alto?-.34:.151);
-   const ala=grupo?Math.min(1,aire*3):Math.min(1,arco*2.7)*(alto?.91:.49);
-   return {x,y,z,ala,giro:signo*arco*1.25,aire}
+   // Dos alturas de vuelo. Los arcos se aplanan en los cruces más largos
+   // para dejar ya espacio al llegar a la primera de las demás palomas.
+   const onda=Math.sin(Math.PI*u);
+   const arco=a!==b?onda**.82:0;
+   const avance=suave(limite((u-.048)/.904));
+   const picado=finta?(a===amago?1:-1)*onda**2:0;
+   const x=(puestos[a]+(puestos[b]-puestos[a])*avance+.074*picado)*(1+.23*aire);
+   const y=(grupo?.73*aire+arco*(alto?.30:-.25)+.045*aire*Math.sin(2*Math.PI*u):
+      arco*(alto?.57:.105))+(picado>0?.32:grupo?-.156:.042)*Math.abs(picado);
+   const z=-.93*aire+arco*(alto?-.34:.151)-.16*picado;
+   const ala=grupo?Math.min(1,aire*3):Math.min(1,arco*2.7+Math.abs(picado))*(alto?.89:.53);
+   return {x,y,z,ala,giro:Math.sign(b-a)*arco*1.25+picado,aire}
  }
  return {puestos,punto,ronda,vuelo}
 })();

@@ -1501,7 +1501,11 @@ function render(now){
  frameId=requestAnimationFrame(render);
  if(document.hidden||dialog.open){previous=now;return}
  let dt=min(mode==='found'?.25:gpu?.082:.15,(now-previous)/1000);
- if(!gpu&&dt<.026||mode!=='play'&&dt<.033)return;
+ if(mode==='balcon'){
+   // No saltar un cruce si el teléfono pierde un fotograma.
+   if(dt<(gpu?.015:.026))return;
+   dt=min(dt,.055)
+ }else if(!gpu&&dt<.026||mode!=='play'&&dt<.033)return;
  previous=now;clock+=dt;elapsed+=dt;
  if(mode==='balcon'){
    ventana.frame(dt,clock,W,H);

@@ -350,71 +350,44 @@ const Ventana=(()=>{
 })();
 
 function balcon(){
- play.innerHTML=`<section class="scene fill balcony">${exitNav()}<div id="immersive"></div>
- <div class="nightEdge"></div>
- <header aria-live="polite"><div class="kicker"></div><h2></h2></header>
+ play.innerHTML=`<section class="scene fill balcony"><nav class="goSalon">${circle('discWalk','back','Volver al salón')}</nav>
+ <div id="immersive"></div><div class="nightEdge"></div>
+ <div class="constelacion" role="status">${[1,2,3].map(()=>ico('sparkle')).join('')}</div>
  <div id="perchas">${Palomar.puestos.map((_,i)=>`<button aria-label="Paloma ${i+1} desde la izquierda" hidden></button>`).join('')}</div>
- <footer><p role="status"></p><div class="actions"></div></footer></section>`;
+ <footer class="actions"></footer></section>`;
  const ui=$('.balcony'),botones=[...ui.querySelectorAll('#perchas button')];
- const texto=ui.querySelector('footer p'),acciones=ui.querySelector('.actions'),titulo=ui.querySelector('h2'),cuenta=ui.querySelector('.kicker');
+ const acciones=ui.querySelector('footer'),estrellas=ui.querySelector('.constelacion');
  let numero=g.palomar?.numero||1,indice=g.palomar?.indice??2,elegida=-1;
  let plan=Palomar.ronda(numero,indice);
- let fase,t=0,k=0,intentos=0,lento=false,fila=null;
+ let fase,t=0,k=0,fila=null;
  const paso=()=>plan.tramos[k];
- const filas=['Primera','Segunda','Última'];
- function mando(etiqueta,icono,fn,estilo='mini'){
-   const b=document.createElement('button');b.className=estilo;b.innerHTML=ico(icono)+etiqueta;
-   b.onclick=()=>{if(!dialog.open){init();fn()}};acciones.appendChild(b)
+ function mando(etiqueta,icono,fn){
+   const b=document.createElement('button');b.className='circle';b.setAttribute('aria-label',etiqueta);
+   b.innerHTML=ico(icono);b.onclick=()=>{if(!dialog.open){init();fn()}};acciones.appendChild(b)
  }
- function otraVez(){
-   // El mismo itinerario y el mismo puesto inicial al repetir a cámara lenta.
-   indice=plan.inicio;fila=null;lento=true;pasar('lista')
- }
- function iniciar(){k=0;pasar('vuelo')}
  function pasar(nueva){
    fase=nueva;t=0;
-   ui.dataset.fase=fase;
-   texto.textContent='';acciones.replaceChildren();
-   cuenta.textContent=filas[numero-1]+' ronda';
-   titulo.textContent='La mensajera';
+   ui.dataset.fase=fase;acciones.replaceChildren();
+   const ganadas=numero-1+Number(['acierto','caida','suelo'].includes(fase));
+   [...estrellas.children].forEach((el,i)=>{
+     el.classList.toggle('llena',i<ganadas);
+     el.classList.toggle('actual',i===numero-1)
+   });
+   estrellas.setAttribute('aria-label',fase==='elegir'?'Elige la paloma del hilo rojo':
+      fase==='fallo'?'Pata vacía. Nuevo intento':ganadas===3?'Nota recuperada':'Ronda '+numero+' de tres');
    botones.forEach(b=>b.hidden=fase!=='elegir');
-   if(fase==='llegada'){
-     titulo.textContent='';cuenta.textContent='';
-     Surco.play('miau',.55)
-   }
-   if(fase==='lista'){
-     texto.textContent=lento?'Sigue el vuelo a cámara lenta.':[
-       'Sigue a la paloma del hilo rojo.',
-       'Ahora se cruzan dos parejas a la vez.',
-       'Esta vez levantarán el vuelo las cinco.'
-     ][numero-1];
-     mando(lento?'Ver a cámara lenta':'Seguirla','eye',iniciar,'primary');
-     if(intentos&&!lento)mando('Más despacio','play',()=>{lento=true;iniciar()})
-   }
-   if(fase==='vuelo'){
-     cuenta.textContent='';titulo.textContent=''
-   }
-   if(fase==='elegir'){
-     titulo.textContent='¿Quién lleva la nota?';
-     texto.textContent='Toca una paloma.';
-     mando('Repetir despacio','reset',otraVez)
-   }
-   if(fase==='fallo'){
-     titulo.textContent='Esa pata está vacía.';
-     tone(56,.63,.11);intentos++
-   }
-   if(fase==='acierto'){
-     titulo.textContent='¡Ahí está!';chime(1)
-   }
+   if(fase==='llegada')Surco.play('miau',.55);
+   if(fase==='lista'){k=0;fila=null}
+   if(fase==='elegir')tone(81,.4,.055);
+   if(fase==='fallo')tone(56,.63,.11);
+   if(fase==='acierto'||fase==='caida')chime(1);
    if(fase==='caida'){
-     cuenta.textContent='';titulo.textContent='';
      g.mensajera=true;g.palomar={numero,indice};save()
    }
    if(fase==='suelo'){
-     cuenta.textContent='';titulo.textContent='';
-     mando('Ver la caída','reset',()=>pasar('caida'));
-     mando('Volver a jugar','play',()=>{
-       numero=1;indice=2;intentos=0;lento=false;fila=null;
+     mando('Ver la caída','play',()=>pasar('caida'));
+     mando('Volver a jugar','reset',()=>{
+       numero=1;indice=2;fila=null;
        plan=Palomar.ronda(numero,indice);pasar('llegada')
      })
    }
@@ -436,23 +409,25 @@ function balcon(){
  }
  function avanzar(dt){
    const antes=t;
-   t+=dt*(fase==='vuelo'&&(lento||!motion)?.66:1);
+   t+=dt*(fase==='vuelo'&&!motion?.72:1);
    const al=s=>antes<s&&t>=s;
    if(fase==='llegada'){
      if(al(.83)||al(3.35)||al(4.02))aleteo();
      if(t>=(numero===1?5.28:3.34)||!motion)pasar('lista')
+   }else if(fase==='lista'){
+     if(t>=1.48)pasar('vuelo')
    }else if(fase==='vuelo'){
      if(t>=paso().segundos){
-       t=0;fila=paso().hasta;indice=fila[plan.inicio];k++;
+       // Conservar la fracción de fotograma sobrante para que el ritmo
+       // sea el mismo en pantallas de 30, 60 o 120 Hz.
+       t-=paso().segundos;fila=paso().hasta;indice=fila[plan.inicio];k++;
        if(!paso())pasar('elegir');
        else if(paso().tipo!=='parar')aleteo()
      }
-   }else if(fase==='fallo'&&t>=1.55){
-     // La portadora se descubre donde realmente se posó. Un intento
-     // nuevo cambia la mezcla y mantiene la ronda que ya se había alcanzado.
-     fila=null;plan=Palomar.ronda(numero,indice);lento=intentos>=2;pasar('lista')
-   }else if(fase==='acierto'&&t>=1.13){
-     numero++;intentos=0;lento=false;fila=null;
+   }else if(fase==='fallo'&&t>=1.46){
+     plan=Palomar.ronda(numero,indice);pasar('lista')
+   }else if(fase==='acierto'&&t>=.82){
+     numero++;
      if(!g.mensajera){g.palomar={numero,indice};save()}
      plan=Palomar.ronda(numero,indice);pasar('lista')
    }else if(fase==='caida'){
