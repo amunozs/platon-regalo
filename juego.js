@@ -2,7 +2,7 @@
 const $=q=>document.querySelector(q), play=$('#play'), dialog=$('#dialog'), tools=$('#tools');
 const T=Noche,test=location.hash==='#ensayo'||new URLSearchParams(location.search).has('ensayo');
 const rehearsal=new URLSearchParams(location.search).get('escena');
-const scenePreview=test&&['libros','disco','balcon','mirada','cuadros'].includes(rehearsal);
+const scenePreview=test&&['libros','disco','balcon','mirada','cuadros','estudio','pasillo'].includes(rehearsal);
 const clave='platon-reyes-v6'+(test?'-ensayo':'');
 
 const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -139,7 +139,7 @@ function explore(){
  play.innerHTML=`<section class="motor fill"><div id="immersive"></div><div id="orbit"></div>
  <div id="quest" aria-live="polite"></div><div id="banner3"></div>
  <div id="field" role="status"></div>
- <div class="topLeft"><button class="circle" id="over" aria-label="Ver el salón desde arriba">${ico('eye')}</button><button class="circle" id="runHelp" aria-label="Controles">?</button></div>
+ <div class="topLeft"><button class="circle" id="over" aria-label="Ver la casa desde arriba">${ico('eye')}</button><button class="circle" id="runHelp" aria-label="Controles">?</button></div>
  <div id="joy" role="application" aria-label="Mando para mover a Platón"><i></i><i></i><i></i><i></i><div id="knob">${ico('paw')}</div></div>
  <div class="moves"><button id="miaow">${miaow}<span>Miau</span></button><button id="leap">${jump}<span>Salto</span></button></div>
  <div class="kb">WASD · Mover &nbsp; / &nbsp; Espacio · Saltar &nbsp; / &nbsp; M · Maullar &nbsp; / &nbsp; Arrastra para girar</div></section>`;
@@ -214,8 +214,8 @@ function progress(event){
 }
 function controlHelp(){
  const tips={ribbon:'Acércate al lazo que brilla junto a la mesa baja. Con llegar al borde basta.',listen:'Pulsa Miau para que suenen los cascabeles.',search:'En el rascador suena uno. Acércate a la mesa redonda, donde suenan los dos de la cinta.'};
- const msg=T.atRecord(g)?'Pulsa Miau junto al estor, la estantería o la tele. A la izquierda de la tele están los cuadros y a la derecha el disco. El ojo te enseña los cuatro sitios desde arriba.':g.roam?'Puedes explorar el salón a tu aire.':tips[g.stage];
- modal('Con Platón','<p>'+msg+'</p><p>Muévelo con el mando de la izquierda y arrastra el salón para mirar alrededor. Puedes saltar si te apetece.</p>',btn('close','Seguir')+(T.atRecord(g)?textbtn('guideBalcony','Ir con Platón al balcón')+textbtn('guideShelf','Ir con Platón a la estantería')+textbtn('guideDisc','Ir con Platón al disco')+textbtn('guideArt','Ir con Platón a los cuadros'):'')+(!g.roam&&g.stage!=='listen'&&g.stage!=='found'?textbtn('assist','Que Platón me guíe'):''))
+ const msg=T.atRecord(g)?'En el salón, maúlla junto al estor, la estantería o los cuadros de la tele. Para poner el disco, sigue el pasillo hasta el estudio. Pulsa el ojo para ver la casa desde arriba.':g.roam?'Puedes explorar la casa a tu aire.':tips[g.stage];
+ modal('Con Platón','<p>'+msg+'</p><p>Muévelo con el mando de la izquierda y arrastra la pantalla para mirar alrededor. Puedes saltar si te apetece.</p>',btn('close','Seguir')+(T.atRecord(g)?textbtn('guideBalcony','Ir con Platón al balcón')+textbtn('guideShelf','Ir con Platón a la estantería')+textbtn('guideDisc','Ir al tocadiscos del estudio')+textbtn('guideArt','Ir con Platón a los cuadros'):'')+(!g.roam&&g.stage!=='listen'&&g.stage!=='found'?textbtn('assist','Que Platón me guíe'):''))
 }
 const mark=`<div class="exhibit booknote"><div class="tiny">DANTE ALIGHIERI</div>
  <h3>La divina comedia</h3><div>Abada · Edición bilingüe</div>
@@ -333,7 +333,7 @@ document.addEventListener('click',e=>{
     if(rehearsal==='mirada'){
       g.avatar={...Palomar.punto};g.mensajera=true;go('balcon');return
     }
-    g.avatar=rehearsal==='cuadros'?{x:.85,y:0,z:-.12,yaw:-1.38,angle:1.75,pitch:.16}:rehearsal==='balcon'?{...Palomar.punto}:rehearsal==='disco'?{x:.81,y:0,z:.43,yaw:-1.55,angle:1.55,pitch:.45}:{x:.24,y:0,z:-1.19,yaw:-.31,angle:2.86,pitch:.42};go('explore')}else go(hasSave?g.page:'intro')},
+    g.avatar=rehearsal==='cuadros'?{x:.85,y:0,z:-.12,yaw:-1.38,angle:1.75,pitch:.16}:rehearsal==='balcon'?{...Palomar.punto}:['disco','estudio','pasillo'].includes(rehearsal)?{...T[rehearsal]}:{x:.24,y:0,z:-1.19,yaw:-.31,angle:2.86,pitch:.42};go('explore')}else go(hasSave?g.page:'intro')},
   pet(){Casa.caress();sparks(e.clientX,e.clientY);toast('Platón ronronea. El universo sigue en orden.')},
   begin:()=>go('explore'),menu,close:()=>dialog.close(),home:()=>go('cover'),restart:askRestart,new:restart,
   room(){g.returnSpot=g.avatar;g.roam=true;go('explore')},

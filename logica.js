@@ -46,16 +46,46 @@ const Noche=(()=>{
     .replace(/[.,;:¡!¿?«»"'“”]/g,' ').trim().replace(/\s+/g,' ');
   return ['dante','dante alighieri','alighieri','alighieri dante'].includes(name)
  }
+ // Eje X hacia el estudio, Z hacia las ventanas. Los dos umbrales
+ // prolongan el pasillo hasta las habitaciones sin cambiar de escena.
+ const estudio={x:3.26,y:0,z:-2.48,yaw:3.588,angle:.446,pitch:.24};
+ const disco={x:3.81,y:0,z:-1.48,yaw:-.21,angle:Math.PI-.21,pitch:.25};
+ const pasillo={x:-1.04,y:0,z:-3.89,yaw:-Math.PI/2,angle:Math.PI/2,pitch:.17};
+ function zona(x,z){
+   return z< -2.88?'El pasillo':x>2.2?'El estudio':'El salón'
+ }
+ function transitable(x,z){
+   if(z>=-2.67){
+     return x<=1.99?x>=-1.99&&z<=2.67:x>=2.49&&x<=5.41&&z<=1.79
+   }
+   if(z> -3.48)return (x>=-1.68&&x<=-.51)||(x>=2.83&&x<=3.41);
+   return z>=-4.32&&x>=-1.98&&x<=3.65
+ }
+ function ruta(x,z,finX,finZ){
+   const puntos=[],lado=(x,z)=>z<=-3.48?0:x>2.2?1:-1;
+   const inicio=lado(x,z),fin=lado(finX,finZ);
+   function umbral(l){
+     const a=l>0?3.16:-1.07;
+     return [[a,-2.36],[a,-3.89]]
+   }
+   if(inicio!==fin){
+     if(inicio)puntos.push(...umbral(inicio).slice(z< -2.67?1:0));
+     if(fin)puntos.push(...umbral(fin).reverse())
+   }else if(inicio&&z< -2.67)puntos.push(umbral(inicio)[0]);
+   puntos.push([finX,finZ]);
+   return puntos
+ }
  function station(x,z){
+   if(z< -2.88)return null;
+   if(x>2.2)return Math.hypot(x-4.04,z+2.55)<1.32&&x>3.32?'vinyl':null;
    if(z>=1.8&&x>=-1.11&&x<=.76)return 'balcon';
    if(z<=-.69&&x>=-.6)return 'found';
-   if(x>=.4&&z>-.54&&z<.22)return 'vision';
-   if(x>=.4&&z>-.54&&z<1.67)return 'vinyl';
+   if(x>=.4&&z>-.54&&z<1.67)return 'vision';
    return null
  }
  function prepare(g){
    g.stage='found';g.unlocked={...g.unlocked,vinyl:true};g.roam=true;
  }
- return {station,prepare,matchesAuthor,abada,atRecord,visitSalon,findScrap,pair,spots,near,next,echoes,onBookmark}
+ return {station,estudio,disco,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,findScrap,pair,spots,near,next,echoes,onBookmark}
 })();
 if(typeof module!=='undefined')module.exports=Noche;

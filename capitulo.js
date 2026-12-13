@@ -16,16 +16,23 @@ function panelBlend(t){
  const fade=returnAt===null?1:Math.max(0,1-(t-returnAt)/.6);
  return k*k*(3-2*k)*fade
 }
-// Las escenas comparten la vuelta al mismo punto del salón.
+// Las escenas comparten la vuelta al mismo punto de la casa.
 let nearStation,fastBook=false,swat=-10;
-function approachStation(next){
- if(nearStation===next)return;
+let estancia='El salón';
+function pistaLugar(){
+ if(estancia==='El pasillo')return g.dante?'El salón está frente al espejo.':'El estudio está frente al colgante rojo.';
+ if(estancia==='El estudio')return g.dante?'Los libros están en el salón.':'Busca el tocadiscos junto a la puerta.';
+ return g.dante?'Puedes seguir explorando.':'El disco está en el estudio.'
+}
+function approachStation(next,lugar){
+ if(nearStation===next&&estancia===lugar)return;
+ estancia=lugar;
  nearStation=next;
  const quest=$('#quest');
- quest.innerHTML='<b>'+(next==='balcon'?'El balcón':next==='found'?'La estantería':next==='vision'?'Los cuadros':next==='vinyl'?'El disco':'El salón')+'</b>';
+ quest.innerHTML='<b>'+(next==='balcon'?'El balcón':next==='found'?'La estantería':next==='vision'?'Los cuadros':next==='vinyl'?'El disco':estancia)+'</b>';
  $('#miaow').classList.toggle('call',!!next);
  if(!next&&nearbyScrap){const id=nearbyScrap;nearbyScrap=null;approachScrap(id);return}
- if(!next){$('#field').innerHTML='<div>'+(g.dante?'Puedes seguir explorando.':'Explora el balcón, los cuadros, el disco o los libros.')+'</div>';return}
+ if(!next){$('#field').innerHTML='<div>'+pistaLugar()+'</div>';return}
  $('#field').innerHTML='<div>'+(next==='balcon'?(g.mensajera?'Miau · Volver a ver la caída':'Pulsa Miau junto al estor.') : next==='vision'?'Pulsa Miau bajo los cuadros.':next==='found'?'Pulsa Miau para llamar a los libros.':g.dante?'Miau · Recordar la pista del disco':'Pulsa Miau para poner el disco.')+'</div>'
 }
 function callStation(next){
@@ -134,7 +141,7 @@ function askAuthor(){
  }
 }
 function booksHint(){
- modal('Los libros de Platón',g.dante?'<p>Recuerda qué quedó en pantalla cuando desaparecieron los títulos de las canciones.</p>':'<p>Hay algo que suena en el mueble de la tele. El balcón esconde una pista sobre el disco. Pulsa Atrás para explorarlo con Platón.</p>',btn('close','Seguir'))
+ modal('Los libros de Platón',g.dante?'<p>Recuerda qué quedó en pantalla cuando desaparecieron los títulos de las canciones.</p>':'<p>Hay un tocadiscos en el estudio, junto a la puerta. El balcón esconde una pista sobre el disco. Pulsa Atrás para explorarlo con Platón.</p>',btn('close','Seguir'))
 }
 function folio(){
  fastBook=!motion;
@@ -158,7 +165,7 @@ function lpHint(){
 }
 function insert(){
  modal('Cara C',`<section class="liner"><header>PLATÓN <i>Social Club</i></header>
- <div>En directo desde el salón</div><ol>${CaraC.tracks.map(([title,len],i)=>`<li><b>0${i+1}</b><span>${title}</span><small>${len}</small></li>`).join('')}</ol>
+ <div>En directo desde el estudio</div><ol>${CaraC.tracks.map(([title,len],i)=>`<li><b>0${i+1}</b><span>${title}</span><small>${len}</small></li>`).join('')}</ol>
  <footer>6 DE ENERO · EJEMPLAR 1 DE 1</footer></section>`,btn('close','Volver'))
 }
 // Las pistas dejan huella en la partida, pero ninguna bloquea el disco.
@@ -170,7 +177,7 @@ const scraps={
 function approachScrap(id){
  if(id===nearbyScrap)return;
  nearbyScrap=id;
- if(!nearStation)$('#field').innerHTML=id?btn('inspectScrap',g.scraps?.[id]?'Volver a leer':scraps[id].action,'mini','eye'):'<div>Explora el balcón, los cuadros, el disco o los libros.</div>'
+ if(!nearStation)$('#field').innerHTML=id?btn('inspectScrap',g.scraps?.[id]?'Volver a leer':scraps[id].action,'mini','eye'):'<div>'+pistaLugar()+'</div>'
 }
 function paperClue(id){
  const clue=scraps[id];
@@ -291,7 +298,7 @@ function author(){
  function discover(){
   g.seenDante=true;save();list.setAttribute('aria-hidden','true');parent.classList.add('known');
   $('.refrain').innerHTML=`<div class="kicker">Las cinco iniciales</div><h2>Dante</h2>
-   ${btn('discWalk','Volver al salón','primary','paw')}`
+   ${btn('discWalk','Seguir con Platón','primary','paw')}`
  }
  const a=setTimeout(()=>parent.classList.add('spelling'),motion?3400:1500);
  const b=setTimeout(discover,g.seenDante?0:motion?6550:2800);
