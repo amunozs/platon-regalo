@@ -3,15 +3,18 @@
 // al inicio y se agrupan por pared o mueble para reducir las llamadas de dibujo.
 const Ampliacion=(()=>{
  const {PI,cos,sin,abs,min,max,hypot}=Math,TAU=PI*2;
+ const fachada=Noche.fachada,ez=fachada-.96,banquero=ez-.577,pieZ=-.20;
+ // Los límites de la cámara siguen a la lámpara de pie y a la repisa.
+ const salientes=[[5.16,5.63,pieZ-.25,pieZ+.25],[5.39,5.63,ez-.86,ez+.19]];
  function luz(x,y,z){
    if(z< -3.27){
      return .36+1.6/(1+.88*((x+.78)**2+(y-2.95)**2+(z+3.83)**2))+
        .9/(1+1.5*((x-2.72)**2+(y-2.96)**2))
    }
-   return .13+2.35/(1+1.42*((x-5.3)**2+(z+.63)**2+(y-1.73)**2))+
-     .79/(1+3*((x-5.12)**2+(z-.62)**2+(y-1.31)**2))
+   return .13+2.35/(1+1.42*((x-5.3)**2+(z-pieZ)**2+(y-1.73)**2))+
+     .79/(1+3*((x-5.12)**2+(z-banquero)**2+(y-1.31)**2))
  }
- function crear({M,Model,group,scene3,block,shadow,glow,occlusion,gpu,vec,espejos}){
+ function crear({M,Model,group,scene3,block,shadow,glow,occlusion,gpu,vec,espejos,muroFachada}){
    const corredor=group(scene3),estudio=group(scene3),suelo=group(scene3);
    const norte=group(corredor),sur=group(corredor),final=group(corredor),fondo=group(corredor);
    const armario=group(estudio),lateral=group(estudio),ventana=group(estudio),discos=group(estudio);
@@ -266,10 +269,11 @@ const Ampliacion=(()=>{
    // Estudio. El armario da la espalda al televisor.
    const izq=new Model(),der=new Model(),paredDiscos=new Model(),lienzo=new Model();
    const tabique=new Model();
-   pared(tabique,2.28,-.48,5,PI/2);
+   const fondoSala=fachada+2.888,centroZ=fachada-fondoSala/2;
+   pared(tabique,2.28,centroZ,fondoSala,PI/2);
    tabique.mesh(paredTV);
-   pared(der,5.62,-.48,5,-PI/2);
-   pared(lienzo,3.95,2,3.34,PI);
+   pared(der,5.62,centroZ,fondoSala,-PI/2);
+   muroFachada(lienzo,2.2,5.62);
    const portal=new Model();
    pared(portal,4.59,-2.888,2.06,0);
    pared(portal,2.465,-2.888,.37,0);
@@ -303,25 +307,25 @@ const Ampliacion=(()=>{
    izq.mesh(armario);
    // Una pared exterior bañada por la luz de la ventana.
    const cortina=new Model(2);
-   lienzo.wall(4.578,1.656,1.955,1.922,2.074,.089,miel);
-   lienzo.wall(4.578,1.656,1.902,1.857,2.018,.027,0x46709c);
-   palo(lienzo,[3.385,2.828,1.83],[5.562,2.828,1.83],.019,oro);
+   lienzo.wall(4.578,1.656,fachada-.045,1.922,2.074,.089,miel);
+   lienzo.wall(4.578,1.656,fachada-.098,1.857,2.018,.027,0x46709c);
+   palo(lienzo,[3.385,2.828,fachada-.17],[5.562,2.828,fachada-.17],.019,oro);
    for(let i=0;i<60;i++){
      let k=cortina.p.length/3;
      for(let j=0;j<=10;j++)for(let r=0;r<2;r++){
        const a=i+r,v=j/10,s=sin(a*1.72),t=.047*s+.019*cos(a*.41);
        const b=.34+.29*max(0,sin(v*PI*1.07))+.018*cos(a*.29);
-       cortina.vert(3.632+a*.032,.276+v*2.503+.014*s,1.87+.031*s-.028*sin(v*PI),[b*.51+t,b*.79+t,b*1.23+t])
+       cortina.vert(3.632+a*.032,.276+v*2.503+.014*s,fachada-.13+.031*s-.028*sin(v*PI),[b*.51+t,b*.79+t,b*1.23+t])
        if(j&&r){const l=k+2*j;cortina.face(l-2,l-1,l+1,l)}
      }
-     if(i%4===0)lienzo.cyl(3.63+i*.032,2.809,1.835,.014,.07,0xb2a490,6)
+     if(i%4===0)lienzo.cyl(3.63+i*.032,2.809,fachada-.165,.014,.07,0xb2a490,6)
    }
    cortina.mesh(ventana);
-   lienzo.wall(3.007,1.877,1.94,.639,.773,.093,crema,.008);
-   papel(ventana,3.007,1.877,1.889,.548,.679,PI,c=>marco(c,2));
+   lienzo.wall(3.007,1.877,fachada-.06,.639,.773,.093,crema,.008);
+   papel(ventana,3.007,1.877,fachada-.111,.548,.679,PI,c=>marco(c,2));
    lienzo.mesh(ventana);
-   der.wall(5.567,1.866,-1.614,.082,.751,.529,crema,.012);
-   papel(lateral,5.521,1.866,-1.614,.456,.665,-PI/2,c=>marco(c,3));
+   der.wall(5.567,1.866,-1.49,.082,.751,.529,crema,.012);
+   papel(lateral,5.521,1.866,-1.49,.456,.665,-PI/2,c=>marco(c,3));
    // Dos baldas encastradas con discos, cajas, reloj y los altavoces a los lados.
    const est=paredDiscos,pal=[0x495d72,0xf2deb3,0x3e3739,0xc13e28,0x967447,0xc08757,0xffd697,0x372b36];
    est.wall(3.646,1.42,-2.834,.065,2.84,.086,miel);
@@ -442,15 +446,15 @@ const Ampliacion=(()=>{
    block(3.604,-2.42,.216,.233,.58);est.mesh(discos);
    // Alfombra de rombos, butaca de círculos y sofá con dos cojines.
    const alfombra=new Model(2),ac=new Model(),asiento=new Model();
-   alfombra.wall(4.762,.007,-.944,1.56,.014,1.943,0x514943);
-   for(let i=0;i<20;i++)for(let j=0;j<24;j++){
+   alfombra.wall(4.762,.007,-.628,1.56,.014,2.575,0x514943);
+   for(let i=0;i<20;i++)for(let j=0;j<32;j++){
      let x=4.021+i*.078,z=-1.854+j*.079;
-     let c=i<1||i>18||!j||j===23?0x435047:0x93806b;
+     let c=i<1||i>18||!j||j===31?0x435047:0x93806b;
      for(let q of [-1,1])for(let t of [-1,1])
        plano(alfombra,[x+q*.018,.015,z+t*.018],[q*.036,0,-t*.036],[.008*q,0,.008*t],c)
    }
    alfombra.mesh(suelo);
-   const cx=5.128,cz=-1.586;
+   const cx=5.128,cz=-1.46;
    for(let x of [-1,1])for(let z of [-1,1])palo(ac,[cx+.28*x,.015,cz+.291*z],[cx+.204*x,.402,cz+.201*z],.034,tinta);
    ac.wall(cx,.402,cz,.73,.302,.73,0xcbbb98,.122);
    ac.wall(cx+.295,.788,cz,.176,.765,.771,0xddc9aa,.081,0,0,-.116);
@@ -460,7 +464,7 @@ const Ampliacion=(()=>{
      ac.ball(cx+.206+(j-7.5)*.0046,.527+j*.039,z,.003,.013,.013,0x443738,6,2)
    }
    registrar(ac.mesh(estudio),cx+.22,cz,.37,.771,1.16);mueble(cx,cz,.72,.722,.551);block(cx+.304,cz,.164,.748,1.16);
-   const ox=4.751,oz=.07,mostaza=0xcf8731;
+   const ox=4.751,oz=ez-1.19,mostaza=0xcf8731;
    asiento.wall(ox,.256,oz,1.563,.487,.735,0xb3742b,.112);
    asiento.wall(ox,.472,oz-.063,1.493,.158,.651,0xe29b39,.075);
    asiento.wall(ox,.633,oz+.286,1.565,.696,.202,mostaza,.096,0,-.062);
@@ -472,7 +476,7 @@ const Ampliacion=(()=>{
        asiento.wall(x+k,.746,oz-.009+s*.145*k,.064,.35,.017,col,.006,-s*.145,-.212,s*.09+.137)
    }
    registrar(asiento.mesh(estudio),ox,oz,1.605,.783,.98);mueble(ox,oz,1.547,.717,.551);block(ox,oz+.286,1.548,.211,.979);
-   const tv=new Model(),tx=4.398,tz=-.898;
+   const tv=new Model(),tx=4.398,tz=-.465;
    tv.cyl(tx,.452,tz,.348,.061,tinta,42);
    tv.cyl(tx,.486,tz,.344,.009,0x77ae94,42);
    for(let j=0;j<185;j++){
@@ -485,7 +489,7 @@ const Ampliacion=(()=>{
    }
    registrar(tv.mesh(estudio),tx,tz,.698,.698,.495);mueble(tx,tz,.611,.603,.493);
    // Globo antiguo con gajos, costas, paralelos y aro de madera.
-   const globo=new Model(),gx=5.185,gz=-.747;
+   const globo=new Model(),gx=5.185,gz=-.387;
    globo.cyl(gx,.115,gz,.381,.057,nogal,36);
    globo.cyl(gx,.149,gz,.327,.013,0xb68b53,36);
    globo.cyl(gx,.868,gz,.434,.047,caoba,48);
@@ -510,23 +514,23 @@ const Ampliacion=(()=>{
    for(let i=0;i<15;i++)palo(globo,punto(1.75,i*PI/30,.391),punto(1.75,(i+1)*PI/30,.391),.023,caoba);
    registrar(globo.mesh(estudio),gx,gz,.839,.839,1.311);mueble(gx,gz,.727,.727,1.219);
    const pie=new Model(),pantalla=new Model(2);
-   pie.cyl(5.48,1.003,-.555,.014,2,laton);
-   pie.cyl(5.48,.036,-.555,.134,.05,laton);
-   pantalla.cyl(5.368,1.913,-.558,.254,.366,0xffd484,32,.189);
-   pantalla.cyl(5.368,1.728,-.558,.252,.007,0xffefb8,32);
+   pie.cyl(5.48,1.003,pieZ,.014,2,laton);
+   pie.cyl(5.48,.036,pieZ,.134,.05,laton);
+   pantalla.cyl(5.368,1.913,pieZ,.254,.366,0xffd484,32,.189);
+   pantalla.cyl(5.368,1.728,pieZ,.252,.007,0xffefb8,32);
    pie.mesh(lampara);pantalla.mesh(lampara);
-   glow(5.368,1.871,-.558,.754,'#ffb041',.60);
+   glow(5.368,1.871,pieZ,.754,'#ffb041',.60);
    // Escritorio blanco, patas, dos monitores y teclado mecánico.
-   const escritorio=new Model(),ex=5.131,ez=1.18;
+   const escritorio=new Model(),ex=5.131;
    escritorio.wall(ex,.841,ez,.924,.072,1.489,roble,.012);
    escritorio.wall(ex,.881,ez,.889,.012,1.456,yeso);
-   for(let z of [.47,1.89]){
+   for(let z of [ez-.71,ez+.71]){
      escritorio.wall(ex,.43,z,.885,.86,.058,miel);
      escritorio.wall(ex,.43,z,.864,.84,.062,crema);
      block(ex,z,.88,.064,.88)
    }
    for(let i=0;i<2;i++){
-     const x=i?5.235:5.282,z=i?1.481:.901,a=-PI/2+(i?.463:-.235);
+     const x=i?5.235:5.282,z=ez+(i?.301:-.279),a=-PI/2+(i?.463:-.235);
      escritorio.wall(x-.053,.906,z,.27,.034,.323,0xaca8a0,.009,a);
      escritorio.wall(x-.009,1.035,z,.066,.247,.067,0xaaa79a);
      escritorio.wall(x,1.254,z,.566,.381,.047,tinta,.014,a);
@@ -535,23 +539,23 @@ const Ampliacion=(()=>{
      if(!i)escritorio.wall(x,1.452,z,.079,.04,.05,negro,.012);
      block(x,z,.174,.548,1.45,.896)
    }
-   escritorio.wall(4.936,.91,1.076,.164,.039,.423,negro,.009);
+   escritorio.wall(4.936,.91,ez-.104,.164,.039,.423,negro,.009);
    for(let j=0;j<5;j++)for(let i=0;i<13;i++)
-     escritorio.wall(4.876+j*.03,.936,.896+i*.03,.026,.017,.026,(!j&&i>2&&i<9)||j===3&&!i?0xe7ae21:0xb3aea0,.002);
-   escritorio.ball(4.921,.924,1.453,.058,.043,.041,negro);
+     escritorio.wall(4.876+j*.03,.936,ez-.284+i*.03,.026,.017,.026,(!j&&i>2&&i<9)||j===3&&!i?0xe7ae21:0xb3aea0,.002);
+   escritorio.ball(4.921,.924,ez+.273,.058,.043,.041,negro);
    // Lámpara de banquero y cadena.
-   escritorio.cyl(4.971,.927,.603,.111,.074,laton,24,.069);
-   escritorio.cyl(4.971,1.065,.603,.022,.261,laton);
-   palo(escritorio,[4.971,1.18,.603],[5.01,1.295,.603],.015,oro);
-   escritorio.ball(4.98,1.34,.603,.091,.077,.163,0x116346,20,10);
-   escritorio.wall(4.98,1.31,.603,.173,.059,.294,0x13734b,.025);
-   escritorio.wall(4.98,1.277,.603,.157,.007,.264,0xffffae);
-   palo(escritorio,[4.97,1.28,.504],[4.97,1.159,.504],.003,oro);
-   bola(escritorio,4.97,1.149,.504,.011,oro);
-   glow(4.96,1.253,.603,.179,'#ffe091',.39);
+   escritorio.cyl(4.971,.927,banquero,.111,.074,laton,24,.069);
+   escritorio.cyl(4.971,1.065,banquero,.022,.261,laton);
+   palo(escritorio,[4.971,1.18,banquero],[5.01,1.295,banquero],.015,oro);
+   escritorio.ball(4.98,1.34,banquero,.091,.077,.163,0x116346,20,10);
+   escritorio.wall(4.98,1.31,banquero,.173,.059,.294,0x13734b,.025);
+   escritorio.wall(4.98,1.277,banquero,.157,.007,.264,0xffffae);
+   palo(escritorio,[4.97,1.28,banquero-.099],[4.97,1.159,banquero-.099],.003,oro);
+   bola(escritorio,4.97,1.149,banquero-.099,.011,oro);
+   glow(4.96,1.253,banquero,.179,'#ffe091',.39);
    mueble(ex,ez,.94,1.48,.889,.786);
    registrar(escritorio.mesh(estudio),ex,ez,.924,1.495,1.464);
-   const sill=new Model(),bx=4.102,bz=1.176,cuero=0x6d3730;
+   const sill=new Model(),bx=4.102,bz=ez-.004,cuero=0x6d3730;
    sill.cyl(bx,.246,bz,.055,.411,tinta);
    for(let j=0;j<5;j++){
      let a=j*TAU/5,x=bx+.39*cos(a),z=bz+.39*sin(a);
@@ -566,31 +570,33 @@ const Ampliacion=(()=>{
     palo(sill,[bx+.204,.523,z],[bx+.235,.819,z],.032,tinta);
     sill.wall(bx,.824,z,.58,.057,.068,tinta,.026)
    }
-   registrar(sill.mesh(estudio),bx,bz,.805,.8,1.666);
+   const silla=sill.mesh(estudio);
+   registrar(silla,bx,bz,.805,.8,.86);
+   registrar(silla,bx-.308,bz,.204,.758,1.666);
    mueble(bx,bz,.689,.712,.598);block(bx-.318,bz,.211,.743,1.635);
    // Repisa de maquetas y láminas sobre el escritorio.
-   der.wall(5.495,2.1,.834,.221,.038,1.01,miel);
-   der.wall(5.504,2.308,.566,.105,.385,.252,0x183a40);
-   papel(lateral,5.448,2.309,.566,.249,.372,-PI/2,c=>{
+   der.wall(5.495,2.1,ez-.346,.221,.038,1.01,miel);
+   der.wall(5.504,2.308,ez-.614,.105,.385,.252,0x183a40);
+   papel(lateral,5.448,2.309,ez-.614,.249,.372,-PI/2,c=>{
      c.fillStyle='#192e2a';c.fillRect(0,0,100,100);
      for(let [i,t] of ['HOW TO','BUILD A','CAR'].entries())letra(c,t,50,24+13*i,13,'#c38c53');
      letra(c,'Adrian Newey',50,68,8,'#caab73')
    });
    for(let j=0;j<3;j++){
      const y=2.133+j*.137;
-     if(j<2)der.wall(5.497,y+.115,1.009,.187,.014,.559,negro);
-     der.wall(5.488,y+.039,1.01,.094,.048,.431,[0x711f26,0xdb211b,0x4ab3db][j],.011);
-     der.wall(5.489,y+.074,.953,.083,.045,.152,j<2?rojo:0x4b95d1,.01);
-     der.wall(5.489,y+.09,.798,.147,.069,.023,rojo);
-     for(let x of [5.432,5.542])for(let z of [.87,1.161])palo(der,[x-.02,y+.034,z],[x+.02,y+.034,z],.044,negro,10)
+     if(j<2)der.wall(5.497,y+.115,ez-.171,.187,.014,.559,negro);
+     der.wall(5.488,y+.039,ez-.17,.094,.048,.431,[0x711f26,0xdb211b,0x4ab3db][j],.011);
+     der.wall(5.489,y+.074,ez-.227,.083,.045,.152,j<2?rojo:0x4b95d1,.01);
+     der.wall(5.489,y+.09,ez-.382,.147,.069,.023,rojo);
+     for(let x of [5.432,5.542])for(let z of [ez-.31,ez-.019])palo(der,[x-.02,y+.034,z],[x+.02,y+.034,z],.044,negro,10)
    }
-   for(const [z,y,w,h,t] of [[.927,1.782,.453,.384,0],[1.58,2.108,.479,.689,1]]){
+   for(const [z,y,w,h,t] of [[ez-.253,1.782,.453,.384,0],[ez+.4,2.108,.479,.689,1]]){
      der.wall(5.582,y,z,.056,h,w,negro);
      papel(lateral,5.551,y,z,w-.051,h-.049,-PI/2,c=>marco(c,t))
    }
    der.mesh(lateral);
    const ciel=new Model();
-   plano(ciel,[3.948,3.112,-.467],[3.4,0,0],[0,0,4.94],yeso,10,14);
+   plano(ciel,[3.948,3.112,centroZ],[3.4,0,0],[0,0,fondoSala+.06],yeso,10,16);
    plano(ciel,[.828,3.111,-3.713],[6.12,0,0],[0,0,1.74],yeso,12,4);
    ciel.mesh(techo);
    const aspa=new Model();
@@ -601,7 +607,7 @@ const Ampliacion=(()=>{
      const a=i*TAU/5;
      aspa.wall(.478*sin(a),.018,.478*cos(a),.134,.025,.767,0x50464a,.012,a,.02,-.147)
    }
-   const ventilador=aspa.mesh(estudio,4.27,2.732,-.326);
+   const ventilador=aspa.mesh(estudio,4.27,2.732,centroZ+.15);
    function mostrar(cam,s,mapa,tiempo,interior){
      const p=cam.position;
      // El tabique común sólo permite descartar la habitación opuesta si
@@ -616,5 +622,5 @@ const Ampliacion=(()=>{
    const interiores=[corredor,techo,estudio,suelo,ventilador];
    return {suelo,mostrar,corredor,interiores}
  }
- return {crear,luz}
+ return {crear,luz,salientes}
 })();

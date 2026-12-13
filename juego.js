@@ -3,6 +3,7 @@ const $=q=>document.querySelector(q), play=$('#play'), dialog=$('#dialog'), tool
 const T=Noche,test=location.hash==='#ensayo'||new URLSearchParams(location.search).has('ensayo');
 const rehearsal=new URLSearchParams(location.search).get('escena');
 const ensayos={
+ plano:T.estudio,
  entrada:{x:3.16,y:0,z:-2.42,yaw:3.26,angle:.118,pitch:.18},
  puerta:{x:2.44,y:0,z:-3.84,yaw:-Math.PI/2,angle:Math.PI/2,pitch:.155},
  libros:{x:.24,y:0,z:-1.19,yaw:-.31,angle:2.86,pitch:.42},
@@ -152,7 +153,7 @@ function explore(){
  <div id="joy" role="application" aria-label="Mando para mover a Platón"><i></i><i></i><i></i><i></i><div id="knob">${ico('paw')}</div></div>
  <div class="moves"><button id="miaow">${miaow}<span>Miau</span></button><button id="leap">${jump}<span>Salto</span></button></div>
  <div class="kb">WASD · Mover &nbsp; / &nbsp; Espacio · Saltar &nbsp; / &nbsp; M · Maullar &nbsp; / &nbsp; Arrastra para girar</div></section>`;
- drawHUD();cleanup=Casa.start('play')
+ drawHUD();cleanup=Casa.start('play',0,scenePreview&&rehearsal==='plano')
 }
 const textbtn=(a,t)=>btn(a,t,'text');
 let film=0,quietUntil=0,wrong=false,afterHint=0,echo=0;

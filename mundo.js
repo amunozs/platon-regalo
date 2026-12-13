@@ -374,7 +374,7 @@ function kitten(other=false){
  }
  return {base,animate,chase,reactToName,vigilar,pedir}
 }
-const X=2.2,Z=2.88,obstacles=[],walls=[],sparks3=[],floating=[],balls=[],glows=[],occlusion=[];
+const X=2.2,Z=Noche.fachada,obstacles=[],walls=[],sparks3=[],floating=[],balls=[],glows=[],occlusion=[];
 const block=(x,z,a,b,h,bottom=0)=>obstacles.push({x,z,a:a*.5,b:b*.5,h,bottom});
 function shadow(x,z,width,depth,alpha=.55){shadows.push([x,z,width,depth,alpha])}
 function glow(x,y,z,r,color='#ffb747',strength=.72){glows.push({p:vec(x,y,z),r,color,strength})}
@@ -393,8 +393,8 @@ function floor(){
     if(dist<1.6)ao*=1-opacity*sat(1.45-dist)
    }
    const sun=warmth(u,.02,q)+.32*exp(-((u-1.42)**2*2+(q-1.9)**2*.67))+.15*exp(-((u-.34)**2*3+(q+2)**2));
-   const sky=u>2.25?sat((q+.27)*.49)*sat(1-abs(u-4.64)*.52):sat((q-.11)*.4)*sat(1-abs(u+.16)*.79);
-   const edge=q< -2.86?min(q+4.52,3.87-u,u+X):u>2.25?min(5.62-u,u-2.28,2-q):min(X-abs(u),Z-q);
+   const sky=u>2.25?sat((q-Z+2.27)*.49)*sat(1-abs(u-4.64)*.52):sat((q-.11)*.4)*sat(1-abs(u+.16)*.79);
+   const edge=q< -2.86?min(q+4.52,3.87-u,u+X):u>2.25?min(5.62-u,u-2.28,Z-q):min(X-abs(u),Z-q);
    const p=(.77+v)*ao*(.71+.29*sat(edge*2.75));
    const rgb=hex(col);
    f.vert(u,0,q,[sat((rgb[0]*(.89+sun*.47)+.10*sky)*p),sat((rgb[1]*(.92+sun*.425)+.13*sky)*p),sat((rgb[2]*(1.11+sun*.28)+.20*sky+.021)*p)]);
@@ -419,9 +419,13 @@ function floor(){
  }
  // En el estudio cada módulo se entrelaza en bloques de cinco por tres.
  // El hueco central se completa con dos tablillas cortas.
- for(let i=0;i<13;i++)for(let j=0;j<18;j++){
-   const h=.035,x=2.28+8*i*h,z=-2.86+8*j*h;
-   const pieza=(a,b,n,v)=>tile(x+h*a,z+h*b,v?h:n*h,v?n*h:h,0xc58b55,rnd()*.245-.03,v);
+ const h=.035,modulo=8*h;
+ for(let i=0;i*modulo<5.62-2.28;i++)for(let j=0;j*modulo<Z+2.86;j++){
+   const x=2.28+i*modulo,z=-2.86+j*modulo;
+   const pieza=(a,b,n,v)=>{
+     const u=x+h*a,q=z+h*b;
+     if(u<5.62&&q<Z)tile(u,q,min(5.62-u,v?h:n*h),min(Z-q,v?n*h:h),0xc58b55,rnd()*.245-.03,v)
+   };
    for(let k=0;k<3;k++){
      pieza(0,k,5,0);pieza(5+k,0,5,1);
      pieza(3,5+k,5,0);pieza(k,3,5,1)
@@ -564,21 +568,29 @@ function bookInk(c,project){
  }
 }
 
+const pintura=0xebe4da;
+function plain(m,x,y,z,w,h,d){
+ const n=Math.ceil(Math.max(w,d)/.39);
+ for(let i=0;i<n;i++)for(let j=0;j<4;j++){
+  const l=(i+.5)/n-.5;
+  m.wall(x+(w>d?w*l:0),y+h*((j+.5)/4-.5),z+(w<d?d*l:0),w>d?w/n:w,h/4,w<d?d/n:d,pintura)
+ }
+}
+// Los dos tramos se dibujan por separado para poder descartar una sala,
+// pero tienen el mismo plano interior, espesor, altura y rodapié.
+function muroFachada(m,inicio,fin){
+ const centro=(inicio+fin)/2,ancho=fin-inicio;
+ plain(m,centro,1.56,Z+.04,ancho,3.12,.08);
+ m.wall(centro,.056,Z-.018,ancho,.112,.035,0xc28b55)
+}
 function architecture(){
- const wood=0x87513d,oak=0xc28b55,brass=0xc89551,paint=0xebe4da,ivory=0xfff8e6,black=0x211c28,rust=0xb34b31;
+ const wood=0x87513d,oak=0xc28b55,brass=0xc89551,ivory=0xfff8e6,black=0x211c28,rust=0xb34b31;
  let body=new Model(),bright=new Model(2);const back=-Z;
  const wall=(...a)=>body.wall(...a);
  const rod=(a,b,r,c,n=8)=>body.rod(a,b,r,r,c,n);
  const ball=(x,y,z,r,c)=>body.ball(x,y,z,r,r,r,c,10,7);
  function arch(parent,axis,side){
   const o=parent.mesh();walls.push([o,axis,side,Math.sign(side)]);return o
- }
- function plain(m,x,y,z,w,h,d){
-  const n=Math.ceil(Math.max(w,d)/.39);
-  for(let i=0;i<n;i++)for(let j=0;j<4;j++){
-   const l=(i+.5)/n-.5;
-   m.wall(x+(w>d?w*l:0),y+h*((j+.5)/4-.5),z+(w<d?d*l:0),w>d?w/n:w,h/4,w<d?d/n:d,paint)
-  }
  }
  // El hueco y el fondo del recibidor son dos planos distintos.
  plain(body,-2.059,1.56,back,.29,3.12,.08);
@@ -609,7 +621,7 @@ function architecture(){
  const levels=[.128,.639,1.152,1.688,2.219,2.774];
  const box=(x,y,w,h,c,z=-3.021,d=.263)=>wall(x,y,z,w,h,d,c);
  box(1.108,1.428,2.21,2.86,0xd2c7af,-3.24,.052);
- for(let x of [.013,2.21])box(x,1.386,.067,2.772,paint,-3.045,.438);
+ for(let x of [.013,2.21])box(x,1.386,.067,2.772,pintura,-3.045,.438);
  box(.013,1.424,.082,2.83,oak,-2.81,.049);
  box(1.11,.062,2.19,.124,oak,-3.026,.437);
  for(let y of levels){
@@ -811,8 +823,7 @@ function architecture(){
   const lado=arch(m,'x',x);if(s>0)espejos.arcos(lado)
  }
  const shade=new Model();
- plain(shade,0,1.56,Z+.04,2*X,3.12,.08);
- shade.wall(0,.056,Z-.018,4.4,.112,.035,oak);
+ muroFachada(shade,-X,X);
  const blind=new Model(2);
  for(let i=0;i<48;i++){
   const x=-1.145+i*.0375;
@@ -1407,12 +1418,12 @@ let focoDisco=0,focoArte=0,chaseY=0,lastPosition=vec(),introYaw=0;
 // son transitables también para la cámara, incluso al mirar hacia atrás.
 const tabiques=[
  [-3,-2.14,-5,4],[2.12,2.34,-2.91,3],[5.53,6,-3,3],
- [-3,2.3,2.77,3.5],[2.25,5.8,1.9,2.2],[3.58,5.67,1.77,2],
+ [-3,5.8,Z-.11,Z+.6],[3.58,5.67,Z-.23,Z],
  [-3,4,-5,-4.41],[3.78,4.2,-4.61,-3.27],
  [-2.3,-1.85,-3.36,-2.79],[-.35,2.68,-3.36,-2.79],[3.53,5.7,-3.36,-2.78],
  // Estantes, lámparas y bandeja del espejo.
  [-2.25,-1.99,-.06,1.59],[-1.28,-.65,-4.55,-4.26],
- [1.207,1.87,2.284,2.563],[5.16,5.63,-.8,-.34],[5.39,5.63,.32,1.37],
+ [1.207,1.87,2.284,2.563],
  // Hoja abierta, armario y baldas altas del estudio.
  [2.28,2.69,-2.91,-1.92],[2.28,2.98,-1.562,1.4],[3.65,5.6,-2.84,-2.59]
 ];
@@ -1840,12 +1851,13 @@ function montarCasa(){
  salon=new M.Group();
  for(const obj of [...scene3.children])if(obj!==ballShadow)salon.add(obj);
  scene3.add(salon);
- anexo=Ampliacion.crear({M,Model,group,scene3,block,shadow,glow,occlusion,gpu,vec,espejos});
+ anexo=Ampliacion.crear({M,Model,group,scene3,block,shadow,glow,occlusion,gpu,vec,espejos,muroFachada});
+ tabiques.push(...Ampliacion.salientes);
  floor();
  espejos.preparar([salon,ceiling,fan,...walls.map(w=>w[0]),...libraryAir.map(l=>l.pivot),
     ...occlusion.map(o=>o[0]),...anexo.interiores])
 }
-function start(kind,num=0){
+function start(kind,num=0,desdeArriba=false){
  if(!loaded){
   renderer();montarCasa();cat=kitten();rastro(cat.base);friend=kitten(true);friend.base.scale.setScalar(.78);salon.add(friend.base);loaded=true
  }
@@ -1861,7 +1873,7 @@ function start(kind,num=0){
    if(g.avatar){
      Object.assign(state,g.avatar);state.y=floorAt(state.x,state.y,state.z,.06);
    }else{state.yaw=.59;state.angle=state.yaw+PI}
-   wide=!roaming&&g.stage==='search';zoom=wide?1:0;
+   wide=desdeArriba||(!roaming&&g.stage==='search');zoom=wide?1:0;
    focoDisco=Noche.station(state.x,state.z)==='vinyl'&&roaming?ease(.54,.91,cos(state.yaw))*ease(4.79,4.35,state.x):0;
    focoArte=Noche.station(state.x,state.z)==='vision'&&roaming?ease(.6,.95,-sin(state.yaw)):0;
    chaseY=state.y;controls();$('#over').classList.toggle('used',wide);
