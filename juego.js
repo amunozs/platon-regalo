@@ -3,6 +3,8 @@ const $=q=>document.querySelector(q), play=$('#play'), dialog=$('#dialog'), tool
 const T=Noche,test=location.hash==='#ensayo'||new URLSearchParams(location.search).has('ensayo');
 const rehearsal=new URLSearchParams(location.search).get('escena');
 const ensayos={
+ entrada:{x:3.16,y:0,z:-2.42,yaw:3.26,angle:.118,pitch:.18},
+ puerta:{x:2.44,y:0,z:-3.84,yaw:-Math.PI/2,angle:Math.PI/2,pitch:.155},
  libros:{x:.24,y:0,z:-1.19,yaw:-.31,angle:2.86,pitch:.42},
  cuadros:{x:.85,y:0,z:-.12,yaw:-1.38,angle:1.75,pitch:.16},
  balcon:Palomar.punto,disco:T.disco,estudio:T.estudio,pasillo:T.pasillo,

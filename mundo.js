@@ -14,6 +14,8 @@ scene3.background=new M.Color(background);
 function software(canvas){
  const ctx=canvas?.getContext('2d',{alpha:true}),vp=new M.Matrix4(),mvp=new M.Matrix4();
  let W,H,halfX,halfY,pix,buf,depth,near=.045,vidrio,screen=new Float32Array(500000);
+ const pendientes=[];
+ let silueta=false;
  function resize(w,h){
    W=w;H=h;halfX=w/2;halfY=h/2;
    if(canvas){
@@ -42,6 +44,10 @@ function software(canvas){
      for(let x=x0;x<=x1;x++,index++,u+=ud,v+=vd){
        if(u<-.00001||v<-.00001||u+v>1.00001)continue;
        const z=az+u*rz+v*sz;
+       if(silueta){
+         if(z<depth[index]&&(x+y)%4<2)buf[index]=0xff89d8ff;
+         continue
+       }
        if(z<depth[index])continue;
        depth[index]=z;
        if(vidrio){
@@ -98,7 +104,17 @@ function software(canvas){
   near=camera.near;
   depth.fill(0);buf.fill(world.background?0xff382018:0);world.updateMatrixWorld();camera.updateMatrixWorld();
   vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-  frustum.setFromProjectionMatrix(vp);world.traverseVisible(paint);
+  frustum.setFromProjectionMatrix(vp);
+  // Mismo orden que en WebGL. Primero la habitación, luego la marca
+  // que queda detrás de un tablero y finalmente las partes visibles.
+  world.traverseVisible(o=>{
+    if(!o.isMesh||!camera.layers.test(o.layers))return;
+    if(o.renderOrder===2)pendientes.push(o);
+    else {silueta=o.renderOrder===1;paint(o)}
+  });
+  silueta=false;
+  for(const o of pendientes)paint(o);
+  pendientes.length=0;
   if(ctx)ctx.putImageData(pix,0,0);else return {buf,w:W,h:H}
  }}
 }
@@ -205,6 +221,23 @@ class Model{
 }
 
 
+// Si se mete debajo de una mesa no hay ángulo libre. El dibujo dorado
+// comparte la geometría y los huesos del gato y sólo ocupa los píxeles
+// que ya tapan los muebles. La cámara de los espejos no usa esta capa.
+function rastro(base){
+ const tinta=new M.ShaderMaterial({
+   side:M.DoubleSide,depthFunc:M.GreaterDepth,depthWrite:false,
+   vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:'void main(){if(mod(gl_FragCoord.x-gl_FragCoord.y,6.)>=3.)discard;gl_FragColor=vec4(1.,.85,.54,1.);}'
+ });
+ const piezas=[];
+ base.traverse(o=>{if(o.isMesh)piezas.push(o)});
+ for(const o of piezas){
+   const marca=new M.Mesh(o.geometry,tinta);
+   marca.layers.set(1);marca.renderOrder=1;o.renderOrder=2;
+   o.add(marca)
+ }
+}
 const fur=0xfff3df,maskFur=0x392c32,backFur=0x46363a,black=0x201c2b;
 function kitten(other=false){
  const base=group(scene3),rib=group(base,0,.319,0),skull=group(rib,0,.144,.247),legs=[],tail=[],eyes=[],earParts=[];
@@ -850,7 +883,8 @@ function architecture(){
  sofa.wall(-1.394,.608,.21,.56,.132,.451,ivory,.064,.18);
  for(let k=0;k<9;k++)sofa.wall(-1.157,.566,.003+k*.044,.102,.008,.015,ivory,0,0,0,-.893);
  // Nunca retirar la superficie que sostiene a Platón al tapar el respaldo la cámara.
- sofa.mesh().name='sofa';
+ const tapizado=sofa.mesh();tapizado.name='sofa';
+ occlusion.push([tapizado,-1.649,.806,.551,1.55,.817]);
  block(-1.649,.806,1.102,3.064,.551);block(-1.997,.805,.403,3.037,1.132);
  for(let z of [-.599,2.215])block(-1.655,z,1.148,.286,.811);
  shadow(-1.624,.818,.778,1.846,.65);
@@ -1369,6 +1403,61 @@ function haloK(c,project,star){
 }
 
 let focoDisco=0,focoArte=0,chaseY=0,lastPosition=vec(),introYaw=0;
+// Límites interiores (x mín., x máx., z mín., z máx.). Los dos huecos
+// son transitables también para la cámara, incluso al mirar hacia atrás.
+const tabiques=[
+ [-3,-2.14,-5,4],[2.12,2.34,-2.91,3],[5.53,6,-3,3],
+ [-3,2.3,2.77,3.5],[2.25,5.8,1.9,2.2],[3.58,5.67,1.77,2],
+ [-3,4,-5,-4.41],[3.78,4.2,-4.61,-3.27],
+ [-2.3,-1.85,-3.36,-2.79],[-.35,2.68,-3.36,-2.79],[3.53,5.7,-3.36,-2.78],
+ // Estantes, lámparas y bandeja del espejo.
+ [-2.25,-1.99,-.06,1.59],[-1.28,-.65,-4.55,-4.26],
+ [1.207,1.87,2.284,2.563],[5.16,5.63,-.8,-.34],[5.39,5.63,.32,1.37],
+ // Hoja abierta, armario y baldas altas del estudio.
+ [2.28,2.69,-2.91,-1.92],[2.28,2.98,-1.562,1.4],[3.65,5.6,-2.84,-2.59]
+];
+function ajustarVista(s,p){
+ const dx=p.x-s.x,dz=p.z-s.z,d=hypot(dx,dz);
+ if(d<.001)return 0;
+ const ux=dx/d,uz=dz/d;
+ // El margen crece gradualmente antes de rozar una esquina. Así al
+ // girar junto al marco el brazo se recoge sin saltar de una pared a otra.
+ let largo=d;
+ for(let i=1;i<=32;i++){
+   const r=(d+.11)*i/32;
+   if(r>largo+.16)break;
+   const x=s.x+r*ux,z=s.z+r*uz;
+   for(const [x0,x1,z0,z1] of tabiques){
+     const gap=max(x0-x,x-x1,z0-z,z-z1);
+     if(gap<.30)largo=min(largo,max(.015,r-.155+9*max(0,gap-.045)))
+   }
+ }
+ // Para salvar un respaldo o una mesa, calcular el ángulo mínimo desde
+ // el lomo de Platón. Si no queda altura libre se acorta también el brazo.
+ const lomo=s.y+.34;
+ let pendiente=0;
+ for(const [,x,z,a,b,h] of occlusion){
+   if(h+.13<=lomo)continue;
+   const margen=max(abs(s.x-x)-a,abs(s.z-z)-b);
+   if(margen<=0)continue;
+   const borde=ease(0,.085,margen);
+   for(let j=1;j<=24;j++){
+     const r=(largo+.07)*j/24;
+     const gap=max(abs(s.x+r*ux-x)-a,abs(s.z+r*uz-z)-b);
+     if(gap>.2||gap>=margen)continue;
+     const frente=borde*ease(0,.07,margen-gap);
+     pendiente=max(pendiente,(h+.13-lomo)*frente*ease(.2,.015,gap)/max(.09,r-.045))
+   }
+ }
+ // Al elevarse sigue por debajo del dintel, los ventiladores y el
+ // aire acondicionado. Sólo un salto desde un mueble alto supera esa cota.
+ const aire=(1-ease(.78,1.66,abs(s.x+.83)))*ease(-.18,.79,s.z);
+ const alto=min(2.96,max(2.396-.14*aire,lomo+mix(1.02,.76,aire)));
+ p.y=min(alto,max(p.y,lomo+1.51*ease(1.70,.24,largo),lomo+min(1.91,pendiente*largo)));
+ if(pendiente>0)largo=min(largo,(p.y-lomo)/pendiente);
+ p.x=s.x+ux*largo;p.z=s.z+uz*largo;
+ return ease(1.75,.12,largo)
+}
 function positionCamera(dt){
  const s=state,small=W/H<.81;
  const menu=mode==='menu'||mode==='eyes';
@@ -1455,9 +1544,9 @@ function positionCamera(dt){
     const paso=enPaso*abs(cy);
     delta.x*=1-.18*paso;delta.z*=1-.24*paso;
     delta.y+=.36*paso+fuera*.22;
-    if(fuera>0&&s.x>2.2&&s.z> -3.55){
+    if(fuera>0&&s.x>2.2){
       const cerca=ease(3.43,4.52,s.x+delta.x)*(1-ease(1.56,2.78,abs(s.z+delta.z)));
-      const nivel=max(cerca,.86*ease(3.77,4.38,s.x)*(1-ease(1.2,1.92,abs(s.z))));
+      const nivel=ease(-3.65,-2.62,s.z)*max(cerca,.86*ease(3.77,4.38,s.x)*(1-ease(1.2,1.92,abs(s.z))));
       delta.y=mix(delta.y,max(delta.y,1.87),nivel);
       delta.x*=1-nivel*.15;delta.z*=1-nivel*.15
     }
@@ -1466,7 +1555,8 @@ function positionCamera(dt){
     focoArte=damp(focoArte,orientado,7,dt);
     const encuadre=focoArte*(1-zoom);
     cam.position.lerp(vec(-.94,1.05,-.4),encuadre);
-    const haciaDisco=nearStation==='vinyl'&&!wide&&!userLook?ease(.54,.91,cy)*(1-ease(.4,.71,s.pitch)):0;
+    const haciaDisco=nearStation==='vinyl'&&!wide&&!userLook?
+      ease(.54,.91,cy)*(1-ease(.4,.71,s.pitch))*ease(4.79,4.35,s.x):0;
     focoDisco=damp(focoDisco,haciaDisco,6,dt);
     const vista=tgt.clone().add(vec(-sy*.26,.018,-cy*.26)).lerp(vec(.85,1.11,.02),encuadre);
     if(fuera){
@@ -1478,13 +1568,21 @@ function positionCamera(dt){
       cam.position.lerp(vec(3.35,1.987,.493),k);
       vista.lerp(vec(3.969,1.063,-2.071),k)
     }
+    const cerca=ajustarVista(s,cam.position);
+    // Reservar sitio en pantalla para las patas si la cámara está cerca.
+    vista.lerp(tgt,cerca*(1-encuadre)*(1-focoDisco)*.8);
+    if(small)vista.y-=.139*fuera*(1-focoDisco);
     // El ojo permite caminar por las dos estancias y ver el trayecto.
     const plano=roaming?vec(1.72,0,-.8):vec(0,0,.01);
     const alt=roaming?max(9.4,8.35/cam.aspect):max(6.72,4.52/cam.aspect);
     cam.far=max(30,alt+5);
-    cam.position.lerp(vec(plano.x,alt,plano.z+.53),zoom);
+    // Al abrir el plano, salir por encima del techo antes de desplazarse.
+    cam.position.y=mix(cam.position.y,alt,zoom);
+    const desplazar=ease(3.2,alt,cam.position.y);
+    cam.position.x=mix(cam.position.x,plano.x,desplazar);
+    cam.position.z=mix(cam.position.z,plano.z+.53,desplazar);
     cam.lookAt(vista.lerp(plano,zoom));
-    cam.fov=mix(mix((small?61:56)+fuera*(small?12:7),60,zoom)+magicT*.94,small?82:75,encuadre)
+    cam.fov=mix(mix((small?61:56)+fuera*(small?12:7)+cerca*11,60,zoom)+magicT*.94,small?82:75,encuadre)
  }
  function hip(){return vec(.34,0,1.707)}
  cam.zoom=1;
@@ -1505,30 +1603,21 @@ function positionCamera(dt){
   cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
  }
  cam.updateMatrixWorld();
- const mapa=zoom>.74,hall=s.z< -2.88;
- salon.visible=anexo.mostrar(cam,s,mapa,clock);
+ const interior=mode==='play'&&!intro,mapa=zoom>.001;
+ if(interior&&obstacles.some(o=>o.bottom>s.y+.57&&nearBox(o,s.x,s.z,.27)))cam.layers.enable(1);
+ else cam.layers.disable(1);
+ salon.visible=anexo.mostrar(cam,s,mapa,clock,interior);
  for(const [object,k,limit,sign]of walls){
   // Los objetos que sobresalen de la pared también pueden tapar la cámara.
   const airConditioner=limit===Z&&cam.position.y>2.31&&abs(cam.position.x+.829)<.87;
   const clearance=airConditioner?.54:limit===-X?.25:limit===-Z?.24:.052;
-  const mirandoAlSalon=hall&&(limit!==-Z||s.z< -3.36);
-  object.visible=mapa||mirandoAlSalon||(cam.position[k]-limit)*sign< -clearance;
+  object.visible=interior||(cam.position[k]-limit)*sign< -clearance;
   if(limit===-Z)for(const {pivot} of libraryAir)pivot.visible=object.visible||mode==='found'||mode==='folio'
  }
  ceiling.visible=cam.position.y<3.08;
- fan.visible=cam.position.y<2.64&&abs(cam.position.z)<2.95&&mode!=='tray'&&mode!=='found';
+ fan.visible=cam.position.y<2.64&&mode!=='tray'&&mode!=='found';
  fan.rotation.y=clock*.268;
  trayVase.visible=mode!=='tray';
- for(const [obj,x,z,a,b,h] of occlusion){
-   let hidden=false;
-   for(let i=1;i<=12;i++){
-      let t=i/12;
-      if(mix(s.y+.24,cam.position.y,t)<h+.077&&abs(mix(s.x,cam.position.x,t)-x)<a+.048&&abs(mix(s.z,cam.position.z,t)-z)<b+.055){
-       hidden=true;break
-      }
-   }
-   obj.visible=!hidden||menu||display||mode==='intro'
- }
 }
 function tickToys(dt){
  const s=state;
@@ -1758,8 +1847,9 @@ function montarCasa(){
 }
 function start(kind,num=0){
  if(!loaded){
-  renderer();montarCasa();cat=kitten();friend=kitten(true);friend.base.scale.setScalar(.78);salon.add(friend.base);loaded=true
+  renderer();montarCasa();cat=kitten();rastro(cat.base);friend=kitten(true);friend.base.scale.setScalar(.78);salon.add(friend.base);loaded=true
  }
+ cam.layers.disable(1);
  petTime=0;cat.base.rotation.set(0,0,0);mode=kind;guiding=null;listening=0;ringStage=0;chapter=num;roaming=mode==='play'&&!!g.roam;elapsed=0;enabled=true;flourish=effect=0;petting=0;reset();coverT=0;
  const stage=$('#immersive');stage.append(board,fx);size();
  if(mode==='balcon'){
@@ -1772,7 +1862,7 @@ function start(kind,num=0){
      Object.assign(state,g.avatar);state.y=floorAt(state.x,state.y,state.z,.06);
    }else{state.yaw=.59;state.angle=state.yaw+PI}
    wide=!roaming&&g.stage==='search';zoom=wide?1:0;
-   focoDisco=Noche.station(state.x,state.z)==='vinyl'&&roaming?ease(.54,.91,cos(state.yaw)):0;
+   focoDisco=Noche.station(state.x,state.z)==='vinyl'&&roaming?ease(.54,.91,cos(state.yaw))*ease(4.79,4.35,state.x):0;
    focoArte=Noche.station(state.x,state.z)==='vision'&&roaming?ease(.6,.95,-sin(state.yaw)):0;
    chaseY=state.y;controls();$('#over').classList.toggle('used',wide);
    if(roaming&&!Noche.atRecord(g))announce('Puedes explorar el salón, el pasillo y el estudio.');

@@ -17,23 +17,6 @@ const Ampliacion=(()=>{
    const armario=group(estudio),lateral=group(estudio),ventana=group(estudio),discos=group(estudio);
    const techo=group(scene3),lampara=group(estudio);
    const paso=group(estudio),paredTV=group(estudio);
-   const cortes=[];
-   // Comprobar el segmento entre cámara y gato, sin lanzar rayos sobre
-   // las miles de caras de cada mueble o hacer desaparecer su apoyo.
-   function recorte(o,x,z,w,d,h,base=0){
-     cortes.push({o,x,z,w,d,h,base});
-   }
-   function cruza(p,s,x,z,w,d,h,base){
-     let inicio=.018,fin=1;
-     const corte=(a,b,c,r)=>{
-       if(abs(a-b)<.00001)return abs(a-c)<=r;
-       const t=(c-a)/(b-a),m=r/abs(b-a);
-       inicio=max(inicio,t-m);fin=min(fin,t+m);
-       return inicio<fin
-     };
-     return corte(s.y+.382,p.y,(h+base)/2,(h-base)/2+.05)&&
-       corte(s.x,p.x,x,w*.5+.047)&&corte(s.z,p.z,z,d*.5+.047)
-   }
    const yeso=0xf5ebda,crema=0xffebc6,miel=0xc08448,roble=0x9e5733,nogal=0x6a3624,
      caoba=0x753520,oro=0xe7b763,tinta=0x191927,laton=0xcc984b,negro=0x181724;
    let seed=1312;
@@ -41,7 +24,7 @@ const Ampliacion=(()=>{
    const palo=(m,a,b,r,c,n=8)=>m.rod(a,b,r,r,c,n);
    const bola=(m,x,y,z,r,c,n=8)=>m.ball(x,y,z,r,r,r,c,n,6);
    const mueble=(x,z,w,d,h,base=0)=>{block(x,z,w,d,h,base);shadow(x,z,w*.69,d*.73,.57)};
-   const ocultable=(o,x,z,w,d,h)=>occlusion.push([o,x,z,w*.5,d*.5,h]);
+   const registrar=(o,x,z,w,d,h)=>occlusion.push([o,x,z,w*.5,d*.5,h]);
    function plano(m,centro,u,v,col,n=1,k=1){
      const ini=m.p.length/3,normal=vec(...u).cross(vec(...v)).normalize();
      for(let j=0;j<=k;j++)for(let i=0;i<=n;i++){
@@ -147,24 +130,79 @@ const Ampliacion=(()=>{
      plano(m,[x,1.56,z],[u*w,0,v*w],[0,3.12,0],col,Math.ceil(w*5),14);
      m.wall(x+sin(ang)*.017,.06,z+cos(ang)*.017,w,.12,.034,miel,0,ang)
    }
-   function puerta(m,x,z,w){
-     m.wall(x,1.25,z,w,2.5,.034,roble);
-     for(const lado of [-1,1])m.wall(x+lado*w*.5,1.28,z+.025,.079,2.56,.092,miel,.009);
-     m.wall(x,2.53,z+.025,w+.08,.087,.094,miel,.007);
-     for(const y of [.48,1.68]){
-       const alto=y<1?.61:1.39;
-       m.wall(x,y,z+.023,w-.19,alto,.028,miel,.009);
-       m.wall(x,y,z+.041,w-.24,alto-.06,.021,0xb27543)
+   // Eje local u de izquierda a derecha al mirar la puerta, d hacia fuera.
+   // La misma hoja se ve de frente en el recibidor y de canto en el estudio.
+   function puerta(m,x,z,w,ang=0,marco=true){
+     const u=cos(ang),v=sin(ang),alto=2.49;
+     const pt=(a,y,d)=>[x+a*u+d*v,y,z-a*v+d*u];
+     const caja=(a,y,d,b,h,t,c,r=0)=>m.wall(...pt(a,y,d),b,h,t,c,r,ang);
+     const perfil=(a,b,r,c)=>palo(m,pt(...a),pt(...b),r,c);
+     const canto=0xae6633,tabla=0xc9894d,luz=0xe6a960,sombra=0x82421f;
+     if(marco){
+       caja(0,1.256,0,w+.022,2.512,.021,0x552d1c);
+       for(const lado of [-1,1]){
+         caja(lado*(w/2+.037),1.277,.026,.072,2.554,.086,tabla,.006);
+         caja(lado*(w/2+.018),1.26,.072,.014,2.518,.014,luz)
+       }
+       caja(0,2.533,.026,w+.139,.077,.086,tabla,.006);
+       caja(0,2.511,.071,w+.057,.017,.017,luz)
      }
-     m.wall(x+w*.34,1.07,z+.042,.078,.29,.035,laton);
-     palo(m,[x+w*.34,1.07,z+.06],[x+w*.34,1.07,z+.13],.023,oro);
-     palo(m,[x+w*.34,1.07,z+.13],[x+w*.19,1.07,z+.13],.026,oro)
+     caja(0,1.25,-.006,w,alto,.049,0xb97840);
+     const ancho=w*.60;
+     // Veta ondulada de bajo relieve. Se hornea con la luz del pasillo
+     // en la propia malla, sin texturas ni llamadas de dibujo adicionales.
+     function veta(a,y,b,h,d,n){
+       for(let i=0;i<n;i++){
+         const fase=i*8.15+b*6,mitad=.0014+.0012*cos(i*13.7);
+         const col=i%3?0xb7773e:0xd49758;
+         for(let j=0;j<=10;j++){
+           const t=j/10,k=sin(PI*t);
+           const q=a+((i+.5)/n-.5)*b+k*(.006*sin(8*t+fase)+.004*cos(17*t-fase));
+           const l=m.vert(...pt(q-mitad*k,y+(t-.5)*h,d),col,v,0,u);
+           m.vert(...pt(q+mitad*k,y+(t-.5)*h,d),col,v,0,u);
+           if(j)m.face(l-2,l-1,l+1,l)
+         }
+       }
+     }
+     for(const lado of [-1,1]){
+       caja(lado*.4*w,1.25,.025,w*.2,alto,.023,tabla);
+       veta(lado*.4*w,1.25,w*.19,2.465,.0372,8)
+     }
+     for(const [a,b] of [[.005,.227],[.59,.712],[2.312,2.495]]){
+       caja(0,(a+b)/2,.025,ancho,b-a,.023,tabla);
+       for(let j=1;j<=6;j++)caja(0,a+(b-a)*j/7,.0366,ancho,.002,.001,j%2?0xc28148:0xd49250)
+     }
+     for(const [a,b] of [[.227,.59],[.712,2.312]]){
+       const y=(a+b)/2,h=b-a;
+       caja(0,y,.017,ancho,h,.009,sombra);
+       caja(0,y,.021,ancho-.066,h-.066,.007,0xc28346);
+       veta(0,y,ancho-.071,h-.067,.025,26);
+       for(const lado of [-1,1]){
+         caja(lado*(ancho/2-.012),y,.034,.024,h,.024,lado>0?luz:canto,.004);
+         caja(0,y+lado*(h/2-.012),.034,ancho-.046,.024,.024,lado>0?canto:luz,.004);
+         caja(lado*(ancho/2-.028),y,.027,.009,h-.048,.014,lado>0?tabla:sombra);
+         caja(0,y+lado*(h/2-.028),.027,ancho-.046,.009,.014,lado>0?sombra:tabla)
+       }
+     }
+     for(const y of [.253,1.27,2.268])perfil([w/2,y-.057,.038],[w/2,y+.057,.038],.012,laton);
+     const a=-w*.412;
+     caja(a,1.097,.047,.067,.286,.018,laton,.008);
+     caja(a,1.097,.057,.048,.253,.006,oro);
+     for(const y of [.978,1.216])bola(m,...pt(a,y,.063),.008,0x815122);
+     perfil([a,1.12,.06],[a,1.12,.088],.032,laton);
+     perfil([a,1.12,.087],[a,1.12,.135],.018,oro);
+     const mango=[[0,0,.135],[.033,-.006,.145],[.095,.008,.145],[.134,.009,.142],[.157,.003,.13]];
+     for(let i=1;i<mango.length;i++){
+       const punto=([q,h,d])=>[a+q,1.12+h,d];
+       perfil(punto(mango[i-1]),punto(mango[i]),.013,i===2?0xffdb8b:oro)
+     }
+     if(!marco)caja(a,2.439,.05,.037,.075,.026,0xfff1d9,.012)
    }
    // Recibidor. El espejo queda justo enfrente del hueco del salón.
    const pas=new Model();
    pared(pas,.835,-4.52,6.07,0);
    puerta(pas,.27,-4.49,1.02);
-   puerta(pas,-1.92,-4.49,.85);
+   puerta(pas,-1.83,-4.49,.638);
    const mx=-.967;
    const rueda=(z,r,col)=>palo(pas,[mx,1.623,z],[mx,1.623,z+.027],r,col,64);
    rueda(-4.478,.477,miel);rueda(-4.447,.461,0xe5b77b);rueda(-4.417,.443,0x8293a8);
@@ -198,6 +236,11 @@ const Ampliacion=(()=>{
    const otras=new Model();
    // Tramo entre los dos huecos, con marco exterior de la librería y dos láminas.
    pared(otras,1.166,-3.293,2.94,PI);
+   // Cerrar el espesor de las jambas por detrás de los revestimientos.
+   otras.wall(-2.06,1.56,-3.077,.281,3.12,.364,yeso);
+   otras.wall(-.151,1.56,-3.087,.269,3.12,.364,yeso);
+   otras.wall(2.432,1.56,-3.095,.378,3.12,.382,yeso);
+   otras.wall(-1.11,2.867,-3.11,1.688,.511,.32,yeso);
    otras.wall(-.314,1.26,-3.184,.061,2.52,.25,miel);
    otras.wall(-1.902,1.26,-3.184,.08,2.52,.25,miel);
    otras.wall(-1.11,2.554,-3.184,1.686,.08,.25,miel);
@@ -211,9 +254,7 @@ const Ampliacion=(()=>{
    otras.mesh(sur);
    const cierre=new Model();
    pared(cierre,3.87,-3.9,1.26,-PI/2);
-   cierre.wall(3.84,1.26,-3.89,.044,2.54,1.11,roble);
-   for(let j=0;j<2;j++)cierre.wall(3.8,1.26,-4.149+j*.518,.038,2.43,.504,miel,.012);
-   bola(cierre,3.74,1.08,-3.96,.041,laton);
+   puerta(cierre,3.835,-3.89,1.026,-PI/2);
    cierre.mesh(final);
    const luzTecho=new Model(2);
    for(const x of [-.98,.93,2.84]){
@@ -240,14 +281,11 @@ const Ampliacion=(()=>{
    portal.wall(3.1,2.568,-3.083,1.042,.082,.55,miel);
    portal.wall(3.1,2.865,-3.083,1.042,.515,.44,yeso);
    portal.wall(3.73,1.563,-3.293,.261,3.126,.05,yeso);
-   portal.wall(3.095,.007,-2.86,.94,.014,.044,0xb97844);
+   portal.wall(3.729,1.56,-3.087,.265,3.12,.357,yeso);
+   portal.wall(3.095,.007,-2.875,.964,.014,.091,0xb97844);
    portal.mesh(paso);
    // Hoja abierta contra la pared, con casetones y picaporte.
-   izq.wall(2.612,1.25,-2.39,.058,2.48,.93,roble);
-   for(const y of [.5,1.689])izq.wall(2.652,y,-2.39,.037,y<1?.647:1.393,.717,miel,.01);
-   izq.wall(2.68,1.06,-2.06,.051,.32,.067,laton,.009);
-   palo(izq,[2.71,1.067,-2.06],[2.784,1.067,-2.06],.025,oro);
-   palo(izq,[2.784,1.067,-2.06],[2.784,1.067,-2.23],.024,oro);
+   puerta(izq,2.612,-2.39,.93,PI/2,false);
    block(2.455,-2.38,.42,1.04,3.12);
    izq.wall(2.654,.304,-1.777,.43,.608,.372,0x24212a,.042);
    izq.wall(2.654,.625,-1.777,.435,.048,.383,0x38333b,.021);
@@ -273,7 +311,7 @@ const Ampliacion=(()=>{
      for(let j=0;j<=10;j++)for(let r=0;r<2;r++){
        const a=i+r,v=j/10,s=sin(a*1.72),t=.047*s+.019*cos(a*.41);
        const b=.34+.29*max(0,sin(v*PI*1.07))+.018*cos(a*.29);
-       cortina.vert(3.632+a*.032,.276+v*2.503+.014*s,1.815+.041*s-.04*sin(v*PI),[b*.51+t,b*.79+t,b*1.23+t])
+       cortina.vert(3.632+a*.032,.276+v*2.503+.014*s,1.87+.031*s-.028*sin(v*PI),[b*.51+t,b*.79+t,b*1.23+t])
        if(j&&r){const l=k+2*j;cortina.face(l-2,l-1,l+1,l)}
      }
      if(i%4===0)lienzo.cyl(3.63+i*.032,2.809,1.835,.014,.07,0xb2a490,6)
@@ -376,7 +414,7 @@ const Ampliacion=(()=>{
    palo(lp,[px+.223,1.457,pz-.142],[px+.197,1.457,pz+.092],.009,0xe4ddca);
    palo(lp,[px+.197,1.457,pz+.092],[px+.126,1.44,pz+.118],.011,crema);
    lp.wall(px+.13,1.44,pz+.117,.048,.025,.032,tinta,.007,-.37);
-   recorte(lp.mesh(discos),px,pz,.696,.729,1.48);mueble(px,pz,.686,.652,1.434);
+   registrar(lp.mesh(discos),px,pz,.696,.729,1.48);mueble(px,pz,.686,.652,1.434);
    // Mesa de marquetería despejada.
    const mesa=new Model(),mx2=4.985;
    mesa.wall(mx2,1.019,pz,1.129,.077,.599,caoba,.009);
@@ -394,7 +432,7 @@ const Ampliacion=(()=>{
      }
      for(let j=1;j<=7;j++)bola(mesa,mx2+s*j*.029,.898+.032*sin(j),pz+.283,.023,laton,6)
    }
-   recorte(mesa.mesh(discos),mx2,pz,1.13,.599,1.067,.81);mueble(mx2,pz,1.13,.599,1.067,.81);
+   registrar(mesa.mesh(discos),mx2,pz,1.13,.599,1.067);mueble(mx2,pz,1.13,.599,1.067,.81);
    // Comedero al pie del calendario.
    paredDiscos.cyl(3.604,.29,-2.42,.125,.57,0x282731,16);
    for(let x of [3.505,3.718]){
@@ -421,7 +459,7 @@ const Ampliacion=(()=>{
      if(j<13)ac.ball(cx-.282+j*.041,.553,z,.014,.002,.014,0x42353a,6,2);
      ac.ball(cx+.206+(j-7.5)*.0046,.527+j*.039,z,.003,.013,.013,0x443738,6,2)
    }
-   recorte(ac.mesh(estudio),cx+.22,cz,.37,.771,1.16);mueble(cx,cz,.72,.722,.551);block(cx+.304,cz,.164,.748,1.16);
+   registrar(ac.mesh(estudio),cx+.22,cz,.37,.771,1.16);mueble(cx,cz,.72,.722,.551);block(cx+.304,cz,.164,.748,1.16);
    const ox=4.751,oz=.07,mostaza=0xcf8731;
    asiento.wall(ox,.256,oz,1.563,.487,.735,0xb3742b,.112);
    asiento.wall(ox,.472,oz-.063,1.493,.158,.651,0xe29b39,.075);
@@ -433,7 +471,7 @@ const Ampliacion=(()=>{
      for(const [k,col] of [[-.065,0x788881],[.005,0xb76338],[.075,0xb8a186]])
        asiento.wall(x+k,.746,oz-.009+s*.145*k,.064,.35,.017,col,.006,-s*.145,-.212,s*.09+.137)
    }
-   recorte(asiento.mesh(estudio),ox,oz,1.605,.783,.98);mueble(ox,oz,1.547,.717,.551);block(ox,oz+.286,1.548,.211,.979);
+   registrar(asiento.mesh(estudio),ox,oz,1.605,.783,.98);mueble(ox,oz,1.547,.717,.551);block(ox,oz+.286,1.548,.211,.979);
    const tv=new Model(),tx=4.398,tz=-.898;
    tv.cyl(tx,.452,tz,.348,.061,tinta,42);
    tv.cyl(tx,.486,tz,.344,.009,0x77ae94,42);
@@ -445,7 +483,7 @@ const Ampliacion=(()=>{
      const a=i*TAU/3+.26;
      palo(tv,[tx+.29*cos(a),.017,tz+.29*sin(a)],[tx+.197*cos(a),.44,tz+.197*sin(a)],.021,negro)
    }
-   recorte(tv.mesh(estudio),tx,tz,.698,.698,.495);mueble(tx,tz,.611,.603,.493);
+   registrar(tv.mesh(estudio),tx,tz,.698,.698,.495);mueble(tx,tz,.611,.603,.493);
    // Globo antiguo con gajos, costas, paralelos y aro de madera.
    const globo=new Model(),gx=5.185,gz=-.747;
    globo.cyl(gx,.115,gz,.381,.057,nogal,36);
@@ -470,7 +508,7 @@ const Ampliacion=(()=>{
      palo(globo,punto(i*TAU/28,j*.418),punto((i+1)*TAU/28,j*.418),.002,0x744026,4);
    globo.cyl(gx,1.251,gz,.015,.096,laton);bola(globo,gx,1.31,gz,.026,oro);
    for(let i=0;i<15;i++)palo(globo,punto(1.75,i*PI/30,.391),punto(1.75,(i+1)*PI/30,.391),.023,caoba);
-   recorte(globo.mesh(estudio),gx,gz,.839,.839,1.311);mueble(gx,gz,.727,.727,1.219);
+   registrar(globo.mesh(estudio),gx,gz,.839,.839,1.311);mueble(gx,gz,.727,.727,1.219);
    const pie=new Model(),pantalla=new Model(2);
    pie.cyl(5.48,1.003,-.555,.014,2,laton);
    pie.cyl(5.48,.036,-.555,.134,.05,laton);
@@ -512,7 +550,7 @@ const Ampliacion=(()=>{
    bola(escritorio,4.97,1.149,.504,.011,oro);
    glow(4.96,1.253,.603,.179,'#ffe091',.39);
    mueble(ex,ez,.94,1.48,.889,.786);
-   recorte(escritorio.mesh(estudio),ex,ez,.924,1.495,1.464,.788);
+   registrar(escritorio.mesh(estudio),ex,ez,.924,1.495,1.464);
    const sill=new Model(),bx=4.102,bz=1.176,cuero=0x6d3730;
    sill.cyl(bx,.246,bz,.055,.411,tinta);
    for(let j=0;j<5;j++){
@@ -528,7 +566,7 @@ const Ampliacion=(()=>{
     palo(sill,[bx+.204,.523,z],[bx+.235,.819,z],.032,tinta);
     sill.wall(bx,.824,z,.58,.057,.068,tinta,.026)
    }
-   ocultable(sill.mesh(estudio),bx,bz,.805,.8,1.666);
+   registrar(sill.mesh(estudio),bx,bz,.805,.8,1.666);
    mueble(bx,bz,.689,.712,.598);block(bx-.318,bz,.211,.743,1.635);
    // Repisa de maquetas y láminas sobre el escritorio.
    der.wall(5.495,2.1,.834,.221,.038,1.01,miel);
@@ -564,32 +602,18 @@ const Ampliacion=(()=>{
      aspa.wall(.478*sin(a),.018,.478*cos(a),.134,.025,.767,0x50464a,.012,a,.02,-.147)
    }
    const ventilador=aspa.mesh(estudio,4.27,2.732,-.326);
-   function mostrar(cam,s,mapa,tiempo){
-     const p=cam.position,enPasillo=s.z< -2.88,enEstudio=s.x>2.2&&!enPasillo;
-     const bajoMarco=s.z> -3.48&&s.z< -2.79;
-     const asomar=p.z< -3.38&&enPasillo;
-     const mirarDentro=asomar&&s.z<=-3.36;
-     estudio.visible=suelo.visible=mapa||enEstudio||enPasillo&&s.x>1.16&&(asomar||bajoMarco);
-     corredor.visible=mapa||enPasillo||p.z> -3.28;
-     norte.visible=mapa||p.z> -4.25;
-     sur.visible=mapa||(!enPasillo?p.z> -2.91:mirarDentro);
-     fondo.visible=mapa||p.x> -2.03;final.visible=mapa||p.x<3.69;
-     paredTV.visible=mapa||p.x>2.31||mirarDentro;
-     armario.visible=mapa||(!cruza(p,s,2.615,-.084,.72,2.94,3.12,0)&&
-        !cruza(p,s,2.654,-1.777,.43,.38,.66,0)&&!cruza(p,s,2.594,-2.36,.274,1.105,2.53,0));
-     lateral.visible=mapa||p.x<5.29;
-     lampara.visible=mapa||lateral.visible&&!cruza(p,s,5.368,-.558,.51,.51,2.11,1.71);
-     ventana.visible=mapa||p.z<1.70;
-     paso.visible=mapa||mirarDentro||(!enPasillo&&p.z> -2.77);
-     discos.visible=mapa||mirarDentro||(!enPasillo&&p.z> -2.13);
-     if(estudio.visible)for(const {o,x,z,w,d,h,base}of cortes)
-       o.visible=mapa||s.y>=h-.05||!cruza(p,s,x,z,w,d,h,base);
-     techo.visible=!mapa&&p.y<3.07;
+   function mostrar(cam,s,mapa,tiempo,interior){
+     const p=cam.position;
+     // El tabique común sólo permite descartar la habitación opuesta si
+     // tanto Platón como el objetivo están dentro de la misma estancia.
+     const dentro=interior&&!mapa&&s.z> -2.79&&p.z> -2.79;
+     estudio.visible=suelo.visible=mapa||interior&&!(dentro&&s.x<2.2&&p.x<2.2);
+     corredor.visible=interior||p.z> -3.28;
+     techo.visible=p.y<3.07;
      ventilador.visible=p.y<2.53;ventilador.rotation.y=tiempo*.14;
-     return mapa||!enEstudio&&(!enPasillo||s.x<2.1&&asomar)
+     return !(dentro&&s.x>2.28&&p.x>2.28)
    }
-   const interiores=[corredor,norte,sur,fondo,final,techo,estudio,suelo,paredTV,armario,lateral,
-     lampara,ventana,paso,discos,ventilador,...cortes.map(c=>c.o)];
+   const interiores=[corredor,techo,estudio,suelo,ventilador];
    return {suelo,mostrar,corredor,interiores}
  }
  return {crear,luz}
