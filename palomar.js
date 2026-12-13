@@ -9,10 +9,19 @@ const Palomar=(()=>{
  const relevos=['12034','20134','02314','03124','01342','01423'];
  const cinco=['12043','20143','10342','10423'];
  const barridos=['23401','34012','12340','40123'];
+ const niveles=[
+   {saltos:8,ritmo:.56},
+   {saltos:11,ritmo:.425},
+   {saltos:6,ritmo:.367,cruces:7},
+   {saltos:6,ritmo:.367,cruces:11}
+ ];
+ const total=niveles.length;
  const suave=p=>p*p*(3-2*p);
  const limite=p=>Math.max(0,Math.min(p,1));
 
  function ronda(numero,inicio,azar=Math.random){
+   const {saltos,ritmo,cruces:minCruces}=niveles[numero-1];
+   const ultima=numero===total;
    const elegir=lista=>lista[Math.floor(azar()*lista.length)];
    const tramos=[];
    let fila=puestos.map((_,i)=>i),quieta=false,anterior='';
@@ -23,7 +32,7 @@ const Palomar=(()=>{
      tramos.push({tipo,segundos,desde,hasta,altas,amago});
      anterior=patron;quieta=desde[inicio]===hasta[inicio];fila=hasta
    }
-   function mezclar(tipo,j,grupo,base,finta=false){
+   function mezclar(tipo,j,grupo,base,finta=false,factor=1){
      const x=fila[inicio];
      let opciones=grupo.filter(c=>c!==anterior&&(!quieta||+c[x]!==x));
      if(!opciones.length)opciones=grupo.filter(c=>c!==anterior);
@@ -33,11 +42,9 @@ const Palomar=(()=>{
      const amago=finta?patron.indexOf('01')===0?0:3:null;
      const largo=Math.max(...puestos.map((_,i)=>Math.abs(+patron[i]-i)));
      const segundos=base+(largo-1)*.067+azar()*.075-(j%3)*.022;
-     paso(tipo,segundos,patron,amago)
+     paso(tipo,segundos*factor,patron,amago)
    }
    paso('ocultar',.66);
-   const saltos=[0,8,11,6][numero];
-   const ritmo=[0,.56,.425,.367][numero];
    const enganio=1+Math.floor(azar()*(saltos-2));
    for(let j=0;j<saltos;j++){
      const finta=j===enganio||numero===2&&j===(enganio+5)%10;
@@ -45,18 +52,24 @@ const Palomar=(()=>{
      if(finta)grupo=['01324','02134','12034','20134','01342','01423'];
      else if(numero===1)grupo=j<2?parejas:j%3===0?relevos:dobles;
      else grupo=j%4===0?dobles:j%4===2?barridos:cinco;
-     mezclar('salto',j,grupo,ritmo,finta)
+     mezclar('salto',j,grupo,ritmo,finta,ultima ? .73 : 1)
    }
-   if(numero===3){
-     paso('subir',.72);
-     const cruces=7+Math.floor(azar()*2);
+   if(minCruces){
+     paso('subir',ultima ? .52 : .72);
+     const cruces=minCruces+Math.floor(azar()*2);
      for(let j=0;j<cruces;j++){
-       const finta=j===2||j===5;
-       const grupo=finta?['12034','20134','01342','01423']:
-         j===1||j===cruces-1?barridos:j%2?dobles:cinco;
-       mezclar('cruce',j,grupo,.337,finta)
+       const finta=j===2||j===5||ultima&&j===8;
+       const barrido=j===1||j===cruces-1||(ultima&&j===6);
+       let grupo=cinco;
+       if(finta)grupo=['12034','20134','01342','01423'];
+       else if(barrido)grupo=barridos;
+       else if(!ultima&&j%2)grupo=dobles;
+       // En el último vuelo cambian las cinco a la vez entre amagos.
+       // El remate acelera sin recortar los arcos de las trayectorias.
+       const factor=ultima ? (j>=cruces-4 ? .64 : .73) : 1;
+       mezclar('cruce',j,grupo,.337,finta,factor)
      }
-     paso('bajar',.74)
+     paso('bajar',ultima ? .53 : .74)
    }
    paso('parar',.4);
    return {inicio,numero,tramos,fin:fila[inicio]}
@@ -85,6 +98,6 @@ const Palomar=(()=>{
    const ala=grupo?Math.min(1,aire*3):Math.min(1,arco*2.7+Math.abs(picado))*(alto?.89:.53);
    return {x,y,z,ala,giro:Math.sign(b-a)*arco*1.25+picado,aire}
  }
- return {puestos,punto,ronda,vuelo}
+ return {puestos,punto,ronda,vuelo,total}
 })();
 if(typeof module!=='undefined')module.exports=Palomar;

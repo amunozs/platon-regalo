@@ -4,6 +4,7 @@
 .constelacion .actual{color:#fff3ce;transform:scale(1.25);filter:drop-shadow(0 0 6px #ffc96a)}
 .constelacion .llena{color:#ffbe50;filter:drop-shadow(0 0 5px #ffae46)}
 .balcony[data-fase=fallo] .actual{color:#ff725a;animation:temblor .34s;filter:drop-shadow(0 0 7px #ff5148)}
+.balcony[data-fase=fallo] .constelacion{opacity:0;transition-delay:.55s}
 .balcony[data-fase=acierto] .actual{transform:scale(1.64);filter:drop-shadow(0 0 8px #ffc345)}
 @keyframes temblor{25%,75%{transform:translateX(-4px)}50%{transform:translateX(4px)}}
 .balcony[data-fase=vuelo] .constelacion{opacity:.42}
