@@ -12,7 +12,7 @@ const mat=new M.MeshBasicMaterial({vertexColors:true,side:M.DoubleSide});
 const background=0x182038;
 scene3.background=new M.Color(background);
 function software(canvas){
- const ctx=canvas.getContext('2d',{alpha:false}),vp=new M.Matrix4(),mvp=new M.Matrix4();
+ const ctx=canvas.getContext('2d',{alpha:true}),vp=new M.Matrix4(),mvp=new M.Matrix4();
  let W,H,halfX,halfY,pix,buf,depth,screen=new Float32Array(500000);
  function resize(w,h){
    W=w;H=h;halfX=w/2;halfY=h/2;canvas.width=w;canvas.height=h;
@@ -76,7 +76,7 @@ function software(canvas){
   }
  }
  return {resize,render(world=scene3){
-  depth.fill(0);buf.fill(0xff382018);world.updateMatrixWorld();cam.updateMatrixWorld();
+  depth.fill(0);buf.fill(world.background?0xff382018:0);world.updateMatrixWorld();cam.updateMatrixWorld();
   vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
   world.traverseVisible(paint);ctx.putImageData(pix,0,0)
  }}
@@ -85,9 +85,9 @@ const board=document.createElement('canvas'),fx=document.createElement('canvas')
 board.id='world3d';fx.id='aurora';
 let gpu,fallback,W,H;
 function renderer(){
- let gl=board.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'})||board.getContext('webgl',{alpha:false,antialias:true});
+ let gl=board.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'})||board.getContext('webgl',{alpha:true,antialias:true});
  if(gl){
-  gpu=new M.WebGLRenderer({canvas:board,context:gl,alpha:false,antialias:true});
+  gpu=new M.WebGLRenderer({canvas:board,context:gl,alpha:true,antialias:true});
   gpu.outputColorSpace=M.LinearSRGBColorSpace;
   board.addEventListener('webglcontextlost',e=>{e.preventDefault();toast('Recuperando el salón…')})
  }else fallback=software(board)
@@ -733,13 +733,28 @@ function architecture(){
     m.wall(2.167,y,z,.054,h,w,black);
     m.wall(2.132,y,z,.021,h-.05,w-.047,ivory)
    }
-   m.wall(2.118,2.154,.664,.012,.646,.516,0x738487);
-   m.wall(2.106,2.166,.703,.008,.422,.257,0xd1ae87);
-   m.ball(2.104,2.368,.703,.006,.085,.131,0xd1ae87);
-   for(let k=0;k<8;k++)m.wall(2.097,1.996+.044*k,.696,.006,.01,.238,0x7e644f,0,.07,0);
-   for(let k=0;k<8;k++)m.wall(2.109,1.72,.504+k*.045,.01,.028,.024,black);
-   for(let k=0;k<4;k++)m.wall(2.113,1.739+.033*k,.032,.006,.009,.159,0x655b55);
-   m.wall(2.113,2.11,.018,.012,.146,.119,wood)
+   if(typeof Aparicion!=='undefined'){
+     // Las mismas ilustraciones viven en los marcos y en la visión.
+     for(const [imagen,z,y,w,h] of Aparicion.marcos()){
+       if(gpu){
+         const tex=new M.CanvasTexture(imagen);
+         const o=new M.Mesh(new M.PlaneGeometry(w,h),new M.MeshBasicMaterial({map:tex}));
+         o.rotation.y=-PI/2;o.position.set(2.118,y,z);
+         scene3.add(o);walls.push([o,'x',X,1])
+       }else{
+         const nx=Math.ceil(w*90),ny=Math.ceil(h*90);
+         const mini=document.createElement('canvas');mini.width=nx+1;mini.height=ny+1;
+         const c=mini.getContext('2d');c.drawImage(imagen,0,0,nx+1,ny+1);
+         const pix=c.getImageData(0,0,nx+1,ny+1).data;
+         for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
+           const p=4*(j*(nx+1)+i);
+           const k=m.vert(2.118,y+h*(.5-j/ny),z+w*(i/nx-.5),0);
+           for(let d=0;d<3;d++)m.c[3*k+d]=pix[p+d]/255;
+           if(i&&j)m.face(k-nx-2,k-nx-1,k,k-1)
+         }
+       }
+     }
+   }
   }
   arch(m,'x',x)
  }
@@ -1025,7 +1040,7 @@ function openRoom(){
 function guide(place){
  if(roaming&&!place||mode!=='play')return;
  if(g.stage==='listen'){meow();return}
- const [x,y,z]=place==='balcon'?[Palomar.punto.x,0,Palomar.punto.z]:place==='found'?[.24,0,-1.19]:place==='vinyl'?[.89,0,.43]:g.stage==='ribbon'?[.094,0,.73]:[.622,0,-1.109];
+ const [x,y,z]=place==='balcon'?[Palomar.punto.x,0,Palomar.punto.z]:place==='found'?[.24,0,-1.19]:place==='vision'?[.85,0,-.12]:place==='vinyl'?[.89,0,.43]:g.stage==='ribbon'?[.094,0,.73]:[.622,0,-1.109];
  const len=hypot(x-state.x,z-state.z);
  guiding={x,y,z,place,t:0,len,start:state.x,from:state.z,height:state.y};
  state.angle=atan2(x-state.x,z-state.z);focus=null;
@@ -1040,7 +1055,7 @@ function guideStep(dt){
  s.y=mix(a.height,a.y,l)+sin(k*PI)*(a.len>1.5?1.27:.66);
  s.vy=2*cos(k*PI);s.vx=1.25;s.vz=0;s.ground=false;
  if(k===1){
-   if(a.place){wide=false;s.yaw=a.place==='balcon'?Math.PI:a.place==='vinyl'?-1.55:-.31;s.angle=s.yaw+PI;$('#over').classList.remove('used')}
+   if(a.place){wide=false;s.yaw=a.place==='balcon'?Math.PI:a.place==='vision'?-1.38:a.place==='vinyl'?-1.55:-.31;if(a.place==='vision')s.pitch=.16;s.angle=s.yaw+PI;$('#over').classList.remove('used')}
    guiding=null;s.vx=0;s.y=support();s.vy=0;s.ground=true;landing=1}
 }
 function listenStep(dt){
@@ -1099,7 +1114,8 @@ function trailOverlay(c,project,halo){
  if(roaming){
   if(!g.mensajera||wide)knot('A',[-.245,1.08,2.68],wide&&nearStation!=='balcon'?'Balcón':'',nearStation==='balcon');
   knot('B',[.31,1.51,-2.62],wide&&!nearStation?'Libros':'',nearStation==='found');
-  if(!g.dante||wide)knot('V',[1.77,.76,.45],wide&&nearStation!=='vinyl'?'Disco':'',nearStation==='vinyl');
+  if(wide||!g.sellos?.every(Boolean))knot('C',[1.88,wide?.28:1.97,-.16],wide?'Cuadros':'',nearStation==='vision');
+  if(!g.dante||wide)knot('V',[1.77,.76,wide?.92:.45],wide&&nearStation!=='vinyl'?'Disco':'',nearStation==='vinyl');
   if(!g.dante&&wide)for(const [id,pos] of [['M',[-.497,.674,.808]],['R',[-1.761,.718,-1.205]]]){
    if(!g.scraps?.[id])knot(id,pos,'',nearbyScrap===id)
   }
@@ -1317,7 +1333,7 @@ function haloK(c,project,star){
  c.restore()
 }
 
-let chaseY=0,lastPosition=vec(),introYaw=0;
+let focoArte=0,chaseY=0,lastPosition=vec(),introYaw=0;
 function positionCamera(dt){
  const s=state,small=W/H<.81;
  const menu=mode==='menu'||mode==='eyes';
@@ -1327,7 +1343,14 @@ function positionCamera(dt){
 
  const intro=mode==='play'&&coverT>0;
  const display=mode==='shelf'||mode==='room'||mode==='tray';
- if(mode==='found'){
+ if(mode==='vision'){
+   const k=ease(.03,1.52,elapsed);
+   const length=1.53;
+   cam.position.set(mix(-.83,2.118-length,k),mix(.76,2.02,k),mix(.21,.41,k));
+   cam.lookAt(2.118,mix(1.47,2.067,k),.41);
+   const extent=mix(max(2.97,1.76/cam.aspect),max(1.22,1.29/cam.aspect),k);
+   cam.fov=360/PI*Math.atan(extent/(2*(2.118-cam.position.x)))
+ }else if(mode==='found'){
    const t=orbitTime(elapsed),u=flightTime(elapsed),wideShot=ease(.31,3.53,u)*(1-ease(6.61,9.25,u));
    const cx=.222+.154*sin(t*.739);
    cam.position.set(mix(.538,cx,wideShot),mix(1.67,1.59,wideShot),mix(small?-.687:-.16,small?2.36:2.68,wideShot));
@@ -1391,9 +1414,15 @@ function positionCamera(dt){
     delta.y=mix(delta.y,max(delta.y,1.93),rise);
     delta.x*=1-rise*.29;delta.z*=1-rise*.29;
     cam.position.copy(tgt).add(delta);
+    // Desde la mitad izquierda del mueble, levantar la vista para que
+    // se vean las dos obras sin impedir girar hacia el resto del salón.
+    const orientado=nearStation==='vision'&&!wide&&!userLook?ease(.6,.95,-sy)*(1-ease(.5,.91,s.pitch)):0;
+    focoArte=damp(focoArte,orientado,7,dt);
+    const encuadre=focoArte*(1-zoom);
+    cam.position.lerp(vec(-.94,1.05,-.4),encuadre);
     cam.position.lerp(vec(0,max(6.72,4.52/cam.aspect),.53),zoom);
-    cam.lookAt(tgt.clone().add(vec(-sy*.26,.018,-cy*.26)).lerp(vec(0,0,.01),zoom));
-    cam.fov=mix(small?61:56,60,zoom)+magicT*.94
+    cam.lookAt(tgt.clone().add(vec(-sy*.26,.018,-cy*.26)).lerp(vec(.85,1.11,.02),encuadre).lerp(vec(0,0,.01),zoom));
+    cam.fov=mix(mix(small?61:56,60,zoom)+magicT*.94,small?82:75,encuadre)
  }
  function hip(){return vec(.34,0,1.707)}
  cam.zoom=1;
@@ -1462,9 +1491,12 @@ function tickToys(dt){
  npc.t+=dt*.32;
  npc.x=mix(p[0],q[0],l);npc.z=mix(p[1],q[1],l);
  npc.a=turn(npc.a,atan2(q[0]-p[0],q[1]-p[1]),sat(dt*6));
- friend.base.position.set(npc.x,0,npc.z);friend.base.rotation.y=npc.a;
+ // Dejar sitio a Platón en la zona de paso junto al televisor.
+ const rodeo=mode==='play'&&s.x>.3&&s.z<.24&&s.z>-.55?
+   .59*(1-ease(.24,.73,hypot(s.x-npc.x,s.z-npc.z))):0;
+ friend.base.position.set(npc.x,0,npc.z+rodeo);friend.base.rotation.y=npc.a;
  friend.animate(clock+.76,dt,l>=1?0:.78,0,false,0);
- friendShadow.position.set(npc.x,.008,npc.z);friendShadow.rotation.y=npc.a
+ friendShadow.position.set(npc.x,.008,npc.z+rodeo);friendShadow.rotation.y=npc.a
 }
 function drawEffects(){
  const c=fxc;c.clearRect(0,0,W,H);const s=state,playing=mode==='play';
@@ -1521,7 +1553,7 @@ function drawEffects(){
  }
  c.globalAlpha=1;c.globalCompositeOperation='source-over'
 }
-let ventana=null;
+let ventana=null,firmamento=null;
 function render(now){
  frameId=requestAnimationFrame(render);
  if(document.hidden||dialog.open){previous=now;return}
@@ -1531,7 +1563,27 @@ function render(now){
    if(dt<(gpu?.015:.026))return;
    dt=min(dt,.055)
  }else if(!gpu&&dt<.026||mode!=='play'&&dt<.033)return;
+ if(mode==='vision')dt=min(dt,.083);
  previous=now;clock+=dt;elapsed+=dt;
+ if(mode==='vision'){
+   const v=chapter.frame(fxc,W,H,elapsed,clock);
+   if(v){
+     if(!firmamento){
+       firmamento=new M.Scene();firmamento.add(cat.base);board.style.zIndex='1'
+     }
+     // Cámara baja y ortogonal a la pared. El gato conserva sus articulaciones.
+     cat.base.position.set(0,0,0);cat.base.rotation.y=PI+v.turn;
+     cat.animate(clock,dt,0,0,false,0);
+     cat.vigilar(v.gaze,-.71+.035*sin(clock*1.6),0,clock);
+     cam.position.set(0,.27,4);cam.lookAt(0,.27,0);
+     cam.fov=360/PI*Math.atan(.74*H/(8*v.height));cam.zoom=1;
+     cam.updateProjectionMatrix();cam.projectionMatrix.elements[9]=2*v.feet/H-1-.54*v.height/(.74*H);
+     cam.updateMatrixWorld();
+     if(gpu)gpu.render(firmamento,cam);else fallback.render(firmamento);
+     return
+   }
+   Object.assign(state,{x:.85,y:0,z:.12,angle:1.5})
+ }
  if(mode==='balcon'){
    ventana.frame(dt,clock,W,H);
    if(gpu)gpu.render(ventana.world,cam);else fallback.render(ventana.world);
@@ -1560,6 +1612,7 @@ function render(now){
  cat.base.position.set(s.x,s.y-.024*landing,s.z);cat.base.rotation.y=title?.57:mix(s.angle,.57,coverT);
  cat.animate(clock,dt,title?0:realSpeed,s.vy,title||exhibit||mode==='found'||coverT>.68,petting);
  ballShadow.position.set(s.x,support()+.009,s.z);friend.base.visible=friendShadow.visible=mode==='play';ballShadow.rotation.y=s.angle;ballShadow.scale.setScalar(1.11-.27*sat(s.y-support()));
+ if(mode==='vision')cat.vigilar(-.1,-.84,0,clock);
  tickToys(dt);arcana();
  fragments.visible=mode==='play'&&roaming&&Noche.atRecord(g);
  bookmark.visible=mode==='intro';
@@ -1607,7 +1660,10 @@ function controls(){
  function map(){if(listening||guiding||advancing)return;wide=!wide;$('#over').classList.toggle('used',wide)}
  function explain(){controlHelp()}
  for(const [id,act] of [['#over',map],['#runHelp',explain],['#miaow',meow],['#leap',jump]]){
-  const k=$(id);on(k,'pointerdown',e=>{e.preventDefault();init();act()});on(k,'click',e=>{if(e.detail===0)act()})
+  const k=$(id);
+  // Cambiar de escena al soltar para que el mismo toque no pulse otro botón.
+  if(id==='#miaow')on(k,'click',()=>{init();act()});
+  else{on(k,'pointerdown',e=>{e.preventDefault();init();act()});on(k,'click',e=>{if(e.detail===0)act()})}
  }
  on(window,'keydown',e=>{
    if(dialog.open||!enabled)return;
@@ -1635,6 +1691,7 @@ function start(kind,num=0){
      Object.assign(state,g.avatar);state.y=floorAt(state.x,state.y,state.z,.06);
    }else{state.yaw=.59;state.angle=state.yaw+PI}
    wide=!roaming&&g.stage==='search';zoom=wide?1:0;
+   focoArte=Noche.station(state.x,state.z)==='vision'&&roaming?ease(.6,.95,-sin(state.yaw)):0;
    chaseY=state.y;controls();$('#over').classList.toggle('used',wide);
    if(roaming&&!Noche.atRecord(g))announce('El salón es tuyo. Prueba a maullar cerca de los regalos.');
  }
@@ -1642,6 +1699,7 @@ function start(kind,num=0){
  return ()=>{
    cancelAnimationFrame(frameId);
    if(unbind){unbind();unbind=null}
+   if(mode==='vision'){scene3.add(cat.base);firmamento=null;board.style.zIndex=''}
    if(mode==='balcon'){
      scene3.add(cat.base);cat.base.scale.setScalar(1);
      ventana.dispose();ventana=null

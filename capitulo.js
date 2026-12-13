@@ -22,11 +22,11 @@ function approachStation(next){
  if(nearStation===next)return;
  nearStation=next;
  const quest=$('#quest');
- quest.innerHTML='<b>'+(next==='balcon'?'El balcón':next==='found'?'La estantería':next==='vinyl'?'El disco':g.dante?'El salón':g.mensajera?'Dos destellos':'Tres destellos')+'</b>';
+ quest.innerHTML='<b>'+(next==='balcon'?'El balcón':next==='found'?'La estantería':next==='vision'?'Los cuadros':next==='vinyl'?'El disco':'El salón')+'</b>';
  $('#miaow').classList.toggle('call',!!next);
  if(!next&&nearbyScrap){const id=nearbyScrap;nearbyScrap=null;approachScrap(id);return}
- if(!next){$('#field').innerHTML='<div>'+(g.dante?'Puedes seguir explorando.':'Explora el balcón, el disco o los libros.')+'</div>';return}
- $('#field').innerHTML='<div>'+(next==='balcon'?(g.mensajera?'Miau · Volver a ver la caída':'Pulsa Miau junto al estor.') : next==='found'?'Pulsa Miau para llamar a los libros.':g.dante?'Miau · Recordar la pista del disco':'Pulsa Miau para poner el disco.')+'</div>'
+ if(!next){$('#field').innerHTML='<div>'+(g.dante?'Puedes seguir explorando.':'Explora el balcón, los cuadros, el disco o los libros.')+'</div>';return}
+ $('#field').innerHTML='<div>'+(next==='balcon'?(g.mensajera?'Miau · Volver a ver la caída':'Pulsa Miau junto al estor.') : next==='vision'?'Pulsa Miau bajo los cuadros.':next==='found'?'Pulsa Miau para llamar a los libros.':g.dante?'Miau · Recordar la pista del disco':'Pulsa Miau para poner el disco.')+'</div>'
 }
 function callStation(next){
  if(scene!=='explore'||g.stage!=='found'||advancing)return;
@@ -41,7 +41,7 @@ function unregisterExit(){
 }
 function leavePuzzle(){
  if(scene==='found'){endFlight('explore');return}
- if(['author','vinyl','folio','balcon'].includes(scene)){T.visitSalon(g);go('explore')}
+ if(['author','vinyl','folio','balcon','vision'].includes(scene)){T.visitSalon(g);go('explore')}
 }
 function measureFlight(){
  const panel=$('#authorForm');
@@ -170,7 +170,7 @@ const scraps={
 function approachScrap(id){
  if(id===nearbyScrap)return;
  nearbyScrap=id;
- if(!nearStation)$('#field').innerHTML=id?btn('inspectScrap',g.scraps?.[id]?'Volver a leer':scraps[id].action,'mini','eye'):'<div>Explora el balcón, el disco o los libros.</div>'
+ if(!nearStation)$('#field').innerHTML=id?btn('inspectScrap',g.scraps?.[id]?'Volver a leer':scraps[id].action,'mini','eye'):'<div>Explora el balcón, los cuadros, el disco o los libros.</div>'
 }
 function paperClue(id){
  const clue=scraps[id];

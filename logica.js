@@ -49,6 +49,7 @@ const Noche=(()=>{
  function station(x,z){
    if(z>=1.8&&x>=-1.11&&x<=.76)return 'balcon';
    if(z<=-.69&&x>=-.6)return 'found';
+   if(x>=.4&&z>-.54&&z<.22)return 'vision';
    if(x>=.4&&z>-.54&&z<1.67)return 'vinyl';
    return null
  }

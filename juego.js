@@ -2,7 +2,7 @@
 const $=q=>document.querySelector(q), play=$('#play'), dialog=$('#dialog'), tools=$('#tools');
 const T=Noche,test=location.hash==='#ensayo'||new URLSearchParams(location.search).has('ensayo');
 const rehearsal=new URLSearchParams(location.search).get('escena');
-const scenePreview=test&&['libros','disco','balcon','mirada'].includes(rehearsal);
+const scenePreview=test&&['libros','disco','balcon','mirada','cuadros'].includes(rehearsal);
 const clave='platon-reyes-v6'+(test?'-ensayo':'');
 
 const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -70,7 +70,7 @@ function purr(){
 }
 function chord(full=false){(full?[48,55,60,64,67,72,76,79,84]:[64,69,71,76]).forEach((n,j)=>tone(n,2.4,.15,j*(full?.21:.12)))}
 setInterval(()=>{
- if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['pads','found','vinyl','author','folio'].includes(scene)||performance.now()<quietUntil||scene==='intro')return;
+ if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['pads','found','vinyl','author','folio','vision'].includes(scene)||performance.now()<quietUntil||scene==='intro')return;
  const bars=[[50,57,62,64,69,66,64,57],[47,54,59,62,66,69,62,54],[43,50,59,62,69,71,66,62],[45,52,59,61,64,69,61,52]];
  const note=bars[Math.floor(tick/8)%4][tick%8];if(tick%8!==7)tone(note,2.45,tick%8===0?.066:.044);tick++;
 },630);
@@ -110,7 +110,7 @@ function go(name){
  Surco.stop();
  if(name!=='cover'&&name!=='room')Surco.warm();
  clearTimeout(echo);clearTimeout(afterHint);
- if(g.stage==='found'&&['explore','vinyl','author','found','folio','balcon'].includes(name))T.prepare(g);
+ if(g.stage==='found'&&['explore','vinyl','author','found','folio','balcon','vision'].includes(name))T.prepare(g);
  if(name==='author')g.dante=true;
  clearTimeout(delay);if(cleanup)cleanup(name);cleanup=resizeWorld=null;advancing=false;
  if(dialog.open)dialog.close();$('#live').className='';
@@ -118,7 +118,7 @@ function go(name){
 
  if(name!=='cover'&&name!=='room'){g.page=name;g.completed=name==='ending';save()}
  toolBar();
- const screens={cover,intro,explore,balcon,found,vinyl,author,folio,tray,pads,ending,room};
+ const screens={cover,intro,explore,balcon,vision,found,vinyl,author,folio,tray,pads,ending,room};
  screens[name]();
 }
 
@@ -214,8 +214,8 @@ function progress(event){
 }
 function controlHelp(){
  const tips={ribbon:'Acércate al lazo que brilla junto a la mesa baja. Con llegar al borde basta.',listen:'Pulsa Miau para que suenen los cascabeles.',search:'En el rascador suena uno. Acércate a la mesa redonda, donde suenan los dos de la cinta.'};
- const msg=T.atRecord(g)?'Pulsa Miau junto al estor, la estantería o el mueble de la tele. Puedes empezar por cualquiera. El ojo te enseña los tres sitios desde arriba.':g.roam?'Puedes explorar el salón a tu aire.':tips[g.stage];
- modal('Con Platón','<p>'+msg+'</p><p>Muévelo con el mando de la izquierda y arrastra el salón para mirar alrededor. Puedes saltar si te apetece.</p>',btn('close','Seguir')+(T.atRecord(g)?textbtn('guideBalcony','Ir con Platón al balcón')+textbtn('guideShelf','Ir con Platón a la estantería')+textbtn('guideDisc','Ir con Platón al disco'):'')+(!g.roam&&g.stage!=='listen'&&g.stage!=='found'?textbtn('assist','Que Platón me guíe'):''))
+ const msg=T.atRecord(g)?'Pulsa Miau junto al estor, la estantería o la tele. A la izquierda de la tele están los cuadros y a la derecha el disco. El ojo te enseña los cuatro sitios desde arriba.':g.roam?'Puedes explorar el salón a tu aire.':tips[g.stage];
+ modal('Con Platón','<p>'+msg+'</p><p>Muévelo con el mando de la izquierda y arrastra el salón para mirar alrededor. Puedes saltar si te apetece.</p>',btn('close','Seguir')+(T.atRecord(g)?textbtn('guideBalcony','Ir con Platón al balcón')+textbtn('guideShelf','Ir con Platón a la estantería')+textbtn('guideDisc','Ir con Platón al disco')+textbtn('guideArt','Ir con Platón a los cuadros'):'')+(!g.roam&&g.stage!=='listen'&&g.stage!=='found'?textbtn('assist','Que Platón me guíe'):''))
 }
 const mark=`<div class="exhibit booknote"><div class="tiny">DANTE ALIGHIERI</div>
  <h3>La divina comedia</h3><div>Abada · Edición bilingüe</div>
@@ -321,6 +321,7 @@ document.addEventListener('click',e=>{
   replayDisc(){g.order=[];g.seenDante=false;go('vinyl')},
   guideBalcony(){dialog.close();Casa.guide('balcon')},
   guideShelf(){dialog.close();Casa.guide('found')},
+  guideArt(){dialog.close();Casa.guide('vision')},
   guideDisc(){dialog.close();Casa.guide('vinyl')},
   discWalk:leavePuzzle,booksHint,skipBook(){fastBook=true},
   inspectScrap,readScraps,ringSample(){Surco.stop();Surco.play('cascabeles',1.25)},insert,lpHint,lpHelp:musicTip,
@@ -332,7 +333,7 @@ document.addEventListener('click',e=>{
     if(rehearsal==='mirada'){
       g.avatar={...Palomar.punto};g.mensajera=true;go('balcon');return
     }
-    g.avatar=rehearsal==='balcon'?{...Palomar.punto}:rehearsal==='disco'?{x:.81,y:0,z:.43,yaw:-1.55,angle:1.55,pitch:.45}:{x:.24,y:0,z:-1.19,yaw:-.31,angle:2.86,pitch:.42};go('explore')}else go(hasSave?g.page:'intro')},
+    g.avatar=rehearsal==='cuadros'?{x:.85,y:0,z:-.12,yaw:-1.38,angle:1.75,pitch:.16}:rehearsal==='balcon'?{...Palomar.punto}:rehearsal==='disco'?{x:.81,y:0,z:.43,yaw:-1.55,angle:1.55,pitch:.45}:{x:.24,y:0,z:-1.19,yaw:-.31,angle:2.86,pitch:.42};go('explore')}else go(hasSave?g.page:'intro')},
   pet(){Casa.caress();sparks(e.clientX,e.clientY);toast('Platón ronronea. El universo sigue en orden.')},
   begin:()=>go('explore'),menu,close:()=>dialog.close(),home:()=>go('cover'),restart:askRestart,new:restart,
   room(){g.returnSpot=g.avatar;g.roam=true;go('explore')},

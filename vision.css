@@ -1,0 +1,26 @@
+.vision{background:#060818}
+.vision .resplandor{position:absolute;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at 50% 42%,#fffef1 2%,#fff5cf 41%,#e0c49b 80%,#938ec8)}
+.vision .sellos{position:absolute;z-index:4;left:50%;transform:translateX(-50%);width:min(97vw,146.47vh);bottom:max(24.4%,calc(var(--teclado,0px) + 10px));display:flex;justify-content:space-around;animation:invocar .7s both}
+.vision .sellos[hidden]{display:none}
+.vision form{--tinta:#ffcf80;--borde:#ffc6769c;--sombra:#fcb4462b;text-align:center;width:min(45%,240px);color:var(--tinta)}
+.vision form+form{--tinta:#a6f5ee;--borde:#7bd7dba6;--sombra:#83d9ff2b}
+.vision label{display:block;font:normal clamp(17px,2.7vh,25px)/1.15 Fra,serif;letter-spacing:.04em;margin-bottom:9px;text-shadow:0 2px 6px #030816,0 0 15px var(--sombra)}
+.vision .cerrojo{display:flex;align-items:center;height:48px;color:inherit;background:linear-gradient(to bottom,#0b1021d9,#060816fa);border:1px solid var(--borde);border-radius:8px;box-shadow:0 0 21px var(--sombra),inset 0 0 14px #b19dff0b}
+.vision .cerrojo:focus-within{border-color:var(--tinta);box-shadow:0 0 16px var(--sombra)}
+.vision .cerrojo>svg{width:17px;margin-left:12px;flex-shrink:0}
+.vision .cerrojo button{color:inherit;width:44px;height:46px;flex-shrink:0}
+.vision input{border:0;outline:none;width:100%;min-width:0;background:transparent;color:#fff4dc;text-align:center;font:600 16px Nun,sans-serif;padding:0 2px;height:100%}
+.vision input::placeholder{color:#f6eee0cf}
+.vision .errado .cerrojo{border-color:#ff8475;animation:temblor .32s ease-out}
+.vision .abierto span{display:flex;height:48px;align-items:center;justify-content:center;filter:drop-shadow(0 0 6px currentColor)}
+.vision .resuelto form{opacity:0;transition:opacity 1s;pointer-events:none}
+.vision .sellos.editando{background:#070c1eeb;padding:10px 0;border-radius:12px}
+@keyframes invocar{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (max-height:560px){
+ .vision .sellos{bottom:max(18%,calc(var(--teclado,0px) + 5px))}
+ .vision form{width:min(38%,196px)}
+ .vision label{margin-bottom:4px}
+ .vision .cerrojo,.vision .abierto span{height:44px}
+}
+@media (max-width:360px){.vision .cerrojo>svg{width:15px;margin-left:7px}.vision .cerrojo button{width:38px}}
+@media(prefers-reduced-motion:reduce){.vision .sellos,.vision .errado .cerrojo{animation:none}}
