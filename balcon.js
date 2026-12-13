@@ -60,11 +60,11 @@ const Ventana=(()=>{
    marco.wall(0,-.971,1.36,4,.09,1.2,0xa87555);
    for(let i=0;i<3;i++)marco.wall(0,-.92+i*.008,.803+i*.033,2.05,.066,.032,0xe6cfb2,.004);
    for(const d of [-1,1]){
-     marco.wall(d*1.05,-.03,.389,.15,2.05,.85,0xb7a69d);
+     marco.wall(d*1.05,.47,.389,.15,3.05,.85,0xb7a69d);
      marco.wall(d*.966,-.894,.395,.034,.11,.828,0x8c4d3e,.005);
-     marco.wall(d*1.18,0,.84,.475,2.52,.092,0x88797a);
-     marco.wall(d*.976,.03,.84,.079,2.08,.14,0xe6c6a4,.013);
-     marco.wall(d*.931,.03,.84,.02,2.08,.081,0x543d3a);
+     marco.wall(d*3.35,.5,.84,4.81,3.52,.092,0x88797a);
+     marco.wall(d*.976,.53,.84,.079,3.08,.14,0xe6c6a4,.013);
+     marco.wall(d*.931,.53,.84,.02,3.08,.081,0x543d3a);
      baranda.wall(.953*d,-.47,0,.052,.96,.066,hierro,.009);
    }
    baranda.wall(0,-.028,0,1.94,.056,.098,hierro,.012);
@@ -101,7 +101,7 @@ const Ventana=(()=>{
        bombillas.push(vec(x,y-.026,.9))
      }
    }
-   guirnalda.mesh(world);
+   const luces=guirnalda.mesh(world);
    const tela=new Model(2);
    for(let i=0;i<50;i++)tela.wall((i-24.5)*.039,1,.758,.039,2,.014,[0x606d94,0x7787a9,0x6a779d][i%3]);
    tela.wall(0,.01,.77,1.96,.028,.031,0xc7b6ac);
@@ -145,10 +145,10 @@ const Ventana=(()=>{
      cara.mesh(cabeza);
      const sombra=new Model(2).ball(0,0,0,.098,.002,.04,0x141627,16,5).mesh(world);
      let last=0,giro=0;
-     function poner(x,y,z,vuelo,alzar,replegar,t,dt,mirar=0){
+     function poner(x,y,z,vuelo,alzar,replegar,t,dt,mirar=0,extension=1){
        root.visible=sombra.visible=true;
        const dx=sat((x-last)/dt,-1,1);last=x;
-       const paso=abs(dx)*replegar,ritmo=sin(t*22+id*1.8);
+       const paso=abs(dx)*replegar*(1-vuelo),ritmo=sin(t*22+id*1.8);
        giro=mix(giro,mirar||dx*1.01,1-Math.exp(-dt*12));
        root.position.set(x,y,z);root.rotation.y=giro;
        sombra.position.set(x,.002,0);sombra.scale.setScalar(max(0,1-y*6));
@@ -159,7 +159,7 @@ const Ventana=(()=>{
        cabeza.position.z=.066+.014*paso*ritmo;
        for(const {ala,d,vuelo:alaAbierta} of alas){
          ala.rotation.z=d*(vuelo*(.17+.92*sin(22*t+id*.41))+.09*alzar);
-         alaAbierta.visible=vuelo>.02;alaAbierta.scale.x=max(.001,vuelo)
+         alaAbierta.visible=vuelo>.02;alaAbierta.scale.x=max(.001,vuelo*extension);alaAbierta.scale.z=max(.001,vuelo)
        }
        patas.forEach((p,i)=>{
          p.rotation.x=-(i===1?1.26*alzar:0)+paso*.4*ritmo*(i===0?1:-1)+vuelo*.51;
@@ -213,23 +213,35 @@ const Ventana=(()=>{
    }
    let giro=0;
    function frame(dt,reloj,W,H){
-     const {fase,t,p,etapa,indice,numero,elegida}=juego.avanzar(dt);
+     const {fase,t,p,etapa,indice,numero,elegida,fila}=juego.avanzar(dt);
      const entrando=fase==='llegada',buscando=fase==='vuelo',fallo=fase==='fallo';
      const final=fase==='caida'||fase==='suelo';
      const tiempo=fase==='suelo'?6:final?t:0;
      const abrir=entrando&&motion?ease(0,1.34,t):1;
-     estor.position.y=mix(-.92,1.09,abrir);
+     const vuelos=buscando?aves.map((_,id)=>Palomar.vuelo(etapa,id,p)):null;
+     const aire=vuelos?vuelos.reduce((sum,v)=>sum+v.aire,0)/aves.length:0;
+     const abrirPlano=!buscando?0:etapa.tipo==='ocultar'?ease(0,1,p):etapa.tipo==='parar'?1-ease(0,1,p):1;
+     const luzY=.362*abrirPlano;
+     luces.position.y=luzY;
+     estor.position.y=mix(-.92,1.09,abrir)+luzY;
      const foco=entrando&&motion&&numero===1?ease(.8,2.01,t)*(1-ease(2.94,4.14,t)):0;
      const suelta=tiempo>=1.15;
      const n=fallo?elegida:indice;
      const mostrar=entrando?ease(1.47,1.94,t):fase==='lista'?1:fallo?ease(0,.35,t)*(1-ease(.96,1.37,t)):final?1:
        fase==='acierto'?ease(0,.3,t):etapa?.tipo==='ocultar'?1-ease(0,.8,p):0;
      const ocultar=buscando||fase==='elegir'||fallo||fase==='acierto'||final;
-     const izquierda=etapa?.lado==='izq',extremo=izquierda?0:4,signo=izquierda?-1:1;
-     const arranque=ease(0,.20,p),freno=1-ease(.74,1,p);
-     const caminos=etapa?.tipo==='paseo'?Palomar.caminar(p*etapa.segundos,.20+numero*.048):null;
-     let mirada=buscando?.55*sin(reloj*3):puestos[n];
-     aves.forEach(({root,sombra,poner},i)=>{
+     // Platón sigue el aleteo más alto. Al pedir una respuesta la mirada
+     // vuelve al centro, independientemente de dónde haya quedado la nota.
+     let mirada=fase==='elegir'||buscando?0:puestos[n],altura=0;
+     if(buscando){
+       const seguir=etapa.altas[0];
+       if(seguir!==undefined){
+         mirada=vuelos[seguir].x;
+         altura=vuelos[seguir].y
+       }else altura=aire*.78
+     }
+     aves.forEach(({root,sombra,poner},id)=>{
+       const i=fila?.[id]??id;
        let x=puestos[i],y=0,z=0,ala=0,orientacion=0;
        root.visible=sombra.visible=false;
        const levantar=i===n?mostrar:0;
@@ -241,39 +253,29 @@ const Ventana=(()=>{
          ala=ease(0,.33,a);
          if(t<2.8)mirada=x
        }else if(buscando){
-         switch(etapa.tipo){
-           case 'paseo':
-             x=mix(x,caminos[i],arranque*freno);break;
-           case 'salir':
-             if(i===extremo){
-               x+=signo*.84*p*p;y=.92*p**1.38;z=-.58*p;
-               ala=ease(0,.22,p);mirada=x
-             }
-             break;
-           case 'hueco':
-             if(i===extremo)return;
-             x+=signo*.34*ease(0,1,p);mirada=.57*signo;break;
-           case 'entrar':
-             if(i===4-extremo){
-               x-=signo*.92*(1-p)**2;y=1.04*(1-p)**1.43;z=-.53*(1-p);
-               ala=ease(0,.28,1-p);mirada=x
-             }
-             break
-         }
+         ({x,y,z,ala,giro:orientacion}=vuelos[id])
        }else if(final){
          const a=sat((tiempo-1.02-abs(n-i)*.066)/1.01);
          if(a===1)return;
          ala=ease(0,.18,a);x+=(i-2)*.49*a*a;
          y=1.57*a**1.26;z=-.78*a;orientacion=(i-2)*a
        }
-       poner(x,y,z,ala,levantar,ocultar?1-levantar:0,reloj,dt,orientacion)
+       // Al salir en formación pliegan las puntas hasta tener espacio.
+       let extension=1;
+       if(buscando)for(const otro of vuelos){
+         if(otro===vuelos[id])continue;
+         const espacio=Math.hypot(x-otro.x,1.66*(y-otro.y),z-otro.z);
+         extension=min(extension,.32+.68*ease(.34,.72,espacio))
+       }
+       poner(x,y,z,ala,levantar,ocultar?1-levantar:0,reloj,dt,orientacion,extension)
      });
      // Hasta el salto, la posición del rollo sale del hueso de la pata.
-     papel.visible=suelta||(!fallo&&mostrar>.13&&aves[n].root.visible);
+     const portadora=aves[fila?fila.indexOf(n):n];
+     papel.visible=suelta||(!fallo&&mostrar>.13&&portadora.root.visible);
      const suelo=ease(2.46,2.75,tiempo);
      const rodar=1-(1-sat((tiempo-2.42)/1.85))**2;
      if(!suelta){
-       const atada=aves[n].pata;
+       const atada=portadora.pata;
        papel.position.copy(atada.localToWorld(vec(.011,-.062,.019)));
        papel.rotation.set(0,0,-.18+.06*sin(reloj*3));
        papel.scale.setScalar(mostrar)
@@ -302,15 +304,17 @@ const Ventana=(()=>{
      cat.base.rotation.y=PI-.1-.32*seguir;
      cat.animate(reloj,dt,0,0,false,0);
      giro=mix(giro,-sat(mirada,-.9,.9)*.78,1-Math.exp(-7*dt));
-     cat.vigilar(giro,-.36+.99*seguir,salto,rasca,reloj);
+     cat.vigilar(giro,-.36-.29*altura+.99*seguir,salto,rasca,reloj,
+       etapa?.tipo==='parar'&&motion?sin(p*PI*3)*sin(p*PI)*.22:0);
      // El encuadre se define en metros de barandilla, también en horizontal.
      const proporcion=W/H;
      const baja=ease(1.25,2.67,tiempo),cerca=ease(2.28,4.52,tiempo);
      const distancia=mix(3.21,1.39,foco);
      const finX=.62,finZ=.981;
-     const alto=max(1.67,1.94/proporcion);
+     const alto=max(1.67+.46*abrirPlano,(1.94+.10*abrirPlano)/proporcion);
      const ancho=mix(alto*proporcion,max(.74,.82*proporcion),foco);
-     const centro=mix(-min(.12,alto*.051),.136,foco);
+     const paneo=motion?(.31*abrirPlano+.18*aire):.28*abrirPlano;
+     const centro=mix(-min(.12,alto*.051)+paneo,.136,foco);
      const punto=vec(foco*puestos[indice],centro,0);
      const ojo=vec(foco*puestos[indice],mix(.19,.14,foco),distancia);
      const giroCam=ease(.89,2.13,tiempo);
@@ -323,11 +327,11 @@ const Ventana=(()=>{
      cam.position.copy(ojo);cam.lookAt(punto);cam.zoom=1;
      cam.fov=360/PI*Math.atan(campo/(2*ojo.distanceTo(punto)*proporcion));
      cam.updateProjectionMatrix();cam.updateMatrixWorld();
-     moon.position.set(2.06,max(1.58,alto*.59),-8);
+     moon.position.set(2.06,max(1.58,max(1.67,1.94/proporcion)*.59),-8);
      ctx.clearRect(0,0,W,H);
      ctx.globalCompositeOperation='lighter';
      if(abrir>.93&&tiempo<1.6)glow(moon.position,min(W,H)*.24,.15*ease(.93,1,abrir)*(1-ease(1,1.6,tiempo)),W,H,'255,199,136');
-     if(tiempo<1.28)for(const bulb of bombillas)glow(bulb,min(W,H)*.093,.39,W,H);
+     if(tiempo<1.28)for(const bulb of bombillas)glow(vec(bulb.x,bulb.y+luzY,bulb.z),min(W,H)*.093,.39,W,H);
      if(papel.visible)glow(papel.position,min(W,H)*(.092+.17*cerca),.14+.047*sin(reloj*4),W,H);
      ctx.globalCompositeOperation='source-over';
      if(fase==='elegir'){
@@ -355,17 +359,17 @@ function balcon(){
  const texto=ui.querySelector('footer p'),acciones=ui.querySelector('.actions'),titulo=ui.querySelector('h2'),cuenta=ui.querySelector('.kicker');
  let numero=g.palomar?.numero||1,indice=g.palomar?.indice??2,elegida=-1;
  let plan=Palomar.ronda(numero,indice);
- let fase,t=0,k=0,intentos=0,lento=false;
+ let fase,t=0,k=0,intentos=0,lento=false,fila=null;
  const paso=()=>plan.tramos[k];
  const filas=['Primera','Segunda','Última'];
  function mando(etiqueta,icono,fn,estilo='mini'){
    const b=document.createElement('button');b.className=estilo;b.innerHTML=ico(icono)+etiqueta;
    b.onclick=()=>{if(!dialog.open){init();fn()}};acciones.appendChild(b)
  }
- function pista(){
-   modal('Fíjate en los extremos','<p>Cuando dos palomas se encuentran, dan media vuelta. Nunca se adelantan.</p><p>Cuenta cuántas quedan a la izquierda de la nota. Si una se va por ese lado, resta una. Si llega una por ahí, suma una.</p>',btn('close','Seguir'))
+ function otraVez(){
+   // El mismo itinerario y el mismo puesto inicial al repetir a cámara lenta.
+   indice=plan.inicio;fila=null;lento=true;pasar('lista')
  }
- function otraVez(){lento=true;pasar('lista')}
  function iniciar(){k=0;pasar('vuelo')}
  function pasar(nueva){
    fase=nueva;t=0;
@@ -379,18 +383,21 @@ function balcon(){
      Surco.play('miau',.55)
    }
    if(fase==='lista'){
-     texto.textContent=numero===1?'Fíjate en la paloma del hilo rojo.':'La nota sigue en la misma pata.';
-     mando(lento?'Seguirla despacio':'Seguirla','eye',iniciar,'primary');
-     if(intentos)mando('Una pista','help',pista)
+     texto.textContent=lento?'Sigue el vuelo a cámara lenta.':[
+       'Sigue a la paloma del hilo rojo.',
+       'Ahora se cruzan dos parejas a la vez.',
+       'Esta vez levantarán el vuelo las cinco.'
+     ][numero-1];
+     mando(lento?'Ver a cámara lenta':'Seguirla','eye',iniciar,'primary');
+     if(intentos&&!lento)mando('Más despacio','play',()=>{lento=true;iniciar()})
    }
    if(fase==='vuelo'){
-     titulo.textContent='Sigue a la mensajera';
-     if(numero===1)texto.textContent='Cuando se encuentran, dan media vuelta.'
+     cuenta.textContent='';titulo.textContent=''
    }
    if(fase==='elegir'){
      titulo.textContent='¿Quién lleva la nota?';
      texto.textContent='Toca una paloma.';
-     mando('Repetir despacio','reset',otraVez);mando('Una pista','help',pista)
+     mando('Repetir despacio','reset',otraVez)
    }
    if(fase==='fallo'){
      titulo.textContent='Esa pata está vacía.';
@@ -405,7 +412,11 @@ function balcon(){
    }
    if(fase==='suelo'){
      cuenta.textContent='';titulo.textContent='';
-     mando('Volver a ver','reset',()=>pasar('caida'))
+     mando('Ver la caída','reset',()=>pasar('caida'));
+     mando('Volver a jugar','play',()=>{
+       numero=1;indice=2;intentos=0;lento=false;fila=null;
+       plan=Palomar.ronda(numero,indice);pasar('llegada')
+     })
    }
  }
  botones.forEach((b,i)=>b.onclick=()=>{
@@ -432,16 +443,17 @@ function balcon(){
      if(t>=(numero===1?5.28:3.34)||!motion)pasar('lista')
    }else if(fase==='vuelo'){
      if(t>=paso().segundos){
-       t=0;k++;
-       indice=paso()?.indice??plan.fin;
+       t=0;fila=paso().hasta;indice=fila[plan.inicio];k++;
        if(!paso())pasar('elegir');
-       else if(['salir','entrar'].includes(paso().tipo))aleteo()
+       else if(paso().tipo!=='parar')aleteo()
      }
    }else if(fase==='fallo'&&t>=1.55){
-     indice=plan.inicio;lento=true;pasar('lista')
+     // La portadora se descubre donde realmente se posó. Un intento
+     // nuevo cambia la mezcla y mantiene la ronda que ya se había alcanzado.
+     fila=null;plan=Palomar.ronda(numero,indice);lento=intentos>=2;pasar('lista')
    }else if(fase==='acierto'&&t>=1.13){
-     numero++;intentos=0;lento=false;
-     g.palomar={numero,indice};save();
+     numero++;intentos=0;lento=false;fila=null;
+     if(!g.mensajera){g.palomar={numero,indice};save()}
      plan=Palomar.ronda(numero,indice);pasar('lista')
    }else if(fase==='caida'){
      if(al(.94)){aleteo();tone(35,.33,.23);tone(48,.17,.12)}
@@ -451,7 +463,7 @@ function balcon(){
      if(t>5.34)pasar('suelo')
    }
    const etapa=fase==='vuelo'?paso():null;
-   return {fase,t,p:etapa?t/etapa.segundos:0,etapa,indice,numero,elegida}
+   return {fase,t,p:etapa?t/etapa.segundos:0,etapa,indice,numero,elegida,fila}
  }
  pasar(g.mensajera?'caida':'llegada');
  registerExit();

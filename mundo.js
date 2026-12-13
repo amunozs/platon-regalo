@@ -281,10 +281,10 @@ function kitten(other=false){
   }
   rib.rotation.x+=hit*.16
  }
- function vigilar(x,y,salto,rasca,t){
+ function vigilar(x,y,salto,rasca,t,sacudida=0){
    skull.rotation.y=x;
    skull.rotation.x=y;
-   skull.rotation.z=sin(t*2.7)*.043;
+   skull.rotation.z=sin(t*2.7)*.043+sacudida;
    rib.rotation.x-=.37*salto;
    for(const {pivot,shin,front,side} of legs)if(front>0){
      pivot.rotation.x-=salto*(1.65+.19*side)+rasca*(1.4+.42*sin(t*16+side));
