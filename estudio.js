@@ -11,7 +11,7 @@ const Ampliacion=(()=>{
    return .13+2.35/(1+1.42*((x-5.3)**2+(z+.63)**2+(y-1.73)**2))+
      .79/(1+3*((x-5.12)**2+(z-.62)**2+(y-1.31)**2))
  }
- function crear({M,Model,group,scene3,block,shadow,glow,occlusion,gpu,vec}){
+ function crear({M,Model,group,scene3,block,shadow,glow,occlusion,gpu,vec,espejos}){
    const corredor=group(scene3),estudio=group(scene3),suelo=group(scene3);
    const norte=group(corredor),sur=group(corredor),final=group(corredor),fondo=group(corredor);
    const armario=group(estudio),lateral=group(estudio),ventana=group(estudio),discos=group(estudio);
@@ -168,10 +168,7 @@ const Ampliacion=(()=>{
    const mx=-.967;
    const rueda=(z,r,col)=>palo(pas,[mx,1.623,z],[mx,1.623,z+.027],r,col,64);
    rueda(-4.478,.477,miel);rueda(-4.447,.461,0xe5b77b);rueda(-4.417,.443,0x8293a8);
-   pas.wall(mx-.071,1.66,-4.382,.041,.72,.013,0xb38b63);
-   pas.wall(mx-.071,1.59,-4.37,.378,.285,.015,0xa99075);
-   pas.ball(mx-.071,1.57,-4.354,.106,.08,.008,tinta);
-   palo(pas,[-1.31,1.48,-4.34],[-.988,2.01,-4.34],.007,0xdae2e1,4);
+   espejos.redondo(norte,mx,1.623,-4.386,.442);
    pas.wall(mx,.985,-4.39,.596,.023,.228,negro);
    for(let j=0;j<10;j++){
      let x=mx-.29+.058*j;
@@ -591,7 +588,9 @@ const Ampliacion=(()=>{
      ventilador.visible=p.y<2.53;ventilador.rotation.y=tiempo*.14;
      return mapa||!enEstudio&&(!enPasillo||s.x<2.1&&asomar)
    }
-   return {suelo,mostrar,corredor}
+   const interiores=[corredor,norte,sur,fondo,final,techo,estudio,suelo,paredTV,armario,lateral,
+     lampara,ventana,paso,discos,ventilador,...cortes.map(c=>c.o)];
+   return {suelo,mostrar,corredor,interiores}
  }
  return {crear,luz}
 })();

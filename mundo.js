@@ -12,11 +12,15 @@ const mat=new M.MeshBasicMaterial({vertexColors:true,side:M.DoubleSide});
 const background=0x182038;
 scene3.background=new M.Color(background);
 function software(canvas){
- const ctx=canvas.getContext('2d',{alpha:true}),vp=new M.Matrix4(),mvp=new M.Matrix4();
- let W,H,halfX,halfY,pix,buf,depth,screen=new Float32Array(500000);
+ const ctx=canvas?.getContext('2d',{alpha:true}),vp=new M.Matrix4(),mvp=new M.Matrix4();
+ let W,H,halfX,halfY,pix,buf,depth,near=.045,vidrio,screen=new Float32Array(500000);
  function resize(w,h){
-   W=w;H=h;halfX=w/2;halfY=h/2;canvas.width=w;canvas.height=h;
-   pix=ctx.createImageData(w,h);buf=new Uint32Array(pix.data.buffer);depth=new Float32Array(w*h)
+   W=w;H=h;halfX=w/2;halfY=h/2;
+   if(canvas){
+    canvas.width=w;canvas.height=h;
+    pix=ctx.createImageData(w,h);buf=new Uint32Array(pix.data.buffer)
+   }else buf=new Uint32Array(w*h);
+   depth=new Float32Array(w*h)
  }
  // z-buffer and interpolated vertex colours, in reciprocal camera depth
  function tri(ax,ay,az,ar,ag,ab,bx,by,bz,br,bg,bb,cx,cy,cz,cr,cg,cb){
@@ -27,6 +31,11 @@ function software(canvas){
    if(abs(det)<.001)return;
    const ud=fy/det,vd=-ey/det,uy=-fx/det,vy=ex/det;
    const du=(x0-ax)*ud+(y0-ay)*uy,dv=(x0-ax)*vd+(y0-ay)*vy;
+   if(vidrio){
+     // En el cristal interpolamos u/z y v/z. La corrección de perspectiva
+     // mantiene el reflejo estable al mirar de lado o acercarse al marco.
+     ar*=az;ag*=az;br*=bz;bg*=bz;cr*=cz;cg*=cz
+   }
    const rz=bz-az,sz=cz-az,rr=br-ar,sr=cr-ar,rg=bg-ag,sg=cg-ag,rb=bb-ab,sb=cb-ab;
    for(let y=y0,o=y0*W+x0;y<=y1;y++,o+=W){
      let u=du+(y-y0)*uy,v=dv+(y-y0)*vy,index=o;
@@ -35,11 +44,16 @@ function software(canvas){
        const z=az+u*rz+v*sz;
        if(z<depth[index])continue;
        depth[index]=z;
-       buf[index]=0xff000000|((ab+u*rb+v*sb)<<16)|((ag+u*rg+v*sg)<<8)|(ar+u*rr+v*sr)
+       if(vidrio){
+        const i=sat(Math.floor((ar+u*rr+v*sr)/z),0,vidrio.w-1);
+        const j=sat(Math.floor((ag+u*rg+v*sg)/z),0,vidrio.h-1);
+        const pixel=vidrio.buf[j*vidrio.w+i];
+        buf[index]=0xff000000|(((pixel>>16&255)*.984)<<16)|(((pixel>>8&255)*.945)<<8)|((pixel&255)*.914)
+       }else buf[index]=0xff000000|((ab+u*rb+v*sb)<<16)|((ag+u*rg+v*sg)<<8)|(ar+u*rr+v*sr)
      }
    }
  }
- const near=.045,frustum=new M.Frustum();
+ const frustum=new M.Frustum();
  function clipped(a,b,c){
   const pts=[];
   for(let i=0;i<3;i++){
@@ -57,14 +71,19 @@ function software(canvas){
  }
  function paint(node){
   if(!node.isMesh||!frustum.intersectsObject(node))return;
-  const geo=node.geometry,P=geo.attributes.position.array,C=geo.attributes.color.array,I=geo.index.array;
+  vidrio=node.userData.espejo;
+  const geo=node.geometry,P=geo.attributes.position.array,C=geo.attributes.color?.array,I=geo.index.array;
+  const uv=vidrio&&geo.attributes.uv.array;
   const e=mvp.multiplyMatrices(vp,node.matrixWorld).elements;
   if(screen.length<P.length*3)screen=new Float32Array(P.length*3);
   const a=screen;
   for(let i=0,j=0;i<P.length;i+=3,j+=8){
    let x=P[i],y=P[i+1],z=P[i+2];
    const tx=e[0]*x+e[4]*y+e[8]*z+e[12],ty=e[1]*x+e[5]*y+e[9]*z+e[13],tz=e[3]*x+e[7]*y+e[11]*z+e[15];
-   a[j]=tx;a[j+1]=ty;a[j+2]=tz;a[j+3]=C[i]*255;a[j+4]=C[i+1]*255;a[j+5]=C[i+2]*255;
+   a[j]=tx;a[j+1]=ty;a[j+2]=tz;
+   if(vidrio){
+    a[j+3]=uv[j/4]*vidrio.w;a[j+4]=(1-uv[j/4+1])*vidrio.h;a[j+5]=0
+   }else{a[j+3]=C[i]*255;a[j+4]=C[i+1]*255;a[j+5]=C[i+2]*255}
    a[j+6]=halfX+halfX*tx/tz;a[j+7]=halfY-halfY*ty/tz
   }
   for(let t=0;t<I.length;t+=3){
@@ -75,10 +94,12 @@ function software(canvas){
    tri(a[j+6],a[j+7],1/z,a[j+3],a[j+4],a[j+5],a[k+6],a[k+7],1/zz,a[k+3],a[k+4],a[k+5],a[l+6],a[l+7],1/zzz,a[l+3],a[l+4],a[l+5])
   }
  }
- return {resize,render(world=scene3){
-  depth.fill(0);buf.fill(world.background?0xff382018:0);world.updateMatrixWorld();cam.updateMatrixWorld();
-  vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
-  frustum.setFromProjectionMatrix(vp);world.traverseVisible(paint);ctx.putImageData(pix,0,0)
+ return {resize,render(world=scene3,camera=cam){
+  near=camera.near;
+  depth.fill(0);buf.fill(world.background?0xff382018:0);world.updateMatrixWorld();camera.updateMatrixWorld();
+  vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+  frustum.setFromProjectionMatrix(vp);world.traverseVisible(paint);
+  if(ctx)ctx.putImageData(pix,0,0);else return {buf,w:W,h:H}
  }}
 }
 const board=document.createElement('canvas'),fx=document.createElement('canvas'),fxc=fx.getContext('2d');
@@ -393,7 +414,7 @@ function floor(){
  }
 }
 }
-let anexo,salon;
+let anexo,salon,espejos;
 const trayX=1.48,trayZ=-1.87,trayY=.96;
 let trayVase,dishMesh,fan,ceiling;
 
@@ -517,7 +538,7 @@ function architecture(){
  const rod=(a,b,r,c,n=8)=>body.rod(a,b,r,r,c,n);
  const ball=(x,y,z,r,c)=>body.ball(x,y,z,r,r,r,c,10,7);
  function arch(parent,axis,side){
-  walls.push([parent.mesh(),axis,side,Math.sign(side)])
+  const o=parent.mesh();walls.push([o,axis,side,Math.sign(side)]);return o
  }
  function plain(m,x,y,z,w,h,d){
   const n=Math.ceil(Math.max(w,d)/.39);
@@ -720,20 +741,12 @@ function architecture(){
    m.wall(-2.153,1.616,.11,.025,.404,.34,ivory);
    for(let j=0;j<6;j++)m.wall(-2.132,1.45+j*.028,.112,.009,.006,.235,0xb7aa9c)
   }else{
-   // Tres espejos contiguos, con el reflejo de la balda iluminada.
-   for(let j=0;j<3;j++){
-    const z=-2.43+j*.425;
-    for(let i=0;i<22;i++){
-     const v=(i-10.5)*.016,cap=sqrt(.176**2-v*v),bottom=j===2&&v>0?1.289-cap:1.113;
-     const top=2.092+cap;
-     m.wall(2.177,(top+bottom)/2,z+v,.025,top-bottom,.01615,i===0||i===21?0xb29b71:0x9ca5aa);
-     if(i>0&&i<21){
-      m.wall(2.16,1.279,z+v,.007,.21+.06*cos(i),.015,pal[(j*6+21-i)%10]);
-      m.wall(2.16,1.792,z+v,.007,.23+.08*sin(i),.015,pal[(j*6+i)%10])
-     }
-    }
-    for(let y of [1.157,1.63,2.067])m.wall(2.154,y,z,.012,.034,.347,y===1.63?0xffecba:ivory);
-    m.rod([2.145,1.21,z-.102],[2.145,2.149,z+.057],.006,.013,0xc4d5dd,4)
+   // Marcos finos de latón. Los tres cristales van en un mismo plano.
+   for(const z of [-2.43,-2.005,-1.58]){
+    m.wall(2.177,1.602,z,.026,.978,.352,brass);
+    m.rod([2.164,2.091,z],[2.19,2.091,z],.176,.176,brass,56);
+    m.wall(2.17,1.602,z,.011,.957,.329,0x84919b);
+    m.rod([2.163,2.09,z],[2.17,2.09,z],.164,.164,0x84919b,56)
    }
    for(let [z,w,h,y]of [[.664,.643,.97,2.061],[.027,.307,.456,1.817]]){
     m.wall(2.167,y,z,.054,h,w,black);
@@ -762,7 +775,7 @@ function architecture(){
      }
    }
   }
-  arch(m,'x',x)
+  const lado=arch(m,'x',x);if(s>0)espejos.arcos(lado)
  }
  const shade=new Model();
  plain(shade,0,1.56,Z+.04,2*X,3.12,.08);
@@ -1683,6 +1696,7 @@ function render(now){
   marker.position.set(-.424,.712+.032*sin(3*clock),.625);marker.rotation.set(-.37,state.yaw,.16*sin(2*clock))
  }
  positionCamera(dt);
+ espejos.dibujar(scene3,cam,clock);
  if(gpu)gpu.render(scene3,cam);else fallback.render();
  drawEffects()
 }
@@ -1732,12 +1746,15 @@ function controls(){
  unbind=()=>{abort.abort();keys.clear();clearPad();userLook=false}
 }
 function montarCasa(){
+ espejos=Espejos.crear(M,gpu,software);
  architecture();props();evidence();
  salon=new M.Group();
  for(const obj of [...scene3.children])if(obj!==ballShadow)salon.add(obj);
  scene3.add(salon);
- anexo=Ampliacion.crear({M,Model,group,scene3,block,shadow,glow,occlusion,gpu,vec});
- floor()
+ anexo=Ampliacion.crear({M,Model,group,scene3,block,shadow,glow,occlusion,gpu,vec,espejos});
+ floor();
+ espejos.preparar([salon,ceiling,fan,...walls.map(w=>w[0]),...libraryAir.map(l=>l.pivot),
+    ...occlusion.map(o=>o[0]),...anexo.interiores])
 }
 function start(kind,num=0){
  if(!loaded){

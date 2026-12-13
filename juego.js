@@ -2,7 +2,14 @@
 const $=q=>document.querySelector(q), play=$('#play'), dialog=$('#dialog'), tools=$('#tools');
 const T=Noche,test=location.hash==='#ensayo'||new URLSearchParams(location.search).has('ensayo');
 const rehearsal=new URLSearchParams(location.search).get('escena');
-const scenePreview=test&&['libros','disco','balcon','mirada','cuadros','estudio','pasillo'].includes(rehearsal);
+const ensayos={
+ libros:{x:.24,y:0,z:-1.19,yaw:-.31,angle:2.86,pitch:.42},
+ cuadros:{x:.85,y:0,z:-.12,yaw:-1.38,angle:1.75,pitch:.16},
+ balcon:Palomar.punto,disco:T.disco,estudio:T.estudio,pasillo:T.pasillo,
+ espejos:{x:1.08,y:.905,z:-2.18,yaw:-1.19,angle:1.51,pitch:.47},
+ redondo:{x:-.924,y:0,z:-3.32,yaw:.053,angle:Math.PI,pitch:.166}
+};
+const scenePreview=test&&(rehearsal==='mirada'||Object.hasOwn(ensayos,rehearsal));
 const clave='platon-reyes-v6'+(test?'-ensayo':'');
 
 const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -333,7 +340,7 @@ document.addEventListener('click',e=>{
     if(rehearsal==='mirada'){
       g.avatar={...Palomar.punto};g.mensajera=true;go('balcon');return
     }
-    g.avatar=rehearsal==='cuadros'?{x:.85,y:0,z:-.12,yaw:-1.38,angle:1.75,pitch:.16}:rehearsal==='balcon'?{...Palomar.punto}:['disco','estudio','pasillo'].includes(rehearsal)?{...T[rehearsal]}:{x:.24,y:0,z:-1.19,yaw:-.31,angle:2.86,pitch:.42};go('explore')}else go(hasSave?g.page:'intro')},
+    g.avatar={...ensayos[rehearsal]};go('explore')}else go(hasSave?g.page:'intro')},
   pet(){Casa.caress();sparks(e.clientX,e.clientY);toast('Platón ronronea. El universo sigue en orden.')},
   begin:()=>go('explore'),menu,close:()=>dialog.close(),home:()=>go('cover'),restart:askRestart,new:restart,
   room(){g.returnSpot=g.avatar;g.roam=true;go('explore')},

@@ -30,6 +30,8 @@ function approachStation(next,lugar){
  nearStation=next;
  const quest=$('#quest');
  quest.innerHTML='<b>'+(next==='balcon'?'El balcón':next==='found'?'La estantería':next==='vision'?'Los cuadros':next==='vinyl'?'El disco':estancia)+'</b>';
+ // Dejar libre la parte superior del espejo al entrar en el pasillo.
+ if(lugar==='El pasillo')quest.firstElementChild.animate([{opacity:1},{opacity:0}],{delay:1400,duration:motion?280:0,fill:'forwards'});
  $('#miaow').classList.toggle('call',!!next);
  if(!next&&nearbyScrap){const id=nearbyScrap;nearbyScrap=null;approachScrap(id);return}
  if(!next){$('#field').innerHTML='<div>'+pistaLugar()+'</div>';return}
