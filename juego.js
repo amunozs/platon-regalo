@@ -9,7 +9,15 @@ const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fresh=()=>({page:'intro',completed:false,roam:false,stage:'ribbon'});
 let g=fresh(),hasSave=false,scene='cover',timer,resizeWorld,cleanup,delay,advancing=false;
 if(!scenePreview)try{const old=JSON.parse(localStorage.getItem(clave));if(old&&old.page){g=old;hasSave=true}}catch(e){}
-function save(){if(scenePreview)return;hasSave=true;try{localStorage.setItem(clave,JSON.stringify(g))}catch(e){}}
+// El ensayo del balcón recuerda la victoria sin alterar la partida real.
+const claveBalcon=clave+'-balcon';
+function save(){
+  if(scenePreview){
+    if(rehearsal==='balcon'&&g.mensajera)try{localStorage.setItem(claveBalcon,'1')}catch{}
+    return
+  }
+  hasSave=true;try{localStorage.setItem(clave,JSON.stringify(g))}catch{}
+}
 const svgs={
  back:'<path d="M20 12H4m7-7-7 7 7 7"/>',
  disc:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><path d="M5 12a7 7 0 0 1 7-7m7 7a7 7 0 0 1-7 7"/>',
@@ -320,6 +328,7 @@ document.addEventListener('click',e=>{
   full(){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('La pantalla completa no está disponible en este navegador.'))},
   start(){if(scenePreview){
     g=fresh();T.prepare(g);
+    if(rehearsal==='balcon')try{g.mensajera=localStorage.getItem(claveBalcon)==='1'}catch{}
     if(rehearsal==='mirada'){
       g.avatar={...Palomar.punto};g.mensajera=true;go('balcon');return
     }

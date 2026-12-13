@@ -506,7 +506,8 @@ function balcon(){
    if(fase==='elegir')tone(81,.4,.055);
    if(fase==='fallo'){
      // Guardar al tocar, incluso si se cierra la pestaña durante la huida.
-     delete g.palomar;delete g.mensajera;
+     // Perder una repetición voluntaria no borra una victoria anterior.
+     if(!g.mensajera)delete g.palomar;
      g.page='explore';save();
      tone(56,.63,.11)
    }
