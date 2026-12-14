@@ -4,7 +4,7 @@ const Calendario=(()=>{
  const x=3.665,y=1.53,z=-2.738;
  const ancho=.335,alto=.418;
  const escala=ancho/alto;
- const llegada=6.9;
+ const llegada=5.7;
  const fechasViaje=[11,12,13,14,15];
  const meses=['Diciembre','Enero','Febrero'];
  const empezar=[Date.UTC(2026,11,1),Date.UTC(2027,0,1),Date.UTC(2027,1,1)];
@@ -119,26 +119,44 @@ const Calendario=(()=>{
    }
    if(punta)boli(c,...punta,-.61+.055*Math.sin(tiempo*5));
  }
+ // Tiempo, posición, rumbo e inclinación en grados. La mirada anticipa las
+ // curvas. El rumbo es continuo, incluso al pasar junto al marco de la puerta.
+ const recorrido=[
+   [0,     .66,1.41,  .77, 74,15],
+   [ .88, -.42,1.41,-1.34,-10, 2],
+   [1.50,-1.02,1.43,-2.98, 12, 0],
+   [1.84, -.83,1.45,-3.69, 64, 0],
+   [2.26,  .23,1.46,-3.88, 88, 0],
+   [2.99, 2.45,1.48,-3.84,108, 0],
+   [3.36, 3.04,1.49,-3.47,151, 0],
+   [3.80, 3.12,1.51,-2.54,139, 0],
+   [4.23, 3.24,1.53,-1.77, 77, 0],
+   [4.68, 3.49,1.54,-1.42, 16,-.5],
+   [5.06, 3.63,1.54,-1.52,  2,-.5],
+   [llegada,x,y,z,0,0]
+ ];
+ // Hermite con la misma velocidad a ambos lados de cada marca. Sólo se
+ // frena por completo en los extremos y al invertir el sentido de un eje.
+ function pendiente(i,eje){
+   const a=recorrido[i-1],b=recorrido[i],c=recorrido[i+1];
+   if(!a||!c)return 0;
+   const antes=(b[eje]-a[eje])/(b[0]-a[0]),despues=(c[eje]-b[eje])/(c[0]-b[0]);
+   return antes*despues>0?2*antes*despues/(antes+despues):0
+ }
  function camara(M,cam,t,W,H){
    const alturaPantalla=Math.min(H*.74,W*.87/escala);
    const fov=H>W?53:43;
    const distancia=alto*H/(2*alturaPantalla*Math.tan(fov*Math.PI/360));
-   const recorrido=[
-     [0,[.66,1.41,.77],[2.12,1.81,.34]],
-     [1.32,[-.54,1.41,-1.68],[-1.07,1.41,-3.69]],
-     [2.28,[-1.07,1.43,-2.61],[-.92,1.42,-3.96]],
-     [3.19,[-1.07,1.46,-3.88],[.67,1.47,-3.81]],
-     [4.57,[2.90,1.48,-3.88],[3.16,1.49,-2.44]],
-     [5.50,[3.16,1.53,-2.46],[3.53,1.51,-1.87]],
-     [6.19,[3.48,1.54,-1.48],[x,y,z]],
-     [llegada,[x,y,z+distancia],[x,y,z]]
-   ];
-   let i=recorrido.findIndex(([seg])=>seg>=t);
-   if(i<0)i=recorrido.length-1;
-   const [a,p,q]=recorrido[Math.max(0,i-1)], [b,r,s]=recorrido[i];
-   const k=b===a?0:suave((t-a)/(b-a));
-   cam.position.set(...p).lerp(new M.Vector3(...r),k);
-   cam.lookAt(new M.Vector3(...q).lerp(new M.Vector3(...s),k));
+   recorrido[recorrido.length-1][3]=z+distancia;
+   t=Math.max(0,Math.min(llegada,t));
+   const i=Math.max(1,recorrido.findIndex(p=>p[0]>=t));
+   const a=recorrido[i-1],b=recorrido[i],dt=b[0]-a[0],u=(t-a[0])/dt;
+   function valor(eje){
+     const v0=pendiente(i-1,eje),v1=pendiente(i,eje);
+     return a[eje]+(b[eje]-a[eje])*u*u*(3-2*u)+dt*u*(1-u)*((1-u)*v0-u*v1)
+   }
+   cam.position.set(valor(1),valor(2),valor(3));
+   cam.rotation.set(valor(5)*Math.PI/180,-valor(4)*Math.PI/180,0,'YXZ');
    cam.fov=fov;
  }
  return {hoja,preparar,mostrar,camara,llegada,fechasViaje,escala}

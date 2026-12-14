@@ -1110,9 +1110,15 @@ function cinema(dt){
  }
 }
 let listening=0,ringStage=0,guiding=null;
+function setMap(on){
+ wide=on;
+ const button=$('#over');
+ button.classList.toggle('used',on);
+ button.setAttribute('aria-label',on?'Volver a Platón':'Ver la casa desde arriba')
+}
 function openRoom(){
- roaming=true;wide=false;$('#over').classList.remove('used');
-
+ roaming=true;setMap(false);
+ approachStation(Noche.interaction(g,state.x,state.z))
 }
 function guide(place){
  if(roaming&&!place||mode!=='play')return;
@@ -1121,8 +1127,7 @@ function guide(place){
  const puntos=Noche.ruta(state.x,state.z,x,z);
  guiding={place,puntos};
  siguienteTramo();focus=null;
- magicT=1.6;magicAge=0;ringCenter.set(state.x,state.y+.04,state.z);wide=true;
- $('#over').classList.add('used')
+ magicT=1.6;magicAge=0;ringCenter.set(state.x,state.y+.04,state.z);setMap(true)
 }
 function siguienteTramo(){
  const a=guiding,s=state,[x,z]=a.puntos.shift(),len=hypot(x-s.x,z-s.z);
@@ -1140,21 +1145,21 @@ function guideStep(dt){
  if(k===1){
    if(a.puntos.length){siguienteTramo();return}
    if(a.place){
-     wide=false;
      s.yaw=a.place==='balcon'?PI:a.place==='vision'?-1.38:a.place==='premio'?Noche.coches.yaw:a.place==='vinyl'?Noche.disco.yaw:-.31;
      s.pitch=a.place==='vision'?.16:a.place==='premio'?Noche.coches.pitch:a.place==='vinyl'?Noche.disco.pitch:.42;
-     s.angle=s.yaw+PI;$('#over').classList.remove('used')
+     s.angle=s.yaw+PI;
    }
-   guiding=null;s.vx=0;s.y=support();s.vy=0;s.ground=true;landing=1;stash()}
+   setMap(false);guiding=null;s.vx=0;s.y=support();s.vy=0;s.ground=true;landing=1;stash()}
 }
 let tiempoCoches=0;
 function listenStep(dt){
  if(roaming){
    if(Noche.atRecord(g)&&!guiding){
-    const zona=Noche.station(state.x,state.z);
-    if(zona!=='premio'){
+    const zona=Noche.interaction(g,state.x,state.z,nearStation);
+    const distancia=Noche.distanciaCoches(state.x,state.z);
+    if(distancia>=1.53){
       tiempoCoches=0;
-      if(g.juntoACoches&&Math.hypot(state.x-5.31,state.z-(Z-1.22))>1.72)g.juntoACoches=false
+      if(g.juntoACoches&&distancia>1.72)g.juntoACoches=false
     }else if(!wide&&!advancing&&!g.juntoACoches&&!g.pole&&state.ground){
       tiempoCoches+=dt;
       // Cambiar de escena al terminar este fotograma, nunca durante el dibujo.
@@ -1163,8 +1168,7 @@ function listenStep(dt){
         queueMicrotask(()=>{if(mode==='play'&&!dialog.open)callStation('premio')})
       }
     }
-    approachStation(zona);
-    approachScrap(Noche.findScrap(g,state.x,state.z))
+    approachStation(zona)
    }
    return
  }
@@ -1173,6 +1177,8 @@ function listenStep(dt){
   listening+=dt;
   if(ringStage===0&&listening>=.85){ringStage=1;chime(1)}
   if(ringStage===1&&listening>=2.05){ringStage=2;chime(2)}
+  // Bajar mientras termina de sonar el segundo cascabel, antes de devolver el mando.
+  if(wide&&listening>=2.46)setMap(false);
   if(listening>=2.96){listening=0;$('#play .motor')?.classList.remove('echoing')}
   return
  }
@@ -1183,31 +1189,6 @@ function trailOverlay(c,project){
  if(roaming&&!Noche.atRecord(g))return;
  c.save();
  c.globalAlpha=1;c.globalCompositeOperation='source-over';c.textAlign='center';c.textBaseline='middle';
- // Una línea fina marca el objeto que ya está al alcance de Platón.
- const objetos={
-   balcon:[[-.245,1.51,2.77,.89,1.35]],
-   found:[[.28,1.56,-2.681,1.14,1.20]],
-   vision:[[2.103,2.061,.664,.322,.486,'x'],[2.103,1.817,.027,.154,.229,'x']],
-   mascara:[[-2.08,1.74,-3.74,.386,.522,'x']],
-   premio:[[5.31,2.36,Z-1.11,.36,.15,'x']],
-   vinyl:[[4.04,1.39,-2.26,.31,.077]],
-   M:[[-.572,.648,.63,.097,.045]],
-   R:[[-1.75,.71,-1.23,.098,.079]]
- };
- const cercaLazo=g.stage==='ribbon'&&hypot(state.x+.522,state.z-.71)<1.70;
- const activos=roaming?objetos[nearStation||nearbyScrap]:cercaLazo?objetos.M:null;
- if(activos&&!wide){
-   for(const [x,y,z,ancho,alto,eje] of activos){
-     const puntos=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>
-       project(vec(x+(eje==='x'?0:u*ancho),y+v*alto,z+(eje==='x'?u*ancho:0))));
-     if(puntos.some(([, ,r])=>r===0))continue;
-     c.beginPath();
-     puntos.forEach(([px,py],i)=>i?c.lineTo(px,py):c.moveTo(px,py));
-     c.closePath();
-     c.strokeStyle='#271e1e80';c.lineWidth=2.6;c.stroke();
-     c.strokeStyle='#fff0c7ce';c.lineWidth=1.15;c.stroke()
-   }
- }
   if(nearStation==='mascara'&&!g.juicioVisto&&!wide){
     const [x,y,r]=project(vec(-2.083,1.58,-3.74));
     const visible=r>0 && x>0 && x<W;
@@ -1232,7 +1213,7 @@ function trailOverlay(c,project){
     c.restore()
   }
  if(zoom>.85){
-   const [x,y]=project(vec(s.x,s.y+.28,s.z));
+   const [x,y]=project(vec(state.x,state.y+.28,state.z));
    const pulse=13+sin(clock*4)*1.8;
    c.strokeStyle='#153846';c.lineWidth=4;c.beginPath();c.arc(x,y,pulse,0,TAU);c.stroke();
    c.lineWidth=2;c.strokeStyle='#8cffe5';c.stroke()
@@ -1287,12 +1268,14 @@ function jump(){
  }
 }
 function meow(){
- if(!enabled||mode!=='play'||dialog.open||listening||guiding||advancing||petting>.5)return;
- if(g.stage==='found'){
-   const next=Noche.station(state.x,state.z);
-   if(next){callStation(next);return}
-   if(nearbyScrap){inspectScrap();return}
+ if(!enabled||mode!=='play'||dialog.open||listening||guiding||advancing)return;
+ // El aviso y la acción comparten el objetivo del último fotograma visible.
+ if(roaming&&nearStation){
+   if(scraps[nearStation])inspectScrap(nearStation);
+   else callStation(nearStation);
+   return
  }
+ if(petting>.5&&g.stage!=='listen')return;
  petting=1;magicT=3.55;magicAge=0;ringCenter.set(state.x,state.y+.027,state.z);
  purr();if(sound&&audio){
    let a=audio.createOscillator(),v=audio.createGain(),now=audio.currentTime;
@@ -1301,8 +1284,8 @@ function meow(){
    a.connect(v);v.connect(master);a.start();a.stop(now+.66)
  }
  if(!roaming&&(g.stage==='listen'||g.stage==='search')){
-  progress('meow');listening=.001;ringStage=0;wide=true;
-  $('#over').classList.add('used');$('.motor').classList.add('echoing');
+  progress('meow');listening=.001;ringStage=0;setMap(true);
+  $('.motor').classList.add('echoing');
   focus=null;guiding=null;state.vx=state.vz=0;effect=0;
   state.yaw=atan2(state.x-sites.D[0],state.z-sites.D[2]);state.pitch=.45;
   state.angle=state.yaw+PI;
@@ -1773,16 +1756,23 @@ let ventana=null,firmamento=null;
 function render(now){
  frameId=requestAnimationFrame(render);
  if(document.hidden||dialog.open){previous=now;return}
- let dt=min(mode==='found'?.25:gpu?.082:.15,(now-previous)/1000);
+ // La física limita los pasos largos. La cámara y el eco siguen el reloj
+ // de la escena incluso si el render tarda más de un paso de simulación.
+ const frameTime=max(0,(now-previous)/1000);
+ let dt=min(mode==='found'?.25:gpu?.082:.15,frameTime);
  if(mode==='balcon'){
    // No saltar un cruce si el teléfono pierde un fotograma.
    if(dt<(gpu?.015:.026))return;
    dt=min(dt,.055)
  }else if(mode==='premio'){
    if(dt<(gpu?.012:.026))return
+ }else if(mode==='calendario'){
+   if(!gpu&&dt<.026)return
  }else if(!gpu&&dt<.026||mode!=='play'&&dt<.033)return;
  if(mode==='vision')dt=min(dt,.083);
- previous=now;clock+=dt;elapsed+=dt;
+ const cinematic=mode==='calendario'||listening>0;
+ const sceneDt=cinematic?frameTime:dt;
+ previous=now;clock+=dt;elapsed+=sceneDt;
  if(mode==='premio'){
    const v=chapter.frame(dt,W,H,fxc);
    if(v.mundo===scene3){
@@ -1816,7 +1806,7 @@ function render(now){
    if(gpu)gpu.render(ventana.world,cam);else fallback.render(ventana.world);
    return
  }
- petting=max(0,petting-dt*1.55);magicAge+=dt;magicT=max(0,magicT-dt);landing=max(0,landing-dt*6);flourish=max(0,flourish-dt);
+ petting=max(0,petting-dt*1.55);magicAge+=sceneDt;magicT=max(0,magicT-sceneDt);landing=max(0,landing-dt*6);flourish=max(0,flourish-dt);
  const s=state;
  if(mode==='play'){
    if(coverT>0)coverT=max(0,coverT-dt*.96);
@@ -1828,7 +1818,7 @@ function render(now){
  if(mode==='folio')openTome(fastBook?6:elapsed);
 
  cat.base.visible=ballShadow.visible=!['folio','calendario'].includes(mode);
- if(mode==='play')listenStep(dt);
+ if(mode==='play')listenStep(sceneDt);
  const exhibit=mode==='shelf'||mode==='room'||mode==='carta';
  if(exhibit){
    if(mode==='carta'){s.x=-1.297;s.y=.561;s.z=.643;s.angle=1.419}
@@ -1859,7 +1849,7 @@ function render(now){
   marker.children.forEach((v,i)=>v.visible=i===0);
   marker.position.set(-.424,.712+.032*sin(3*clock),.625);marker.rotation.set(-.37,state.yaw,.16*sin(2*clock))
  }
- positionCamera(dt);
+ positionCamera(sceneDt);
  espejos.dibujar(scene3,cam,clock);
  if(gpu)gpu.render(scene3,cam);else fallback.render();
  if(mode==='calendario'){
@@ -1893,7 +1883,7 @@ function controls(){
    px=e.clientX;py=e.clientY
  });
  on(view,'lostpointercapture',()=>{look=null;userLook=false});
- function map(){if(listening||guiding||advancing)return;wide=!wide;$('#over').classList.toggle('used',wide)}
+ function map(){if(listening||guiding||advancing)return;setMap(!wide)}
  for(const [id,act] of [['#over',map],['#miaow',meow],['#leap',jump]]){
   const k=$(id);
   // Cambiar de escena al soltar para que el mismo toque no pulse otro botón.
@@ -1944,15 +1934,18 @@ function start(kind,num=0,desdeArriba=false){
      if(state.z>1.26&&state.x>2.28&&state.x<3.07)state.x=3.12;
      state.y=floorAt(state.x,state.y,state.z,.06);
    }else{state.yaw=.59;state.angle=state.yaw+PI}
-   wide=desdeArriba;zoom=wide?1:0;
+   setMap(desdeArriba);zoom=wide?1:0;
    focoMascara=Noche.station(state.x,state.z)==='mascara'&&roaming?ease(.69,.975,sin(state.yaw)):0;
    focoDisco=Noche.station(state.x,state.z)==='vinyl'&&roaming?ease(.54,.91,cos(state.yaw))*ease(4.79,4.35,state.x):0;
    focoArte=Noche.station(state.x,state.z)==='vision'&&roaming?ease(.6,.95,-sin(state.yaw)):0;
-   chaseY=state.y;controls();$('#over').classList.toggle('used',wide);
+   chaseY=state.y;controls();
 
  }
+ const syncClock=()=>{previous=performance.now()};
+ document.addEventListener('visibilitychange',syncClock);
  resizeWorld=size;previous=performance.now()-50;render(performance.now());
  return ()=>{
+   document.removeEventListener('visibilitychange',syncClock);
    cancelAnimationFrame(frameId);
    if(unbind){unbind();unbind=null}
    if(mode==='vision'){scene3.add(cat.base);firmamento=null;board.style.zIndex=''}

@@ -172,11 +172,11 @@ function cover(){
 function explore(){
  const jump='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M5 25C8 8 19 3 26 15m-8 0h8V7M3 28h7m11-8h8"/></svg>';
  const miaow='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 4 5 11 10Q16 8 21 10L28 5V16C32 31 0 31 4 16Z"/><path d="M9 16v2m14-2v2m-9 2 2 1 2-1M2 19l6 1m-6 4 6-2m22-3-6 1m6 4-6-2"/></svg>';
- nearbyScrap=null;nearStation=undefined;
+ nearStation=null;
  play.innerHTML=`<section class="motor fill"><div id="immersive"></div><div id="orbit"></div>
  <div class="topLeft"><button class="circle" id="over" aria-label="Ver la casa desde arriba">${ico('eye')}</button></div>
  <div id="joy" role="application" aria-label="Mando para mover a Platón"><i></i><i></i><i></i><i></i><div id="knob">${ico('paw')}</div></div>
- <div class="moves"><button id="miaow">${miaow}<span>Miau</span></button><button id="leap">${jump}<span>Salto</span></button></div>
+ <div class="moves"><button id="miaow">${miaow}<span>Miau</span><b hidden></b></button><button id="leap">${jump}<span>Salto</span></button></div>
 </section>`;
  drawHUD();cleanup=Casa.start('play',0,scenePreview&&rehearsal==='plano')
 }
@@ -201,8 +201,17 @@ function introStep(dt){
  if(film>6.75&&!advancing){advancing=true;queueMicrotask(()=>{if(scene==='intro')go('explore')})}
  return film
 }
+const nombresMiau={
+ listen:'Cascabeles',M:'Sobre',R:'Rascador',found:'Estantería',balcon:'Balcón',
+ vision:'Cuadros',mascara:'Máscara',premio:'Coches de F1',vinyl:'Tocadiscos'
+};
 function drawHUD(){
- $('#miaow').classList.toggle('call',!g.roam&&g.stage==='listen');
+ const target=g.roam?nearStation:g.stage==='listen'?'listen':null;
+ const button=$('#miaow'),badge=button.querySelector('b');
+ button.classList.toggle('call',!!target);
+ button.querySelector('span').textContent=target?'¡Miau!':'Miau';
+ badge.hidden=!target;
+ badge.textContent=nombresMiau[target]||'';
  solucionTemporal=!g.roam&&g.stage!=='found'?()=>{
    progress({ribbon:'M',listen:'meow',search:'D'}[g.stage])
  }:null

@@ -6,11 +6,11 @@ const Noche=(()=>{
   R:[-1.86,.836,-1.369,'Rascador'],
   D:[1.48,.905,-1.87,'Mesa redonda']
  };
- function near(x,z){
+ function near(x,z,m=0){
   const dist=id=>Math.hypot(x-spots[id][0],z-spots[id][2]);
   if(dist('D')<=1.235)return 'D';
-  if(dist('R')<=1.02)return 'R';
-  if(Math.abs(x+.522)<=.755&&Math.abs(z-.71)<=1.063)return 'M';
+  if(dist('R')<=1.02+m)return 'R';
+  if(Math.abs(x+.522)<=.755+m&&Math.abs(z-.71)<=1.063+m)return 'M';
   return null
  }
  const echoes={R:1,D:2},onBookmark=2;
@@ -33,9 +33,9 @@ const Noche=(()=>{
   }
   return true
  }
- function findScrap(g,x,z){
+ function findScrap(g,x,z,m=0){
   if(!g.roam||!atRecord(g))return null;
-  const id=near(x,z);
+  const id=near(x,z,m);
   return id==='M'||id==='R'?id:null
  }
  // El libro y el disco se pueden visitar en cualquier orden.
@@ -78,20 +78,33 @@ const Noche=(()=>{
    puntos.push([finX,finZ]);
    return puntos
  }
- function station(x,z){
+ function distanciaCoches(x,z){return Math.hypot(x-5.31,z-(fachada-1.22))}
+ // El margen de salida evita perder la acción al rozar el límite de una zona.
+ function station(x,z,m=0){
    if(z< -2.88){
-     return z< -3.27 && Math.hypot(x+2.105,z+3.74)<1.56 ? 'mascara' : null;
+     return z< -3.09+m && Math.hypot(x+2.105,z+3.74)<1.62+m ? 'mascara' : null;
    }
-   if(x>3.64&&Math.hypot(x-5.31,z-(fachada-1.22))<1.53)return 'premio';
-   if(x>2.2)return Math.hypot(x-4.04,z+2.55)<1.32&&x>3.32?'vinyl':null;
-   if(z>=1.8&&x>=-1.11&&x<=.76)return 'balcon';
-   if(z<=-.69&&x>=-.6)return 'found';
-   if(x>=.4&&z>-.54&&z<1.67)return 'vision';
+   if(x>2.2){
+     if(distanciaCoches(x,z)<1.67+m)return 'premio';
+     return x>3.18-m&&Math.hypot(x-4.04,z+2.55)<1.47+m?'vinyl':null
+   }
+   if(z>=1.69-m&&x>=-1.18-m&&x<=.87+m)return 'balcon';
+   if(z<=-.61+m&&x>=-.72-m)return 'found';
+   if(x>=.34-m&&z>-.61-m&&z<1.74+m)return 'vision';
    return null
+ }
+ function interaction(g,x,z,previous=null){
+   if(!g.roam||!atRecord(g))return null;
+   // Permitir llamar desde el lado de la silla sin adelantar la entrada automática.
+   const target=station(x,z)||findScrap(g,x,z);
+   if(target||!previous)return target;
+   const m=.16;
+   const held=previous==='M'||previous==='R'?findScrap(g,x,z,m):station(x,z,m);
+   return held===previous?previous:null
  }
  function prepare(g){
    g.stage='found';g.unlocked={...g.unlocked,vinyl:true};g.roam=true;
  }
- return {station,fachada,coches,estudio,disco,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,findScrap,pair,spots,near,next,echoes,onBookmark}
+ return {station,interaction,distanciaCoches,fachada,coches,estudio,disco,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,findScrap,pair,spots,near,next,echoes,onBookmark}
 })();
 if(typeof module!=='undefined')module.exports=Noche;
