@@ -1,5 +1,5 @@
 // Cada visita al cuadro tiene su propia cámara y su propio lector.
-export function montarEscaner(root, {sonido=()=>true, juego=false}={}) {
+export function montarEscaner(root, {sonido=()=>true, juego=false, reconocido}={}) {
   const video = root.querySelector('.visor > video');
   const startButton = root.querySelector('#activar');
   const stopButton = root.querySelector('#cerrar');
@@ -73,7 +73,7 @@ export function montarEscaner(root, {sonido=()=>true, juego=false}={}) {
     finalFrame.hidden=false;
     code.hidden=false;
     startButton.textContent=juego?'Volver a mirar':'Probar otra vez';
-    startButton.hidden=false;
+    startButton.hidden=juego;
     status(juego?'':'Código de prueba');
   }
 
@@ -121,6 +121,7 @@ export function montarEscaner(root, {sonido=()=>true, juego=false}={}) {
     darkFrames=data.dark ? darkFrames+1 : 0;
     if (consecutive>=2) {
       stop();
+      reconocido?.();
       playReveal();
       return;
     }

@@ -136,7 +136,7 @@ h2{font-size:clamp(2rem,4.6vw,3rem)}p{text-wrap:pretty}strong{font-weight:400;co
 #field button.mini{background:#122139ed;white-space:nowrap}
 #miaow{width:clamp(74px,12.7vmin,98px);margin-bottom:20px;order:2;background:linear-gradient(165deg,#fff1be,#ffbf60);color:#4d2a1e;border:2px solid #fff2ca;font-size:1rem}
 #leap{width:clamp(62px,10.4vmin,80px);margin-bottom:0;background:#0d192bd9;color:#fff4d8;border:1px solid #ffdfa9a3;font-size:.92rem}
-#joy.call,#miaow.call{animation:invite 1.8s infinite ease-out}
+#miaow.call{outline:2px solid #fff0c7;outline-offset:3px;background:#ffe5a7}
 @keyframes invite{0%{box-shadow:0 0 0 0 #ffe39fc4}80%,100%{box-shadow:0 0 0 15px #ffe39f00}}
 #joy,.moves{transition:opacity .28s}
 .echoing #joy,.echoing .moves{opacity:.55}

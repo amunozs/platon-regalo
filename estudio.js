@@ -315,8 +315,8 @@ const Ampliacion=(()=>{
      let k=cortina.p.length/3;
      for(let j=0;j<=10;j++)for(let r=0;r<2;r++){
        const a=i+r,v=j/10,s=sin(a*1.72),t=.047*s+.019*cos(a*.41);
-       const b=.34+.29*max(0,sin(v*PI*1.07))+.018*cos(a*.29);
-       cortina.vert(3.632+a*.032,.276+v*2.503+.014*s,fachada-.13+.031*s-.028*sin(v*PI),[b*.51+t,b*.79+t,b*1.23+t])
+       const b=.59+.22*max(0,sin(v*PI*1.07))+.018*cos(a*.29);
+       cortina.vert(3.632+a*.032,.276+v*2.503+.014*s,fachada-.13+.031*s-.028*sin(v*PI),[b*1.03+t,b*.95+t,b*.804+t])
        if(j&&r){const l=k+2*j;cortina.face(l-2,l-1,l+1,l)}
      }
      if(i%4===0)lienzo.cyl(3.63+i*.032,2.809,fachada-.165,.014,.07,0xb2a490,6)
@@ -331,9 +331,8 @@ const Ampliacion=(()=>{
    const est=paredDiscos,pal=[0x495d72,0xf2deb3,0x3e3739,0xc13e28,0x967447,0xc08757,0xffd697,0x372b36];
    est.wall(3.646,1.42,-2.834,.065,2.84,.086,miel);
    est.wall(4.628,2.845,-2.838,2.044,.074,.09,miel);
-   est.wall(3.665,1.53,-2.771,.335,.418,.025,crema);
-   est.wall(3.665,1.628,-2.755,.332,.208,.012,0x773b33);
-   for(let i=0;i<7;i++)for(let j=0;j<5;j++)est.wall(3.538+i*.042,1.348+j*.035,-2.755,.021,.007,.012,0x6a392f);
+   est.wall(3.665,1.53,-2.771,.346,.429,.026,nogal);
+   papel(discos,3.665,1.53,-2.738,.335,.418,0,c=>Calendario.hoja(c,0),360);
    for(const y of [1.737,2.28])est.wall(4.63,y,-2.75,1.964,.039,.266,miel,.006);
    const chaquetas=[
     ['ABBEY ROAD','#435040','#82a0b7'],['SONIC YOUTH','#e5daca','#1c1720'],['','#343642','#938068'],

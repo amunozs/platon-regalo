@@ -19,13 +19,14 @@ const clave='platon-reyes-v6'+(test?'-ensayo':'');
 
 const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fresh=()=>({page:'intro',completed:false,roam:false,stage:'ribbon'});
-let g=fresh(),hasSave=false,scene='cover',timer,resizeWorld,cleanup,delay,advancing=false;
+let g=fresh(),hasSave=false,scene='cover',timer,resizeWorld,cleanup,delay,solucionTemporal,advancing=false;
 if(!scenePreview)try{const old=JSON.parse(localStorage.getItem(clave));if(old&&old.page){g=old;hasSave=true}}catch(e){}
 // El ensayo del balcón recuerda la victoria sin alterar la partida real.
 const claveBalcon=clave+'-balcon';
 function save(){
   if(scenePreview){
     if(rehearsal==='balcon'&&g.mensajera)try{localStorage.setItem(claveBalcon,'1')}catch{}
+    if(rehearsal==='mascara'&&g.juicioVisto)try{localStorage.setItem(clave+'-juicio','1')}catch{}
     return
   }
   hasSave=true;try{localStorage.setItem(clave,JSON.stringify(g))}catch{}
@@ -82,7 +83,7 @@ function purr(){
 }
 function chord(full=false){(full?[48,55,60,64,67,72,76,79,84]:[64,69,71,76]).forEach((n,j)=>tone(n,2.4,.15,j*(full?.21:.12)))}
 setInterval(()=>{
- if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['carta','pads','found','vinyl','author','folio','vision','premio','mascara'].includes(scene)||performance.now()<quietUntil||scene==='intro')return;
+ if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['carta','pads','found','vinyl','author','folio','vision','premio','mascara','calendario'].includes(scene)||performance.now()<quietUntil||scene==='intro')return;
  const bars=[[50,57,62,64,69,66,64,57],[47,54,59,62,66,69,62,54],[43,50,59,62,69,71,66,62],[45,52,59,61,64,69,61,52]];
  const note=bars[Math.floor(tick/8)%4][tick%8];if(tick%8!==7)tone(note,2.45,tick%8===0?.066:.044);tick++;
 },630);
@@ -121,17 +122,16 @@ function toolBar(){
 function go(name){
  Surco.stop();
  if(name!=='cover'&&name!=='room'&&name!=='carta')Surco.warm();
- clearTimeout(echo);clearTimeout(afterHint);
- if(g.stage==='found'&&['explore','vinyl','author','found','folio','balcon','vision'].includes(name))T.prepare(g);
+ if(g.stage==='found'&&['explore','vinyl','author','found','folio','balcon','vision','calendario'].includes(name))T.prepare(g);
  if(name==='author')g.dante=true;
- clearTimeout(delay);if(cleanup)cleanup(name);cleanup=resizeWorld=null;advancing=false;
+ clearTimeout(delay);if(cleanup)cleanup(name);cleanup=resizeWorld=solucionTemporal=null;advancing=false;
  if(dialog.open)dialog.close();$('#live').className='';
  scene=name;
  document.title=(name==='carta'?'Una carta de Oriente':'El teorema de Platón')+' · Noche de Reyes';
 
  if(name!=='cover'&&name!=='room'&&name!=='carta'){g.page=['premio','mascara'].includes(name)?'explore':name;g.completed=name==='ending';save()}
  toolBar();
- const screens={carta,cover,intro,explore,premio,balcon,vision,mascara,found,vinyl,author,folio,tray,pads,ending,room};
+ const screens={carta,cover,intro,explore,premio,balcon,vision,mascara,calendario,found,vinyl,author,folio,tray,pads,ending,room};
  screens[name]();
 }
 
@@ -163,16 +163,14 @@ function explore(){
  const miaow='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 4 5 11 10Q16 8 21 10L28 5V16C32 31 0 31 4 16Z"/><path d="M9 16v2m14-2v2m-9 2 2 1 2-1M2 19l6 1m-6 4 6-2m22-3-6 1m6 4-6-2"/></svg>';
  nearbyScrap=null;nearStation=undefined;
  play.innerHTML=`<section class="motor fill"><div id="immersive"></div><div id="orbit"></div>
- <div id="quest" aria-live="polite"></div><div id="banner3"></div>
- <div id="field" role="status"></div>
- <div class="topLeft"><button class="circle" id="over" aria-label="Ver la casa desde arriba">${ico('eye')}</button><button class="circle" id="runHelp" aria-label="Controles">?</button></div>
+ <div class="topLeft"><button class="circle" id="over" aria-label="Ver la casa desde arriba">${ico('eye')}</button></div>
  <div id="joy" role="application" aria-label="Mando para mover a Platón"><i></i><i></i><i></i><i></i><div id="knob">${ico('paw')}</div></div>
  <div class="moves"><button id="miaow">${miaow}<span>Miau</span></button><button id="leap">${jump}<span>Salto</span></button></div>
- <div class="kb">WASD · Mover &nbsp; / &nbsp; Espacio · Saltar &nbsp; / &nbsp; M · Maullar &nbsp; / &nbsp; Arrastra para girar</div></section>`;
+</section>`;
  drawHUD();cleanup=Casa.start('play',0,scenePreview&&rehearsal==='plano')
 }
 const textbtn=(a,t)=>btn(a,t,'text');
-let film=0,quietUntil=0,wrong=false,afterHint=0,echo=0;
+let film=0,quietUntil=0,wrong=false;
 function chime(count,lag=0){
  for(let i=0;i<count;i++){
   const t=lag+i*.39,n=83+i*5;
@@ -181,7 +179,7 @@ function chime(count,lag=0){
 }
 function intro(){
  play.innerHTML=`<section class="film fill"><div id="immersive"></div><div class="scan"></div>
- <div class="rec"><i></i> SALÓN · 6 ENE</div>
+ <div class="rec" aria-hidden="true"><i></i></div>
  <div class="foot"><p id="subtitle">Dejamos la primera pista en la mesa del salón.</p>${textbtn('begin','Saltar escena')}</div></section>`;
  film=0;cleanup=Casa.start('intro')
 }
@@ -193,41 +191,21 @@ function introStep(dt){
  return film
 }
 function drawHUD(){
- const p=g.stage,roam=g.roam;
- const data={
-  ribbon:['¿Dónde está la pista?','Lleva a Platón al lazo de la mesa baja.'],
-  listen:['Solo queda el lazo','Pulsa Miau y escucha el salón.'],
-  search:['Busca los dos cascabeles','Acércate a donde suenan los dos.'],
-  found:['','']
- };
- const [head,tip]=data[p];
- $('#quest').innerHTML=roam?(T.atRecord(g)?'':btn('resumeHunt','Volver a la historia','mini','paw')):'<b>'+head+'</b>';
- $('#field').innerHTML=roam?'':'<div>'+tip+'</div>';
- $('#miaow').classList.toggle('call',(!roam&&p==='listen')||p==='found');
- $('#joy').classList.toggle('call',!roam&&p==='ribbon');
- $('#orbit').classList.toggle('listening',!roam&&p==='listen');
- clearTimeout(afterHint);
- if(!roam&&(p==='search'||p==='ribbon')){
-   afterHint=setTimeout(()=>{
-    if(scene==='explore'&&!g.roam&&g.stage===p)$('#field').innerHTML=btn('assist',p==='ribbon'?'Ir al lazo con Platón':'Seguir el doble tintineo','mini','paw')
-   },p==='search'?20500:13000)
- }
-}
-function say(t,ms=3300){
- const field=$('#field');if(!field||g.roam)return;
- clearTimeout(echo);field.innerHTML='<div>'+t+'</div>';
- echo=setTimeout(()=>{if(scene==='explore'&&!g.roam&&$('#field')===field)drawHUD()},ms)
+ $('#miaow').classList.toggle('call',!g.roam&&g.stage==='listen');
+ solucionTemporal=!g.roam&&g.stage!=='found'?()=>{
+   progress({ribbon:'M',listen:'meow',search:'D'}[g.stage])
+ }:null
 }
 function progress(event){
  if(scene!=='explore'||g.roam||advancing||dialog.open)return;
  const next=T.next(g.stage,event);
  if(next===g.stage){
   if(g.stage==='search'&&event==='R'&&!wrong){
-    wrong=true;chime(1);say('Un cascabel. Es su pelota. Prueba en la mesa redonda.',4500)
+    wrong=true;chime(1)
   }
   return
  }
- g.stage=next;clearTimeout(echo);Casa.stash();
+ g.stage=next;Casa.stash();
  if(next==='listen'){
   sparks(w*.5,h*.48,22);tone(74,.92,.1);purr()
  }
@@ -238,20 +216,6 @@ function progress(event){
  }
  drawHUD()
 }
-function controlHelp(){
- const tips={ribbon:'Acércate al lazo que brilla junto a la mesa baja. Con llegar al borde basta.',listen:'Pulsa Miau para que suenen los cascabeles.',search:'En el rascador suena uno. Acércate a la mesa redonda, donde suenan los dos de la cinta.'};
- const msg=T.atRecord(g)?'En el salón, maúlla junto al estor, la estantería o los cuadros de la tele. Para poner el disco, sigue el pasillo hasta el estudio. Pulsa el ojo para ver la casa desde arriba.':g.roam?'Puedes explorar la casa a tu aire.':tips[g.stage];
- modal('Con Platón','<p>'+msg+'</p><p>Muévelo con el mando de la izquierda y arrastra la pantalla para mirar alrededor. Puedes saltar si te apetece.</p>',btn('close','Seguir')+(T.atRecord(g)?textbtn('guideBalcony','Ir con Platón al balcón')+textbtn('guideShelf','Ir con Platón a la estantería')+textbtn('guideDisc','Ir al tocadiscos del estudio')+textbtn('guideCars','Ir a los coches de Fórmula 1')+textbtn('guideArt','Ir con Platón a los cuadros'):'')+(!g.roam&&g.stage!=='listen'&&g.stage!=='found'?textbtn('assist','Que Platón me guíe'):''))
-}
-const mark=`<div class="exhibit booknote"><div class="tiny">DANTE ALIGHIERI</div>
- <h3>La divina comedia</h3><div>Abada · Edición bilingüe</div>
- <hr><b>Paraíso · Canto XV</b><div>Versos 97–99</div>
- <p>El verso de en medio nombra dos horas. En italiano, sus nombres también son números.</p>
- <p>Pon cada cascabel en su sitio en la bandeja redonda.</p>
- <div class="signed">Álvaro</div></div>`;
-function showNote(){
- modal('El marcapáginas',mark,scene==='folio'?btn('book','Ir a la bandeja'):btn('close','Volver a la bandeja'))
-}
 let galleryView=0;
 function room(){
  const names=['La estantería','El comedor','El ventanal','El parqué'];
@@ -259,10 +223,6 @@ function room(){
  <div class="kicker">Ensayo · El salón</div><h2>${names[galleryView]}</h2>
  <div class="actions">${btn('cycle','Cambiar vista','mini','eye')}${btn('home','Volver','mini')}</div></div></section>`;
  cleanup=Casa.start('room',galleryView)
-}
-function trayHelp(){
- const extra=test?`<p>Para probarlo sin el libro, el verso 98 dice <i lang="it">«ond’ella toglie ancora e terza e nona»</i>.</p>`:'';
- modal('El verso central','<p>El marcapáginas señala el <strong>Paraíso, canto XV, versos 97–99</strong>. Busca en el texto italiano las dos palabras que indican un orden en el verso 98.</p>'+extra+'<p>Usa esos dos números tal cual. Las marcas quedan en extremos opuestos de un diámetro.</p>',btn('close','Volver a la bandeja')+textbtn('hint','Ver la solución'))
 }
 const bellIcon=`<svg viewBox="0 0 42 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="21" cy="8" r="5"/><circle cx="21" cy="26" r="16" fill="currentColor"/><path d="M5 24h32M21 31v11" stroke="#67331d"/><circle cx="21" cy="33" r="3" fill="#67331d" stroke="none"/></svg>`;
 function tray(){
@@ -272,17 +232,16 @@ function tray(){
   return `<button style="left:${x}%;top:${y}%" data-place="${j||12}" aria-label="Marca ${r}" aria-pressed="false"><span>${r}</span>${bellIcon}</button>`
  }).join('');
  play.innerHTML=`<section class="scene fill clock"><div id="immersive"></div>
- <div class="clockIntro"><div class="kicker">En la estantería</div><h2>La divina comedia</h2>
- <p>Abre el libro de la estantería por el pasaje del marcapáginas.</p></div>
+ <div class="clockIntro"><h2>La divina comedia</h2></div>
  <div class="dial"><div class="filigree"></div><div class="pair">${bellIcon}${bellIcon}</div>${hours}</div>
- <div class="clockFoot"><p id="response" role="status">Toca en la bandeja las dos posiciones que nombra el verso central en italiano.</p><div class="actions">${btn('note','Marcapáginas','mini','page')}${btn('clue','Una pista','mini','help')}</div></div></section>`;
+ <div class="clockFoot"><p id="response" role="status"></p></div></section>`;
  const els=Array.from(document.querySelectorAll('[data-place]')),pair=$('.pair'),res=$('#response');
- let first=null,failures=0;
+ let first=null;
  function set(b,on){b.setAttribute('aria-pressed',String(on))}
  function touch(b){
   if(advancing)return;
   init();const n=Number(b.dataset.place);
-  if(first===b){set(b,false);first=null;pair.className='pair';res.textContent='Elige las dos marcas del verso central.';return}
+  if(first===b){set(b,false);first=null;pair.className='pair';res.textContent='';return}
   const a=b.getBoundingClientRect();sparks(a.left+a.width/2,a.top+a.height/2,10);set(b,true);
   tone(69+n,1,.19);tone(81+n,.54,.04);
   if(!first){first=b;res.textContent='¿Y el otro cascabel?';pair.className='pair one';return}
@@ -292,11 +251,15 @@ function tray(){
    $('.dial').classList.add('solved');chime(2,.18);sparks(w*.5,h*.5,42);quietUntil=performance.now()+2400;
    delay=setTimeout(()=>go('pads'),1750);return
   }
-  failures++;
-  res.textContent=failures===1?'Se oye a Platón darle un manotazo. Prueba otra vez.':'Busca dos ordinales en el verso 98. Puedes pedir una pista.';
+  res.textContent='Se oye a Platón darle un manotazo.';
   delay=setTimeout(()=>{set(first,false);set(b,false);first=null;advancing=false;pair.className='pair'},850)
  }
- els.forEach(b=>b.onclick=()=>touch(b));cleanup=Casa.start('tray')
+ els.forEach(b=>b.onclick=()=>touch(b));
+ solucionTemporal=()=>{
+   if(first)touch(first);
+   touch(els[3]);touch(els[9])
+ };
+ cleanup=Casa.start('tray')
 }
 
 function pads(){
@@ -315,6 +278,7 @@ function pads(){
   }else $('.sub').textContent='Ahora la otra huella.'
  }
  els.forEach(b=>{b.onpointerdown=e=>{e.preventDefault();press(b)};b.onclick=()=>press(b)});
+ solucionTemporal=()=>els.forEach(press);
  cleanup=Casa.start('eyes')
 }
 
@@ -332,8 +296,10 @@ function ending(){
 }
 function menu(){
  if(scene==='explore')Casa.stash();
- modal(test?'Partida de ensayo':'El teorema de Platón','<p>'+(test?'En el ensayo tienes el encarte del disco y el marcapáginas en pantalla.':'La partida se guarda en este móvil.')+'</p>',
- btn('close','Seguir')+(scene==='author'?textbtn('replayDisc','Volver a escuchar el disco'):'')+(scene==='vinyl'&&test?textbtn('insert','Ver el encarte'):'')+(scene==='folio'&&!test?textbtn('lost','No encuentro el marcapáginas'):'')+(scene==='explore'&&g.stage!=='found'?(g.roam?textbtn('resumeHunt','Volver a la historia'):textbtn('room','Explorar sin objetivos')):'')+textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
+ modal(test?'Partida de ensayo':'El teorema de Platón','',
+ btn('close','Seguir')+(solucionTemporal?textbtn('resolver','Resolver al instante'):'')+
+ (scene==='author'?textbtn('replayDisc','Volver a escuchar el disco'):'')+
+ textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
 }
 function askRestart(){modal('¿Volver al principio?','<p>Se borrará el progreso de esta partida en este dispositivo.</p>',btn('new','Empezar de nuevo')+textbtn('close','Cancelar'))}
 function restart(){g=fresh();wrong=false;go('intro')}
@@ -346,17 +312,13 @@ document.addEventListener('click',e=>{
   leerCarta:()=>go('carta'),
   skipFilm(){if(scene==='found')shortFilm=true},
   replayDisc(){g.order=[];g.seenDante=false;go('vinyl')},
-  guideBalcony(){dialog.close();Casa.guide('balcon')},
-  guideShelf(){dialog.close();Casa.guide('found')},
-  guideArt(){dialog.close();Casa.guide('vision')},
-  guideCars(){dialog.close();Casa.guide('premio')},
-  guideDisc(){dialog.close();Casa.guide('vinyl')},
-  discWalk:leavePuzzle,booksHint,skipBook(){fastBook=true},
-  inspectScrap,readScraps,ringSample(){Surco.stop();Surco.play('cascabeles',1.25)},insert,lpHint,lpHelp:musicTip,
+  discWalk:leavePuzzle,skipBook(){fastBook=true},
+  resolver(){dialog.close();solucionTemporal?.()},
   audio(){sound=!sound;init();if(scene==='mascara')$('#destello').muted=!sound;sampler?.mute();if(sound)Surco.warm();if(master)master.gain.value=sound?.5:0;if(sound)tone(72);try{localStorage.setItem('platonaudio',sound?'1':'0')}catch(e){}toolBar()},
   full(){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('La pantalla completa no está disponible en este navegador.'))},
   start(){if(scenePreview&&!ensayoCarta){
     g=fresh();T.prepare(g);
+    if(rehearsal==='mascara')try{g.juicioVisto=localStorage.getItem(clave+'-juicio')==='1'}catch{}
     if(rehearsal==='balcon')try{g.mensajera=localStorage.getItem(claveBalcon)==='1'}catch{}
     if(rehearsal==='mirada'){
       g.avatar={...Palomar.punto};g.mensajera=true;go('balcon');return
@@ -364,11 +326,8 @@ document.addEventListener('click',e=>{
     g.avatar={...ensayos[rehearsal]};go('explore')}else go(hasSave?g.page:'intro')},
   pet(){Casa.caress();sparks(e.clientX,e.clientY);toast('Platón ronronea. El universo sigue en orden.')},
   begin:()=>go('explore'),menu,close:()=>dialog.close(),home:()=>go('cover'),restart:askRestart,new:restart,
-  room(){g.returnSpot=g.avatar;g.roam=true;go('explore')},
-  resumeHunt(){g.roam=false;g.avatar=g.returnSpot;go('explore')},
-  assist(){if(dialog.open)dialog.close();Casa.guide()},
-  note:showNote,lost:showNote,book:()=>go('tray'),clue:trayHelp,
-  hint(){modal('Las dos marcas','<p>En el verso 98, <i>terza</i> y <i>nona</i> señalan la tercera y la novena. Toca <strong>III</strong> y <strong>IX</strong> en cualquier orden.</p>',btn('close','Volver a la bandeja'))},
+  book:()=>go('tray'),
+  verCalendario:()=>go('calendario'),
   gallery(){galleryView=0;go('room')},cycle(){galleryView=(galleryView+1)%4;go('room')}
  };
  actions[a]?.()

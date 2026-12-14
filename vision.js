@@ -180,9 +180,9 @@ const Aparicion=(()=>{
      const corto=min(W,H),L=min(W,1.51*H),cx=W/2,panorama=W>H;
      const R=min(.207*L,.247*H);
      const suelo=H*.841,ritmo=motion?reloj:0;
-     const converger=ease(0,1.65,union),destello=ease(1.43,1.72,union)*(1-ease(1.72,2.52,union));
+     const converger=ease(0,2.32,union),destello=ease(1.83,2.28,union)*(1-ease(2.28,3.54,union));
      const alturaGato=min(H*.17,L*.246),elevar=converger*alturaGato*.52;
-     const pies=H*.931-elevar+converger*sin(ritmo*1.85)*alturaGato*.045;
+     const pies=H*.932-elevar+converger*sin(ritmo*1.85)*alturaGato*.043;
      const rostros=[];
      c.save();c.globalAlpha=1;c.globalCompositeOperation='source-over';c.drawImage(cielo(W,H),0,0,W,H);
      const {grad}=pincel(c);
@@ -191,7 +191,7 @@ const Aparicion=(()=>{
        const lado=i?1:-1,color=colores[i];
        const u=ease(i?.76:.04,i?3.15:2.37,t);
        const cerca=ease(.01,.72,t);
-       const x=cx+lado*L*(.183+.06*cerca)+sin(ritmo*.43+i)*R*.019;
+       const x=cx+lado*L*(.183+.06*cerca-.044*converger)+sin(ritmo*.43+i)*R*.019;
        const h=min(H*(panorama?.523:.445),L*.874)*(i?.92:1);
        const w=min(.482*L,h*(i?.76:.744));
        const centro=H*(panorama?.377:.394)+(1-u)*H*.26+sin(ritmo*.57+i)*R*.037;
@@ -225,7 +225,7 @@ const Aparicion=(()=>{
        luz(c,x,foco,R*1.45,color,llave*.58);
        c.globalCompositeOperation='source-over';
        c.save();c.translate(x,centro);
-       const escala=.26+.74*u+.062*sin(PI*u);
+       const escala=.26+.74*u+.062*sin(PI*u)+.13*destello;
        c.scale(escala*w/(i?530:600),escala*h/(i?720:900));
        c.rotate((1-u)*lado*.22);c.translate(i?-265:-300,i?-360:-450);
        if(i){
@@ -294,11 +294,33 @@ const Aparicion=(()=>{
      if(converger){
        c.save();c.translate(cx,H*.59);
        rueda(c,R*.41*converger,ritmo*.23,'#ffe09b',36);c.restore();
-       luz(c,cx,H*.59,1.7*R,'#ffdf95',destello);
+       // Los dos haces se encuentran y la onda recorre toda la visión.
+       if(motion&&union<4){
+         const encuentro=H*.58;
+         for(const [i,[x,y]] of rostros.entries()){
+           const avance=ease(.16,1.61,union);
+           const qx=mix(x,cx,avance),qy=mix(y,encuentro,avance);
+           const haz=c.createLinearGradient(x,y,qx+.001,qy+.001);
+           haz.addColorStop(0,colores[i]+'00');haz.addColorStop(.52,colores[i]+'91');haz.addColorStop(1,claros[i]);
+           c.save();c.globalAlpha=ease(.04,.31,union)*(1-ease(2.24,3.42,union));
+           c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+(cx-x)*.12,qy+R*.61,qx,qy);
+           c.strokeStyle=haz;c.lineWidth=R*.145;c.stroke();
+           c.lineWidth=R*.029;c.strokeStyle=claros[i];c.stroke();c.restore();
+         }
+         const onda=ease(2.24,3.64,union);
+         if(onda>0&&onda<1){
+           c.save();c.translate(cx,encuentro);c.scale(1,.72);
+           c.globalAlpha=(1-onda)*.8;
+           rueda(c,R*(.54+onda*5.4),-onda*.26,'#fff2ce',96);
+           rueda(c,R*(.34+onda*4.85),onda*.61,'#94eaf0',60);
+           c.restore()
+         }
+       }
+       luz(c,cx,H*.59,3.1*R,'#ffdf95',destello);
        luz(c,cx,H*.59,.52*R,'#fff2bb',.56*converger)
      }
      c.restore();c.restore();
-     return {height:alturaGato,feet:pies,turn:.05*sin(ritmo*.9),
+     return {height:alturaGato,feet:pies,turn:-.46+.76*converger+.09*sin(ritmo*.9),
        gaze:motion?.59*sin(t*1.28-.55)*(1-converger):0}
    }
    return pintar
@@ -319,11 +341,16 @@ function vision(){
       inputmode="numeric" maxlength="6" enterkeyhint="go" required>
     <button aria-label="Probar código de ${name}">${flecha}</button></div>
     <span role="status"></span></form>`).join('')}</div>
+   <div class="mensajeSellos" hidden><p>Cerca estás de encontrar tu regalo, pero aún no te será desvelado. <strong>Eso sí, debes guardar estas fechas.</strong></p></div>
+   <div class="verFechas" hidden>${btn('verCalendario','Ver las fechas','mini')}</div>
  </section>`;
  const ui=$('.vision'),luz=$('.resplandor'),panel=$('.sellos');
  const forms=[...panel.querySelectorAll('form')];
  const sellos=g.sellos??[false,false];
- let ahora=0,anterior=0,union=sellos.every(Boolean)?-10:Infinity;
+ const mensaje=$('.mensajeSellos'),verFechas=$('.verFechas');
+ let ahora=0,anterior=0,union=sellos.every(Boolean)&&g.calendarioVisto?-10:Infinity;
+ let saliendo=false;
+ const repetirCierre=sellos.every(Boolean)&&!g.calendarioVisto;
  const fechas=sellos.map(ok=>ok?-10:Infinity);
  const sonar=(notas,dur,vol)=>notas.forEach(n=>tone(n,dur,vol));
  const viewport=window.visualViewport;
@@ -338,6 +365,17 @@ function vision(){
    f.querySelector('span').innerHTML='<svg viewBox="0 0 64 32" width="64" height="32" fill="none" stroke="currentColor"><path d="M0 16h18l14-14 14 14h18M18 16l14 14 14-14M26 16l4 4 8-9" /></svg>';
    f.querySelector('span').setAttribute('aria-label',nombres[i]+', código aceptado')
  }
+ function aceptar(i){
+   if(sellos[i])return;
+   forms[i].querySelector('input').blur();
+   fechas[i]=ahora;sellos[i]=true;g.sellos=sellos;save();
+   marcar(i);sonar(i?[50,69,76]:[45,64,69],2.42,.145);
+   if(sellos.every(Boolean)){
+     union=ahora;
+     panel.classList.add('resuelto');
+     solucionTemporal=null
+   }
+ }
  forms.forEach((f,i)=>{
    if(sellos[i]){marcar(i);return}
    const campo=f.querySelector('input');
@@ -346,34 +384,45 @@ function vision(){
      e.preventDefault();
      if(sellos[i]||dialog.open)return;
      init();
-     if(campo.value.trim().toUpperCase()!==clavesCuadros[i]){
+     if(campo.value.trim()!==clavesCuadros[i]){
        campo.setAttribute('aria-invalid','true');campo.select();
        f.classList.remove('errado');void f.offsetWidth;f.classList.add('errado');
        tone(42,.56,.14);return
      }
-     campo.blur();fechas[i]=ahora;sellos[i]=true;g.sellos=sellos;save();
-     marcar(i);sonar(i?[50,69,76]:[45,64,69],2.42,.145);
-     if(sellos.every(Boolean)){union=ahora;panel.classList.add('resuelto')}
+     aceptar(i)
    }
  });
+ if(!sellos.every(Boolean))solucionTemporal=()=>forms.forEach((_,i)=>aceptar(i));
  function frame(c,W,H,elapsed,clock){
    ahora=elapsed;
    const t=motion?elapsed:elapsed+5.25;
    const paso=s=>anterior<s&&ahora>=s;
    const fade=Math.max(0,1-Math.abs(t-1.72)/.6);
-   luz.style.opacity=String(Math.min(1,fade*1.35));
+   const tiempoUnion=ahora-union;
+   const destello=motion&&tiempoUnion>=0?Math.max(0,1-Math.abs(tiempoUnion-2.28)/.48)*.74:0;
+   luz.style.opacity=String(Math.min(1,fade*1.35+destello));
    if(motion){
      if(paso(.63))sonar([33,40,52],2,.115);
      if(paso(1.69))sonar([26,38,45,57],3.7,.18);
      if(paso(2.93))sonar([45,52,64],2.2,.11);
      if(paso(4.21))sonar([50,57,69],2.5,.1)
    }
-   if(paso(union+1.6))sonar([38,45,57,62,69,76],3,.11);
+   if(paso(union+.78))sonar([38,45,57,62],2.8,.14);
+   if(paso(union+2.18))chord(true);
+   if(union>=0&&tiempoUnion>=(motion?3.43:.42))mensaje.hidden=false;
+   if(!saliendo&&union>=0&&tiempoUnion>=(motion?8.7:5.7)){
+     saliendo=true;
+     queueMicrotask(()=>{if(ui.isConnected)go('calendario')})
+   }
    anterior=ahora;
    if(t<1.72)return null;
    if(t>=5.16&&panel.hidden){
      panel.hidden=false;ajustar();
-     if(sellos.every(Boolean))panel.classList.add('resuelto')
+     if(sellos.every(Boolean)){
+       panel.classList.add('resuelto');
+       if(repetirCierre&&union===Infinity)union=ahora;
+       if(union<0)verFechas.hidden=false
+     }
    }
    return pintar(c,W,H,t-1.72,clock,fechas.map(x=>ahora-x),ahora-union)
  }
@@ -382,9 +431,9 @@ function vision(){
  viewport?.addEventListener('scroll',ajustar);
  const stop=Casa.start('vision',{frame});
  Surco.play('miau',.8);
- cleanup=()=>{
+ cleanup=destino=>{
    viewport?.removeEventListener('resize',ajustar);
    viewport?.removeEventListener('scroll',ajustar);
-   stop();unregisterExit()
+   stop();if(destino!=='calendario')unregisterExit()
  }
 }

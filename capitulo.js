@@ -18,31 +18,11 @@ function panelBlend(t){
 }
 // Las escenas comparten la vuelta al mismo punto de la casa.
 let nearStation,fastBook=false,swat=-10;
-let estancia='El salón';
-function pistaLugar(){
- if(estancia==='El pasillo')return g.dante?'El salón está frente al espejo.':'El estudio está frente al colgante rojo.';
- if(estancia==='El estudio')return g.dante?'Los libros están en el salón.':'Busca el tocadiscos junto a la puerta.';
- return g.dante?'Puedes seguir explorando.':'El disco está en el estudio.'
-}
-function approachStation(next,lugar){
- if(nearStation===next&&estancia===lugar)return;
- estancia=lugar;
+function approachStation(next){
+ if(nearStation===next)return;
  nearStation=next;
- const quest=$('#quest');
- if(next==='mascara'){
-   quest.replaceChildren();
-   $('#field').replaceChildren();
-   $('#miaow').classList.add('call');
-   susurrar();
-   return
- }
- quest.innerHTML='<b>'+(next==='balcon'?'El balcón':next==='found'?'La estantería':next==='vision'?'Los cuadros':next==='vinyl'?'El disco':next==='premio'?'Los monoplazas':estancia)+'</b>';
- // Dejar libre la parte superior del espejo al entrar en el pasillo.
- if(lugar==='El pasillo')quest.firstElementChild.animate([{opacity:1},{opacity:0}],{delay:1400,duration:motion?280:0,fill:'forwards'});
- $('#miaow').classList.toggle('call',!!next);
- if(!next&&nearbyScrap){const id=nearbyScrap;nearbyScrap=null;approachScrap(id);return}
- if(!next){$('#field').innerHTML='<div>'+pistaLugar()+'</div>';return}
- $('#field').innerHTML='<div>'+(next==='premio'?'Miau · Ver la maqueta':next==='balcon'?(g.mensajera?'Miau · Volver a ver la caída':'Pulsa Miau junto al estor.') : next==='vision'?'Pulsa Miau bajo los cuadros.':next==='found'?'Pulsa Miau para llamar a los libros.':g.dante?'Miau · Recordar la pista del disco':'Pulsa Miau para poner el disco.')+'</div>'
+ $('#miaow').classList.toggle('call',!!next||!!nearbyScrap);
+ if(next==='mascara'&&!g.juicioVisto)susurrar()
 }
 function callStation(next){
  if(scene!=='explore'||g.stage!=='found'||advancing)return;
@@ -57,7 +37,7 @@ function unregisterExit(){
 }
 function leavePuzzle(){
  if(scene==='found'){endFlight('explore');return}
- if(['author','vinyl','folio','balcon','vision','premio','mascara'].includes(scene)){if(scene!=='premio')T.visitSalon(g);go('explore')}
+ if(['author','vinyl','folio','balcon','vision','premio','mascara','calendario'].includes(scene)){if(scene!=='premio')T.visitSalon(g);go('explore')}
 }
 function measureFlight(){
  const panel=$('#authorForm');
@@ -78,6 +58,7 @@ function found(){
  ${exitNav()}
  <div id="reel"><div class="foot landingCopy"><p>El libro que buscas describe lo que acabas de presenciar.</p>
  ${textbtn('skipFilm','Saltar escena')}</div></div></section>`;
+ solucionTemporal=()=>{g.chosen=true;go('folio')};
  registerExit();
  const stop=Casa.start('found');
  Surco.play('miau',.8);
@@ -131,8 +112,9 @@ function askAuthor(){
  <input id="authorName" type="text" enterkeyhint="send" autocapitalize="words" autocorrect="off" autocomplete="off" spellcheck="false" aria-describedby="bookPrompt" placeholder="Nombre del autor">
  </div>
  <p id="bookPrompt" role="status"></p>
- <div class="pickActions"><button type="submit" class="primary">${ico('paw')}Responder</button>${btn('booksHint','Una pista','mini')}</div></form>`;
+ <div class="pickActions"><button type="submit" class="primary">${ico('paw')}Responder</button></div></form>`;
  const form=$('#authorForm'),input=$('#authorName'),feedback=$('#bookPrompt');
+ solucionTemporal=()=>{input.value='Dante';form.requestSubmit()};
  input.oninput=()=>{input.removeAttribute('aria-invalid');feedback.textContent='';measureFlight()};
  form.onsubmit=e=>{
    e.preventDefault();
@@ -149,13 +131,11 @@ function askAuthor(){
    g.chosen=true;purr();endFlight('folio')
  }
 }
-function booksHint(){
- modal('Los libros de Platón',g.dante?'<p>Recuerda qué quedó en pantalla cuando desaparecieron los títulos de las canciones.</p>':'<p>Hay un tocadiscos en el estudio, junto a la puerta. El balcón esconde una pista sobre el disco. Pulsa Atrás para explorarlo con Platón.</p>',btn('close','Seguir'))
-}
 function folio(){
  fastBook=!motion;
  play.innerHTML=`<section class="scene fill readingBook"><div id="immersive"></div>${exitNav()}
- <div id="volumeFoot" class="foot"><p>Primero por la izquierda, arriba del todo.</p>${textbtn('skipBook','Saltar escena')}</div></section>`;
+ <div id="volumeFoot" class="foot">${textbtn('skipBook','Saltar escena')}</div></section>`;
+ solucionTemporal=()=>go('tray');
  registerExit();const stop=Casa.start('folio');
  cleanup=()=>{stop();unregisterExit()}
 }
@@ -164,50 +144,32 @@ function finishBook(){
  if(!foot||foot.classList.contains('ready'))return;
  foot.classList.add('ready');
  foot.innerHTML=`<div class="kicker" aria-label="Edición de Abada. Paraíso, canto XV, versos 97 a 99.">Edición de Abada</div><h2>La divina comedia</h2>
- <p>Busca el marcapáginas en el libro de casa. Lee el verso central en italiano.</p>
  <div class="actions">${btn('book',test?'Ir a la bandeja':'Tengo el marcapáginas','primary','page')}
- ${textbtn('note',test?'Ver el marcapáginas':'No lo encuentro')}</div>`;
+</div>`;
  chime(2)
-}
-function lpHint(){
- modal('Buena vista','<p>Hay un disco en casa que empieza así. Busca dentro de la funda del vinilo de <i>Buena Vista Social Club</i>.</p>',btn('close','Seguir')+(test?textbtn('insert','Ver el encarte de ensayo'):''))
-}
-function insert(){
- modal('Cara C',`<section class="liner"><header>PLATÓN <i>Social Club</i></header>
- <div>En directo desde el estudio</div><ol>${CaraC.tracks.map(([title,len],i)=>`<li><b>0${i+1}</b><span>${title}</span><small>${len}</small></li>`).join('')}</ol>
- <footer>6 DE ENERO · EJEMPLAR 1 DE 1</footer></section>`,btn('close','Volver'))
 }
 // Las pistas dejan huella en la partida, pero ninguna bloquea el disco.
 let nearbyScrap=null;
 const scraps={
- M:{action:'Mirar bajo el sobre',title:'Un trozo de funda',story:'Bajo el sobre asoma una esquina de cartón. Alguien le ha hincado los dientes.',type:'33 ⅓ RPM',print:'… Social Club',note:'La otra mitad del nombre está en la pista de «buena vista». Busca dentro de la funda de vuestro vinilo.'},
- R:{action:'Examinar el rascador',title:'Entre las cuerdas',story:'Hay una tira de papel enganchada al sisal. Conserva el número y el título de un corte.',type:'CARA C  ·  3:42',print:'01   Noche de cascabeles',note:'Cuando suene el tintineo, marca el 1. El número pertenece al título, aunque suene en otra posición.'}
+ M:{title:'Un trozo de funda',story:'Bajo el sobre asoma una esquina de cartón. Alguien le ha hincado los dientes.',type:'33 ⅓ RPM',print:'… Social Club'},
+ R:{title:'Entre las cuerdas',story:'Hay una tira de papel enganchada al sisal. Conserva el número y el título de un corte.',type:'CARA C  ·  3:42',print:'01   Noche de cascabeles'}
 };
 function approachScrap(id){
  if(id===nearbyScrap)return;
  nearbyScrap=id;
- if(!nearStation)$('#field').innerHTML=id?btn('inspectScrap',g.scraps?.[id]?'Volver a leer':scraps[id].action,'mini','eye'):'<div>'+pistaLugar()+'</div>'
+ $('#miaow').classList.toggle('call',!!nearStation||!!nearbyScrap)
 }
 function paperClue(id){
  const clue=scraps[id];
- return `<div class="torn"><small>${clue.type}</small><b>${clue.print}</b></div><p>${clue.note}</p>`
+ return `<div class="torn"><small>${clue.type}</small><b>${clue.print}</b></div>`
 }
 function inspectScrap(){
  if(!nearbyScrap||scene!=='explore'||!T.atRecord(g))return;
  const id=nearbyScrap,clue=scraps[id];Casa.stash();
  g.scraps={...g.scraps,[id]:true};save();
- $('#field button').innerHTML=ico('eye')+'Volver a leer';
  modal(clue.title,'<p>'+clue.story+'</p>'+paperClue(id),
- btn('close','Seguir explorando')+(id==='R'&&sound?textbtn('ringSample','Escuchar el tintineo'):''));
+ btn('close','Seguir explorando'));
  if(id==='R')Surco.play('cascabeles',1.25)
-}
-function readScraps(){
- modal('Lo que encontró Platón',Object.keys(scraps).filter(id=>g.scraps?.[id]).map(paperClue).join(''),btn('close','Seguir'))
-}
-function musicTip(){
- const notes=g.scraps?.M||g.scraps?.R;
- modal('El orden de las pistas','<p>Cada sonido corresponde a un título. Marca los números del encarte en el orden en que suenan.</p><p>Puedes tocar cada casilla para repetir su sonido o activar los subtítulos.</p>',
- btn('close','Seguir')+(notes?textbtn('readScraps','Leer las pistas del salón'):'')+textbtn('lpHint','¿Qué disco busco?')+textbtn('insert',test?'Ver el encarte':'No encuentro el encarte'))
 }
 const discArt=`<div class="record" aria-hidden="true"><div class="label"><strong>PLATÓN</strong><em>Social Club</em><b></b><small>CARA C</small></div></div><div class="arm" aria-hidden="true"><i></i></div>`;
 function vinyl(){
@@ -226,7 +188,7 @@ function vinyl(){
  <p class="cue" role="status"></p>
  <div class="order">${cuts.map((t,i)=>`<button data-index="${i}" aria-label="Repetir sonido ${i+1}"><b></b><i></i></button>`).join('')}</div>
  <div class="choices">${tracks.map((_,i)=>`<button data-track="${i+1}" aria-label="Pista ${i+1}">${i+1}</button>`).join('')}</div>
- <div class="adjust"><button id="backone">${ico('undo')}Borrar</button>${test?textbtn('insert','Encarte'):''}${textbtn('lpHelp','Una pista')}</div></div>`;
+ <div class="adjust"><button id="backone">${ico('undo')}Borrar</button></div></div>`;
  const grid=Array.from(document.querySelectorAll('.order button')),keys=Array.from(document.querySelectorAll('.choices button'));
  const status=$('.cue'),toggle=$('#listenAll'),player=$('.player'),cc=$('#cc'),undo=$('#backone');
  let index=-1;
@@ -244,7 +206,7 @@ function vinyl(){
  function paint(i){
    index=i;
    grid.forEach((b,j)=>b.classList.toggle('heard',j===i));
-   status.textContent=i<0?'Marca los números del encarte en el orden en que suenan.':(i+1)+' / 5  ·  '+(captions||!sound?cuts[i][3]:'Escuchando…')
+   status.textContent=i<0?'':(i+1)+' / 5  ·  '+(captions||!sound?cuts[i][3]:'Escuchando…')
  }
  function halt(){
   ++serial;timers.forEach(clearTimeout);timers.clear();Surco.stop();
@@ -272,14 +234,16 @@ function vinyl(){
  function choose(k){
   if(advancing||picks.includes(k))return;
   picks.push(k);drawGrid();
-  if(picks.length!==5)return;
+  if(picks.length===5)validar()
+ }
+ function validar(){
   halt();advancing=true;
   if(CaraC.correct(picks)){
-   $('.order').classList.add('ok');status.textContent='Ahora sí. Sube el volumen.';if(!sound)status.textContent='Ahora sí. Fíjate en los títulos.';
+   $('.order').classList.add('ok');status.textContent='Ahora sí.';
    g.dante=true;g.page='author';save();later(()=>go('author'),850)
   }else{
    const first=picks.findIndex((v,i)=>v!==CaraC.order[i]);
-   $('.order').classList.add('bad');status.textContent='La aguja ha saltado. Revisa el sonido '+(first+1)+'.';
+   $('.order').classList.add('bad');status.textContent='La aguja ha saltado.';
    Surco.play('aguja',.64);picks=picks.slice(0,first);g.order=picks.slice();save();
    later(()=>{advancing=false;$('.order').classList.remove('bad');drawGrid();listen(first)},1650)
   }
@@ -289,6 +253,7 @@ function vinyl(){
  keys.forEach((b,i)=>b.onclick=()=>choose(i+1));
  player.onclick=toggle.onclick=()=>{if(!advancing)playing?halt():listen()};
  cc.onclick=()=>{showCC(!captions);g.discCC=captions;save()};
+ solucionTemporal=()=>{picks=CaraC.order.slice();drawGrid();validar()};
  drawGrid();paint(-1);
  sampler={halt:()=>{if(!advancing)halt()},mute:()=>{if(!sound)showCC(true)},dispose(){stopped=true;halt();sampler=null}};
  Surco.play('miau',.58);later(()=>{if(!playing)listen()},630)

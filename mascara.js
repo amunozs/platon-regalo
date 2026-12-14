@@ -176,23 +176,50 @@ function mascara(){
     </div>
   </section>`;
   const root=$('.miedo');
-  const pintar=retratoMiedoso(root.querySelector('canvas'));
   const lineas=root.querySelectorAll('.frases p');
   const aparicion=root.querySelector('.aparicion');
   const visor=root.querySelector('.visor');
   const tiempos=motion?[.42,1.7,3.04]:[0,0,0];
-  const lector=import('./prueba-camara/escaner.mjs?v=30').catch(()=>null);
+
   let frame,anterior=performance.now(),t=0,frase=0,desmontar;
+  cleanup=()=>{
+    cancelAnimationFrame(frame);
+    desmontar?.();
+    unregisterExit();
+  };
+  function recordar(){
+    g.juicioVisto=true;
+    save();
+    solucionTemporal=null;
+  }
+  function mostrarCodigo(){
+    recordar();
+    cancelAnimationFrame(frame);
+    desmontar?.();desmontar=null;
+    aparicion.hidden=true;
+    visor.hidden=false;
+    root.classList.add('revelado');
+    root.querySelector('.revelacion').hidden=false;
+    root.querySelector('#destello').hidden=true;
+    root.querySelector('#fotograma').hidden=false;
+    root.querySelector('#codigo').hidden=false;
+    root.querySelector('#activar').hidden=true;
+    root.querySelector('#aviso').textContent='';
+  }
+  if(g.juicioVisto){mostrarCodigo();return}
+  solucionTemporal=mostrarCodigo;
+  const pintar=retratoMiedoso(root.querySelector('canvas'));
+  const lector=import('./prueba-camara/escaner.mjs?v=31').catch(()=>null);
   async function escanear(){
     const modulo=await lector;
-    if(!root.isConnected)return;
+    if(!root.isConnected||g.juicioVisto)return;
     if(!modulo){
       $('#aviso').textContent='No se ha podido cargar la cámara. Vuelve a maullar en el pasillo.';
       return;
     }
     aparicion.hidden=true;
     visor.hidden=false;
-    desmontar=modulo.montarEscaner(root,{juego:true,sonido:()=>sound});
+    desmontar=modulo.montarEscaner(root,{juego:true,sonido:()=>sound,reconocido:recordar});
   }
   function animar(ahora){
     const paso=(ahora-anterior)/1000;
@@ -217,9 +244,5 @@ function mascara(){
     frame=requestAnimationFrame(animar);
   }
   frame=requestAnimationFrame(animar);
-  cleanup=()=>{
-    cancelAnimationFrame(frame);
-    desmontar?.();
-    unregisterExit();
-  };
+
 }

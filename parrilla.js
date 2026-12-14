@@ -2,7 +2,7 @@
 // Metros, segundos y distancia lateral respecto al eje del circuito.
 const Parrilla=(()=>{
  const {sin,cos,abs,min,max,exp,atan2,round,floor}=Math;
- const vueltas=2, ancho=6.9;
+ const vueltas=1, ancho=6.9;
  const recorta=(x,a,b)=>min(b,max(a,x));
  // La comprobación es local. No se guarda el texto que escribe la jugadora.
  function acepta(s){

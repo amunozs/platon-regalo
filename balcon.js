@@ -498,6 +498,7 @@ function balcon(){
      el.classList.toggle('llena',i<ganadas);
      el.classList.toggle('actual',i===numero-1)
    });
+   solucionTemporal=['llegada','lista','vuelo','elegir','acierto'].includes(fase)?()=>{numero=total;pasar('caida')}:null;
    estrellas.setAttribute('aria-label',fase==='elegir'?'Elige la paloma del hilo rojo':
       fase==='fallo'?'Las palomas se van. Vuelves al salón':fase==='suelo'?'Platón mira la nota al otro lado del cristal y vuelve a mirarte':ganadas===total?'La nota cae al balcón':'Ronda '+numero+' de '+total);
    botones.forEach(b=>b.hidden=fase!=='elegir');

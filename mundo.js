@@ -850,7 +850,7 @@ function architecture(){
    let f=blind.p.length/3;
    for(const [a,b]of [[0,0],[1,0],[1,1],[0,1]]){
     const t=(k+b)/6,q=i+a,L=.033*cos(q*2.9)+.021*sin(q)-.065*(q%15===0)+.081*sin(PI*t);
-    blind.vert(x+a*.0375,.155+t*2.734,2.806+.006*cos(q*2.9),[.385+L+.124*t,.464+L+.092*t,.61+L+.026*t])
+    blind.vert(x+a*.0375,.155+t*2.734,2.806+.006*cos(q*2.9),[.838+L+.075*t,.763+L+.069*t,.631+L+.054*t])
    }
    blind.face(f,f+1,f+2,f+3)
   }
@@ -1112,7 +1112,7 @@ function cinema(dt){
 let listening=0,ringStage=0,guiding=null;
 function openRoom(){
  roaming=true;wide=false;$('#over').classList.remove('used');
- announce('¡Los dos juntos! Hay un aleteo detrás del estor.')
+
 }
 function guide(place){
  if(roaming&&!place||mode!=='play')return;
@@ -1163,7 +1163,7 @@ function listenStep(dt){
         queueMicrotask(()=>{if(mode==='play'&&!dialog.open)callStation('premio')})
       }
     }
-    approachStation(zona,Noche.zona(state.x,state.z));
+    approachStation(zona);
     approachScrap(Noche.findScrap(g,state.x,state.z))
    }
    return
@@ -1179,43 +1179,36 @@ function listenStep(dt){
  const at=Noche.near(state.x,state.z);
  if(at)progress(at)
 }
-function trailOverlay(c,project,halo){
+function trailOverlay(c,project){
  if(roaming&&!Noche.atRecord(g))return;
- const s=state;
- c.save();c.globalAlpha=1;c.globalCompositeOperation='source-over';c.textAlign='center';c.textBaseline='middle';
- function label(x,y,text,hot){
-   c.font='bold 16px Nun, sans-serif';
-   const w=c.measureText(text).width+26;
-   x=sat(x,w*.5+7,W-w*.5-7);y=sat(y,96,H-95);
-   c.beginPath();c.roundRect(x-w*.5,y-16,w,32,15);c.fillStyle=hot?'#ffde90':'#101b2dec';c.fill();
-   c.strokeStyle='#ffdc8d';c.lineWidth=1.2;c.stroke();c.fillStyle=hot?'#432513':'#fff4d2';c.fillText(text,x,y+.5)
- }
- function knot(id,pos,title,hot){
-   const [x,y,r]=project(vec(...pos));
-   const [u,v]=project(vec(s.x,s.y+.15,s.z));
-   const relX=pos[0]-s.x,relZ=pos[2]-s.z;
-   if(!r||x<3||x>W-3||y<30||y>H-25){
-     if(!wide){
-      const theta=atan2(relX*sin(s.yaw)+relZ*cos(s.yaw),relX*cos(s.yaw)-relZ*sin(s.yaw));
-      const d=min(W*.33,H*.24);
-      const ox=sat(u+d*cos(theta),20,W-20),oy=sat(v+d*sin(theta),95,H-114);
-      c.fillStyle='#ffdf8d';c.save();c.translate(ox,oy);c.rotate(theta);c.beginPath();c.moveTo(12,0);c.lineTo(-8,-9);c.lineTo(-5,0);c.lineTo(-8,9);c.closePath();c.fill();c.restore();
-      if(title&&id!=='M')label(ox,oy-28,title,false)
-     }
-     return
+ c.save();
+ c.globalAlpha=1;c.globalCompositeOperation='source-over';c.textAlign='center';c.textBaseline='middle';
+ // Una línea fina marca el objeto que ya está al alcance de Platón.
+ const objetos={
+   balcon:[[-.245,1.51,2.77,.89,1.35]],
+   found:[[.28,1.56,-2.681,1.14,1.20]],
+   vision:[[2.103,2.061,.664,.322,.486,'x'],[2.103,1.817,.027,.154,.229,'x']],
+   mascara:[[-2.08,1.74,-3.74,.386,.522,'x']],
+   premio:[[5.31,2.36,Z-1.11,.36,.15,'x']],
+   vinyl:[[4.04,1.39,-2.26,.31,.077]],
+   M:[[-.572,.648,.63,.097,.045]],
+   R:[[-1.75,.71,-1.23,.098,.079]]
+ };
+ const cercaLazo=g.stage==='ribbon'&&hypot(state.x+.522,state.z-.71)<1.70;
+ const activos=roaming?objetos[nearStation||nearbyScrap]:cercaLazo?objetos.M:null;
+ if(activos&&!wide){
+   for(const [x,y,z,ancho,alto,eje] of activos){
+     const puntos=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>
+       project(vec(x+(eje==='x'?0:u*ancho),y+v*alto,z+(eje==='x'?u*ancho:0))));
+     if(puntos.some(([, ,r])=>r===0))continue;
+     c.beginPath();
+     puntos.forEach(([px,py],i)=>i?c.lineTo(px,py):c.moveTo(px,py));
+     c.closePath();
+     c.strokeStyle='#271e1e80';c.lineWidth=2.6;c.stroke();
+     c.strokeStyle='#fff0c7ce';c.lineWidth=1.15;c.stroke()
    }
-   const radius=wide?16:sat(r*.17,14,43);
-   halo(x,y,radius*(hot?3.8:2.5),'#ffbd42',hot?.84:.62);
-   c.globalAlpha=1;
-   for(let i=0;i<8;i++){
-    let a=clock*1.12+i*PI*.25;
-    c.fillStyle=i%2?'#fffbd0':'#ffd26e';c.beginPath();c.arc(x+radius*cos(a),y+radius*.53*sin(a),hot?3.4:2.2,0,TAU);c.fill()
-   }
-   if(title)label(x,y-radius*.53-24,title,hot);
  }
- if(roaming){
-  const donde=Noche.zona(s.x,s.z);
-  if(nearStation==='mascara'){
+  if(nearStation==='mascara'&&!g.juicioVisto&&!wide){
     const [x,y,r]=project(vec(-2.083,1.58,-3.74));
     const visible=r>0 && x>0 && x<W;
     const px=visible?sat(x,60,W-60):W*.5;
@@ -1238,29 +1231,6 @@ function trailOverlay(c,project,halo){
     c.fillText('Pssst…',0,1);
     c.restore()
   }
-  if(wide||donde==='El salón'){
-  if(!g.mensajera||wide)knot('A',[-.245,1.08,2.68],wide?'Balcón':'',nearStation==='balcon');
-  knot('B',[.31,1.51,-2.62],wide?'Libros':'',nearStation==='found');
-  if(wide||!g.sellos?.every(Boolean))knot('C',[1.88,wide?.28:1.97,-.16],wide?'Cuadros':'',nearStation==='vision');
-  }
-  if(wide||donde==='El estudio'){
-    if(!g.pole||wide)knot('F',[5.3,2.43,Z-1.13],wide?'F1':'',nearStation==='premio');
-    if(!g.dante||wide)knot('V',[4.04,1.39,-2.53],wide?'Disco':'',nearStation==='vinyl')
-  }
-  if(!g.dante&&!wide&&donde!=='El estudio'){
-    const puerta=donde==='El salón'?[-1.11,1.07,-2.86]:[3.16,1.07,-3.56];
-    const [px,py,pr]=project(vec(...puerta));
-    if((donde==='El salón'||cos(s.yaw)<-.35)&&pr>0&&px>12&&px<W-12&&py>110&&py<H-100)knot('P',puerta,'',false)
-  }
-  if(!g.dante&&wide)for(const [id,pos] of [['M',[-.497,.674,.808]],['R',[-1.761,.718,-1.205]]]){
-   if(!g.scraps?.[id])knot(id,pos,'',nearbyScrap===id)
-  }
- }
- if(g.stage==='ribbon')knot('M',[-.424,.63,.625],'',false);
- if(g.stage==='search'){
-   if(!listening||ringStage>=1)knot('R',[-1.754,.49,-1.227],'Tín',!!listening&&ringStage===1);
-   if(!listening||ringStage>=2)knot('D',[trayX,1.061,trayZ],'Tín, tín',!!listening&&ringStage===2);
- }
  if(zoom>.85){
    const [x,y]=project(vec(s.x,s.y+.28,s.z));
    const pulse=13+sin(clock*4)*1.8;
@@ -1269,15 +1239,13 @@ function trailOverlay(c,project,halo){
  }
  c.restore()
 }
-
-
-const state={x:.34,y:0,z:1.707,yaw:0,angle:0,pitch:.43,vy:0,vx:0,vz:0,ground:true};
+const state={x:.34,y:0,z:1.707,yaw:0,angle:0,pitch:.23,vy:0,vx:0,vz:0,ground:true};
 let roaming=false,clock=0,previous=0,frameId=0,mode='off',chapter=0,hunt=0,elapsed=0,zoom=0,wide=false,petting=0,phase=0,effect=0,focus=null,enabled=true,landing=0,flourish=0,saveT=0,coverT=0,userLook=false;
 let npc={x:.91,z:-1.54,a:0,t:0};
 const axes={x:0,y:0},keys=new Set();
 let joystick,screenTarget,cap,tip,stick,scrollX=0,scrollY=0;
 function reset(){
- Object.assign(state,{x:.34,y:0,z:1.707,yaw:0,angle:0,pitch:.43,vy:0,vx:0,vz:0,ground:true});
+ Object.assign(state,{x:.34,y:0,z:1.707,yaw:0,angle:0,pitch:.23,vy:0,vx:0,vz:0,ground:true});
  wide=false;zoom=0;focus=null;magicT=0;userLook=false
 }
 function nearBox(o,x,z,r=0){return abs(x-o.x)<o.a+r&&abs(z-o.z)<o.b+r}
@@ -1323,7 +1291,7 @@ function meow(){
  if(g.stage==='found'){
    const next=Noche.station(state.x,state.z);
    if(next){callStation(next);return}
-   announce(pistaLugar())
+   if(nearbyScrap){inspectScrap();return}
  }
  petting=1;magicT=3.55;magicAge=0;ringCenter.set(state.x,state.y+.027,state.z);
  purr();if(sound&&audio){
@@ -1521,7 +1489,7 @@ function ajustarVista(s,p){
  // aire acondicionado. Sólo un salto desde un mueble alto supera esa cota.
  const aire=(1-ease(.78,1.66,abs(s.x+.83)))*ease(-.18,.79,s.z);
  const alto=min(2.96,max(2.396-.14*aire,lomo+mix(1.02,.76,aire)));
- p.y=min(alto,max(p.y,lomo+1.51*ease(1.70,.24,largo),lomo+min(1.91,pendiente*largo)));
+ p.y=min(alto,max(p.y,lomo+.94*ease(1.56,.24,largo),lomo+min(1.91,pendiente*largo)));
  if(pendiente>0)largo=min(largo,(p.y-lomo)/pendiente);
  p.x=s.x+ux*largo;p.z=s.z+uz*largo;
  return ease(1.75,.12,largo)
@@ -1542,6 +1510,9 @@ function positionCamera(dt){
    cam.lookAt(2.118,mix(1.47,2.067,k),.41);
    const extent=mix(max(2.97,1.76/cam.aspect),max(1.22,1.29/cam.aspect),k);
    cam.fov=360/PI*Math.atan(extent/(2*(2.118-cam.position.x)))
+ }else if(mode==='calendario'){
+   const t=motion?Math.min(elapsed,Calendario.llegada):Calendario.llegada;
+   Calendario.camara(M,cam,t,W,H)
  }else if(mode==='found'){
    const t=orbitTime(elapsed),u=flightTime(elapsed),wideShot=ease(.31,3.53,u)*(1-ease(6.61,9.25,u));
    const cx=.222+.154*sin(t*.739);
@@ -1612,7 +1583,7 @@ function positionCamera(dt){
     const angle=s.pitch,distance=mix(small?2.36:2.09,small?2.36:2.17,fuera);
     const len=distance*cos(angle),height=distance*sin(angle);
     const cy=cos(s.yaw),sy=sin(s.yaw);
-    const tgt=vec(s.x,chaseY+.453,s.z),delta=vec(sy*len,height,cy*len);
+    const tgt=vec(s.x,chaseY+.49,s.z),delta=vec(sy*len,height,cy*len);
     const exposed=sat(max(abs(tgt.x+delta.x)-X,abs(tgt.z+delta.z)-Z)*1.38)*(1-fuera);
     if(exposed>0){delta.y+=exposed*.86;delta.x*=1-exposed*.23;delta.z*=1-exposed*.23}
     const overSofa=(1-ease(-1.28,-.48,tgt.x+delta.x))*(1-ease(1.48,2.25,abs(tgt.z+delta.z-.808)));
@@ -1639,7 +1610,7 @@ function positionCamera(dt){
     const haciaDisco=nearStation==='vinyl'&&!wide&&!userLook?
       ease(.54,.91,cy)*(1-ease(.4,.71,s.pitch))*ease(4.79,4.35,s.x):0;
     focoDisco=damp(focoDisco,haciaDisco,6,dt);
-    const vista=tgt.clone().add(vec(-sy*.26,.018,-cy*.26)).lerp(vec(.85,1.11,.02),encuadre);
+    const vista=tgt.clone().add(vec(-sy*.52,.31-.23*ease(.24,.74,s.pitch),-cy*.52)).lerp(vec(.85,1.11,.02),encuadre);
     if(fuera){
       vista.y+=fuera*(.17-.12*ease(.24,.74,s.pitch));
       vista.x-=sy*.16*fuera;vista.z-=cy*.16*fuera
@@ -1657,8 +1628,8 @@ function positionCamera(dt){
     vista.lerp(vec(-1.6,1.1,-3.74),retrato);
     const cerca=ajustarVista(s,cam.position);
     // Reservar sitio en pantalla para las patas si la cámara está cerca.
-    vista.lerp(tgt,cerca*(1-encuadre)*(1-focoDisco)*.8);
-    if(small)vista.y-=.139*fuera*(1-focoDisco);
+    vista.lerp(tgt.clone().add(vec(-sy*.23,.17,-cy*.23)),cerca*(1-encuadre)*(1-focoDisco)*.52);
+    if(small)vista.y-=.065*fuera*(1-focoDisco);
     // El ojo permite caminar por las dos estancias y ver el trayecto.
     const plano=roaming?vec(1.72,0,-.8):vec(0,0,.01);
     const alt=roaming?max(9.4,8.35/cam.aspect):max(6.72,4.52/cam.aspect);
@@ -1669,7 +1640,7 @@ function positionCamera(dt){
     cam.position.x=mix(cam.position.x,plano.x,desplazar);
     cam.position.z=mix(cam.position.z,plano.z+.53,desplazar);
     cam.lookAt(vista.lerp(plano,zoom));
-    cam.fov=mix(mix((small?61:56)+fuera*(small?12:7)+cerca*11,60,zoom)+magicT*.94,small?82:75,encuadre)
+    cam.fov=mix(mix((small?61:56)+fuera*(small?12:7)+cerca*19,60,zoom)+magicT*.94,small?82:75,encuadre)
  }
  function hip(){return vec(.34,0,1.707)}
  cam.zoom=1;
@@ -1690,10 +1661,10 @@ function positionCamera(dt){
   cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
  }
  cam.updateMatrixWorld();
- const interior=mode==='play'&&!intro,mapa=zoom>.001;
+ const interior=(mode==='play'&&!intro)||mode==='calendario',mapa=zoom>.001;
  if(interior&&obstacles.some(o=>o.bottom>s.y+.57*escalaPlaton&&nearBox(o,s.x,s.z,.27)))cam.layers.enable(1);
  else cam.layers.disable(1);
- salon.visible=anexo.mostrar(cam,s,mapa,clock,interior);
+ salon.visible=anexo.mostrar(cam,mode==='calendario'?cam.position:s,mapa,clock,interior);
  for(const [object,k,limit,sign]of walls){
   // Los objetos que sobresalen de la pared también pueden tapar la cámara.
   const airConditioner=limit===Z&&cam.position.y>2.31&&abs(cam.position.x+.829)<.87;
@@ -1794,7 +1765,7 @@ function drawEffects(){
      c.fillStyle=i%2?'#ffcd7a':'#abedff';if(r)star(x,y,min(11,.033*r))
     }
    }
-   trailOverlay(c,project,halo)
+   trailOverlay(c,project)
  }
  c.globalAlpha=1;c.globalCompositeOperation='source-over'
 }
@@ -1827,12 +1798,13 @@ function render(now){
        firmamento=new M.Scene();firmamento.add(cat.base);board.style.zIndex='1'
      }
      // Cámara baja y ortogonal a la pared. El gato conserva sus articulaciones.
+     cat.base.visible=true;
      cat.base.position.set(0,0,0);cat.base.rotation.y=PI+v.turn;
      cat.animate(clock,dt,0,0,false,0);
      cat.vigilar(v.gaze,-.71+.035*sin(clock*1.6),0,clock);
-     cam.position.set(0,.27,4);cam.lookAt(0,.27,0);
+     cam.position.set(0,1.05,4);cam.lookAt(0,.29,0);
      cam.fov=360/PI*Math.atan(.74*H/(8*v.height));cam.zoom=1;
-     cam.updateProjectionMatrix();cam.projectionMatrix.elements[9]=2*v.feet/H-1-.54*v.height/(.74*H);
+     cam.updateProjectionMatrix();cam.projectionMatrix.elements[9]=2*v.feet/H-1-.48*v.height/(.74*H);
      cam.updateMatrixWorld();
      if(gpu)gpu.render(firmamento,cam);else fallback.render(firmamento);
      return
@@ -1855,7 +1827,7 @@ function render(now){
  if(mode==='found')levity();
  if(mode==='folio')openTome(fastBook?6:elapsed);
 
- cat.base.visible=ballShadow.visible=mode!=='folio';
+ cat.base.visible=ballShadow.visible=!['folio','calendario'].includes(mode);
  if(mode==='play')listenStep(dt);
  const exhibit=mode==='shelf'||mode==='room'||mode==='carta';
  if(exhibit){
@@ -1890,7 +1862,9 @@ function render(now){
  positionCamera(dt);
  espejos.dibujar(scene3,cam,clock);
  if(gpu)gpu.render(scene3,cam);else fallback.render();
- drawEffects()
+ if(mode==='calendario'){
+   fxc.clearRect(0,0,W,H);chapter.frame(motion?elapsed:Calendario.llegada+7)
+ }else drawEffects()
 }
 
 
@@ -1915,13 +1889,12 @@ function controls(){
  on(view,'pointermove',e=>{
    if(e.pointerId!==look||wide||listening)return;
    state.yaw-=(e.clientX-px)*4.4/min(780,W);
-   state.pitch=sat(state.pitch+(e.clientY-py)*2.5/H,.09,.996);
+   state.pitch=sat(state.pitch+(e.clientY-py)*2.5/H,-.08,.996);
    px=e.clientX;py=e.clientY
  });
  on(view,'lostpointercapture',()=>{look=null;userLook=false});
  function map(){if(listening||guiding||advancing)return;wide=!wide;$('#over').classList.toggle('used',wide)}
- function explain(){controlHelp()}
- for(const [id,act] of [['#over',map],['#runHelp',explain],['#miaow',meow],['#leap',jump]]){
+ for(const [id,act] of [['#over',map],['#miaow',meow],['#leap',jump]]){
   const k=$(id);
   // Cambiar de escena al soltar para que el mismo toque no pulse otro botón.
   if(id==='#miaow')on(k,'click',()=>{init();act()});
@@ -1955,7 +1928,7 @@ function start(kind,num=0,desdeArriba=false){
  }
  cam.layers.disable(1);
  petTime=0;cat.base.rotation.set(0,0,0);mode=kind;guiding=null;listening=0;ringStage=0;chapter=num;roaming=mode==='play'&&!!g.roam;elapsed=0;enabled=true;flourish=effect=0;petting=0;reset();coverT=0;
- cat.base.scale.setScalar(mode==='play'?escalaPlaton:1);
+ cat.base.scale.setScalar(mode==='play'||mode==='vision'||mode==='calendario'?escalaPlaton:1);
  tiempoCoches=0;
  if(mode==='premio')chapter.iniciar({M,Model,vec,scene3,maqueta:anexo.maqueta});
  const stage=$('#immersive');stage.append(board,fx);size();
@@ -1971,12 +1944,12 @@ function start(kind,num=0,desdeArriba=false){
      if(state.z>1.26&&state.x>2.28&&state.x<3.07)state.x=3.12;
      state.y=floorAt(state.x,state.y,state.z,.06);
    }else{state.yaw=.59;state.angle=state.yaw+PI}
-   wide=desdeArriba||(!roaming&&g.stage==='search');zoom=wide?1:0;
+   wide=desdeArriba;zoom=wide?1:0;
    focoMascara=Noche.station(state.x,state.z)==='mascara'&&roaming?ease(.69,.975,sin(state.yaw)):0;
    focoDisco=Noche.station(state.x,state.z)==='vinyl'&&roaming?ease(.54,.91,cos(state.yaw))*ease(4.79,4.35,state.x):0;
    focoArte=Noche.station(state.x,state.z)==='vision'&&roaming?ease(.6,.95,-sin(state.yaw)):0;
    chaseY=state.y;controls();$('#over').classList.toggle('used',wide);
-   if(roaming&&!Noche.atRecord(g))announce('Puedes explorar el salón, el pasillo y el estudio.');
+
  }
  resizeWorld=size;previous=performance.now()-50;render(performance.now());
  return ()=>{
@@ -1990,11 +1963,6 @@ function start(kind,num=0,desdeArriba=false){
    if(mode==='found'||mode==='folio')shelve();
    mode='off';board.remove();fx.remove();resizeWorld=null
  }
-}
-function announce(msg){
- const tip=$('#banner3');if(!tip)return;
- tip.textContent=msg;tip.classList.add('visible');
- setTimeout(()=>tip.classList.remove('visible'),4900)
 }
 function caress(){petting=1;purr()}
 return {start,caress,stash,guide,openRoom}

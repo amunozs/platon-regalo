@@ -17,7 +17,7 @@ function premio(){
      g.mejorTiempoGP=Number(localStorage.getItem(claveCarrera))||undefined;
    }catch{}
  }
- const telemetriaDisponible=()=>!!g.mejorTiempoGP||verPremio;
+ const telemetriaDisponible=()=>!!g.mejorTiempoGP||g.ganoGP||verPremio;
  const abort=new AbortController(),on=(n,e,f)=>n.addEventListener(e,f,{signal:abort.signal});
  const giro=(s)=>'<svg viewBox="0 0 42 32" width="42" height="32" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" style="transform:scaleX('+s+')"><path d="M37 16H5m13-12L5 16l13 12"/></svg>';
  play.innerHTML=`<section class="fill gp" data-fase="vuelo">
@@ -41,7 +41,7 @@ function premio(){
  const puesto=$('#puesto'),vuelta=$('#vuelta'),error=$('#gpError');
  g.juntoACoches=true;save();
  let fase='vuelo',motor,soporte,origen,cam,visor,circuito,pista,p,oscilador,volumen;
- let tiempo=0,resto=0,cuenta=0,luces=0,avisos=0,ultimo=0;
+ let tiempo=0,resto=0,cuenta=0,luces=0,ultimo=0;
  const mando=new Map();
  function faseNueva(f){
    fase=root.dataset.fase=f;
@@ -49,6 +49,11 @@ function premio(){
    panel.hidden=!['previa','fin','telemetria'].includes(f);
    marcador.hidden=mandos.hidden=!['luces','carrera'].includes(f);
    error.textContent='';
+   solucionTemporal=f==='telemetria'?null:()=>{
+     g.parrilla=true;g.ganoGP=true;save();
+     if(volumen)volumen.gain.value=0;
+     telemetria(true)
+   };
    soltar()
  }
  function soltar(){
@@ -98,6 +103,7 @@ function premio(){
    soporte=maqueta.parent;
    origen=maqueta.position.clone();
    visor=new M.Scene();cam=new M.PerspectiveCamera(42,1,.005,15);
+   faseNueva('vuelo');
    if(telemetriaDisponible())telemetria();
    else if(g.parrilla)previa();
    else if(motion){tone(62,.64,.085,.38);tone(69,.8,.075,.63);tone(78,.93,.06,1.08)}
@@ -168,13 +174,11 @@ function premio(){
    p=Parrilla.salida();faseNueva('previa');
    panel.innerHTML=`<div class="gpCopa">${g.mejorTiempoGP?crown:''}<span class="kicker">${g.mejorTiempoGP?'Mejor tiempo · '+crono(g.mejorTiempoGP):'Fernando Alonso · 05'}</span>
      <h2>Gran Premio de Reyes</h2>
-     <p>Sales en quinta posición. Tienes dos vueltas para ponerte en cabeza y ganar.</p>
-     <div class="gpGuia">${giro(1)}<span>Mantén pulsado para girar.<br>El coche acelera solo.</span>${giro(-1)}</div>
      <button id="gpSalir" class="primary">${g.mejorTiempoGP?'Volver a correr':'Ir a la parrilla'}</button>
    </div>`
  }
  function salida(){
-   p=Parrilla.salida();cuenta=0;luces=0;resto=0;avisos=0;ultimo=0;
+   p=Parrilla.salida();cuenta=0;luces=0;resto=0;ultimo=0;
    panel.replaceChildren();faseNueva('luces');
    if(sound&&audio&&!oscilador){
      oscilador=audio.createOscillator();oscilador.type='triangle';volumen=audio.createGain();volumen.gain.value=0;
@@ -194,7 +198,6 @@ function premio(){
    panel.innerHTML=`<div class="gpCopa"><span class="kicker">Gran Premio de Reyes</span>
       <h2>${p.puesto}.º puesto</h2>
       <p class="gpTiempo">${crono(p.t)}</p>
-      <p>Frena antes de las curvas cerradas y evita los golpes para recuperar posiciones.</p>
       <button id="gpSalir" class="primary">Reintentar</button>
       ${telemetriaDisponible()?'<button class="text" id="gpConsultar">Ver telemetría</button>':btn('discWalk','Volver al estudio','text','back')}</div>`
  }
@@ -230,8 +233,8 @@ function premio(){
        c.beginPath();c.arc(w/2+(j-2)*2.8*radio,y,radio,0,2*PI);
        c.shadowColor=c.fillStyle=cuenta>=3?'#5effaf':j<luces?'#ff3b4c':'#354056';c.fill()
      }
-   }else if(p.golpe>.22||absLateral()||avisos>0){
-     const aviso=p.golpe>.22?'¡Contacto!':absLateral()?'Fuera de pista':'Última vuelta';
+   }else if(p.golpe>.22||absLateral()){
+     const aviso=p.golpe>.22?'¡Contacto!':'Fuera de pista';
      c.font='bold 17px Nun, sans-serif';c.fillStyle='#fff5bc';c.fillText(aviso,w*.5,h*.32)
    }
    c.restore()
@@ -248,13 +251,10 @@ function premio(){
        else if(cuenta>=.3+luces*.5&&luces<5){luces++;tone(58,.174,.15)}
      }
      if(fase==='carrera'){
-       const antes=p.vuelta;
        resto+=dt;
        while(resto>=1/120&&!p.meta){
          Parrilla.paso(p,pista,dir,freno,1/120);resto-=1/120
        }
-       avisos=max(0,avisos-dt);
-       if(antes!==p.vuelta){avisos=1.2;tone(79,.22,.11)}
        if(p.golpe>ultimo)tone(29,.13,.14,0,'sawtooth');
        ultimo=p.golpe;
        if(oscilador){
