@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#13151e">
+  <title>Prueba de cámara · Platón</title>
+  <link rel="stylesheet" href="camara.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Prueba de cámara</p>
+      <h1>Los ojos de la Máscara</h1>
+    </header>
+    <div class="visor">
+      <video playsinline muted></video>
+      <div class="marco" aria-hidden="true"></div>
+      <div class="revelacion" hidden>
+        <div class="mascara" aria-hidden="true"><i></i><i></i></div>
+        <p>El Juicio reconocido</p>
+        <strong aria-label="Código de prueba 4, 7, 6, 2">47  62</strong>
+        <small>Código de prueba</small>
+      </div>
+    </div>
+    <p id="aviso" aria-live="polite">Ten a mano la carta y activa la cámara.</p>
+    <button id="activar">Activar cámara</button>
+    <button id="cerrar" hidden>Cerrar cámara</button>
+    <noscript>Activa JavaScript para probar la cámara.</noscript>
+  </main>
+  <script type="module" src="camara.mjs"></script>
+</body>
+</html>
