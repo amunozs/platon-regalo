@@ -3,8 +3,19 @@
 // Sólo se carga el circuito al desbloquear la parrilla.
 function premio(){
  const {min,max,PI}=Math;
- // La recompensa se podrá leer también al volver tras ganar.
- const pistaGanada='';
+ const ensayoCoches=test&&rehearsal==='coches';
+ const verPremio=ensayoCoches&&new URLSearchParams(location.search).has('telemetria');
+ const claveCarrera=clave+'-carrera';
+ // Las partidas anteriores guardaban el tiempo en "pole", que también
+ // desactiva la entrada automática al acercarse de nuevo a los coches.
+ if(g.pole){
+   g.mejorTiempoGP=g.pole;
+   delete g.pole
+ }
+ if(ensayoCoches&&!g.mejorTiempoGP){
+   try{g.mejorTiempoGP=Number(localStorage.getItem(claveCarrera))||undefined}catch{}
+ }
+ const telemetriaDisponible=()=>!!g.mejorTiempoGP||verPremio;
  const abort=new AbortController(),on=(n,e,f)=>n.addEventListener(e,f,{signal:abort.signal});
  const giro=(s)=>'<svg viewBox="0 0 42 32" width="42" height="32" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" style="transform:scaleX('+s+')"><path d="M37 16H5m13-12L5 16l13 12"/></svg>';
  play.innerHTML=`<section class="fill gp" data-fase="vuelo">
@@ -28,12 +39,13 @@ function premio(){
  const puesto=$('#puesto'),vuelta=$('#vuelta'),error=$('#gpError');
  g.juntoACoches=true;save();
  let fase='vuelo',motor,soporte,origen,cam,visor,circuito,pista,p,oscilador,volumen;
+ let espacioCoche,inicioPodio;
  let tiempo=0,resto=0,cuenta=0,luces=0,avisos=0,ultimo=0;
  const mando=new Map();
  function faseNueva(f){
    fase=root.dataset.fase=f;
    form.hidden=f!=='codigo';
-   panel.hidden=!['previa','fin'].includes(f);
+   panel.hidden=!['previa','fin','telemetria'].includes(f);
    marcador.hidden=mandos.hidden=!['luces','carrera'].includes(f);
    error.textContent='';
    soltar()
@@ -55,7 +67,7 @@ function premio(){
    if(dialog.open)return;
    if(e.key==='Escape'){leavePuzzle();return}
    if(fase==='codigo'||e.repeat)return;
-   if((e.key==='Enter'||e.code==='Space')&&!panel.hidden&&e.target===document.body){e.preventDefault();salida();return}
+   if((e.key==='Enter'||e.code==='Space')&&(fase==='previa'||fase==='fin')&&e.target===document.body){e.preventDefault();salida();return}
    if(e.code in teclado&&!mandos.hidden){e.preventDefault();pulsar(e.code,teclado[e.code])}
  });
  on(window,'keyup',e=>pulsar(e.code));
@@ -74,14 +86,19 @@ function premio(){
    input.blur();g.parrilla=true;save();chord();
    previa()
  });
- on(panel,'click',e=>{if(e.target.closest('#gpSalir')){init();salida()}});
+ on(panel,'click',e=>{
+   if(e.target.closest('#gpSalir')){init();salida()}
+   if(e.target.closest('#gpRepetir')){init();previa()}
+   if(e.target.closest('#gpConsultar'))telemetria()
+ });
  function iniciar(datos){
    motor=datos;
    const {maqueta,M}=motor;
    soporte=maqueta.parent;
    origen=maqueta.position.clone();
    visor=new M.Scene();cam=new M.PerspectiveCamera(42,1,.005,15);
-   if(g.parrilla)previa();
+   if(telemetriaDisponible())telemetria();
+   else if(g.parrilla)previa();
    else if(motion){tone(62,.64,.085,.38);tone(69,.8,.075,.63);tone(78,.93,.06,1.08)}
  }
  function ease(a,b,t){const u=min(1,max(0,(t-a)/(b-a)));return u*u*(3-2*u)}
@@ -124,16 +141,62 @@ function premio(){
    const n=Math.round(t*100);
    return Math.floor(n/6000)+':'+String(Math.floor(n/100)%60).padStart(2,'0')+'.'+String(n%100).padStart(2,'0')
  }
+ function telemetria(victoria=false){
+   faseNueva('telemetria');
+   circuito?.dispose();circuito=null;
+   const coche=motor.maqueta;
+   visor.add(coche);
+   coche.position.set(0,0,0);coche.rotation.set(0,0,0);coche.scale.setScalar(1);
+   panel.innerHTML=`<article class="gpDatos">
+     <div class="gpPodio">
+       <h2>${victoria?'¡Victoria!':'Telemetría'}</h2>
+       <div class="gpModelo" aria-hidden="true"></div>
+     </div>
+     <div class="gpInforme">
+       <div class="gpLectura">
+         <h3>Velocidad de <em>Magic Alonso</em><br>en cada instante</h3>
+         <div class="gpFormula" role="math" aria-label="v de s igual a dos s por la raíz cuadrada de s, más cuatro por s menos seis entre paréntesis al cuadrado">
+           <i>v</i>(<i>s</i>) = 2<i>s</i><span class="gpRaiz">√<i>s</i></span> + 4(<i>s</i> − 6)²
+         </div>
+       </div>
+       ${btn('discWalk','Volver al estudio','primary','back')}
+       <button class="text" id="gpRepetir">${ico('reset')}Repetir carrera</button>
+     </div>
+   </article>`;
+   espacioCoche=panel.querySelector('.gpModelo');
+   inicioPodio=tiempo;
+   if(victoria){
+     chord(true);
+     const r=espacioCoche.getBoundingClientRect();
+     sparks(r.left+r.width*.16,r.top+r.height*.54,22);
+     sparks(r.left+r.width*.84,r.top+r.height*.54,22)
+   }
+ }
+ function podio(w,h){
+   // Usar el hueco real en pantalla al girar el móvil o cambiar la altura disponible.
+   const r=espacioCoche.getBoundingClientRect();
+   const t=motion?tiempo-inicioPodio:2;
+   const a=1.03+.49*(1-ease(0,1.35,t))+(motion?.075*Math.sin(.82*t):0);
+   cam.position.set(-8*Math.sin(a),3.12,8*Math.cos(a));
+   cam.lookAt(0,.48,0);
+   const ancho=max(1,min(r.width,r.height*2.35));
+   cam.aspect=w/h;
+   cam.fov=360/PI*Math.atan(2.5*h/(8.42*ancho));
+   cam.updateProjectionMatrix();
+   cam.projectionMatrix.elements[8]=1-(2*r.left+r.width)/w;
+   cam.projectionMatrix.elements[9]=(2*r.top+r.height)/h-1;
+   cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+   return {mundo:visor,cam}
+ }
  function previa(){
    restaurar();
    pista=Parrilla.trazado(motor.M);circuito=Circuito.construir(motor,pista);
    p=Parrilla.salida();faseNueva('previa');
-   panel.innerHTML=`<div class="gpCopa">${g.pole?crown:''}<span class="kicker">${g.pole?'Mejor tiempo · '+crono(g.pole):'Fernando Alonso · 05'}</span>
+   panel.innerHTML=`<div class="gpCopa">${g.mejorTiempoGP?crown:''}<span class="kicker">${g.mejorTiempoGP?'Mejor tiempo · '+crono(g.mejorTiempoGP):'Fernando Alonso · 05'}</span>
      <h2>Gran Premio de Reyes</h2>
-     ${g.pole&&pistaGanada?'<p>'+pistaGanada+'</p>':''}
      <p>Sales en quinta posición. Tienes dos vueltas para ponerte en cabeza y ganar.</p>
      <div class="gpGuia">${giro(1)}<span>Mantén pulsado para girar.<br>El coche acelera solo.</span>${giro(-1)}</div>
-     <button id="gpSalir" class="primary">${g.pole?'Volver a correr':'Ir a la parrilla'}</button>
+     <button id="gpSalir" class="primary">${g.mejorTiempoGP?'Volver a correr':'Ir a la parrilla'}</button>
    </div>`
  }
  function salida(){
@@ -145,17 +208,21 @@ function premio(){
    }
  }
  function fin(){
-   faseNueva('fin');
    if(volumen)volumen.gain.value=0;
-   const victoria=p.puesto===1;
-   if(victoria){g.pole=min(g.pole||Infinity,p.t);save();chord(true)}
-   else tone(50,.52,.11);
+   if(p.puesto===1){
+     g.mejorTiempoGP=min(g.mejorTiempoGP||Infinity,p.t);
+     if(ensayoCoches)try{localStorage.setItem(claveCarrera,String(g.mejorTiempoGP))}catch{}
+     save();
+     telemetria(true);return
+   }
+   faseNueva('fin');
+   tone(50,.52,.11);
    panel.innerHTML=`<div class="gpCopa"><span class="kicker">Gran Premio de Reyes</span>
-      ${victoria?crown:''}<h2>${victoria?'¡Victoria!':p.puesto+'.º puesto'}</h2>
+      <h2>${p.puesto}.º puesto</h2>
       <p class="gpTiempo">${crono(p.t)}</p>
-      ${victoria?'<div class="gpPremio">'+ico('paw')+'<span>'+(pistaGanada||'Gran Premio superado')+'</span></div>':'<p>Frena antes de las curvas cerradas y evita los golpes para recuperar posiciones.</p>'}
-      <button id="gpSalir" class="${victoria?'text':'primary'}">${victoria?'Volver a correr':'Reintentar'}</button>
-      ${btn('discWalk','Volver al estudio',victoria?'primary':'text','back')}</div>`
+      <p>Frena antes de las curvas cerradas y evita los golpes para recuperar posiciones.</p>
+      <button id="gpSalir" class="primary">Reintentar</button>
+      ${telemetriaDisponible()?'<button class="text" id="gpConsultar">Ver telemetría</button>':btn('discWalk','Volver al estudio','text','back')}</div>`
  }
  function mapa(c,w,h){
    const k=min(.264,w*.00057,h*.00041),x=w-24-k*310,y=h<=550?81:95;
@@ -224,6 +291,7 @@ function premio(){
      }
      if(!p.meta)hud(c,w,h)
    }
+   if(fase==='telemetria')return podio(w,h);
    return circuito.vista(p,w,h,freno)
  }
  function silencio(){if(volumen)volumen.gain.value=0}
