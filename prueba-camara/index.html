@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#13151e">
   <title>Prueba de cámara · Platón</title>
-  <link rel="stylesheet" href="camara.css">
+  <link rel="stylesheet" href="camara.css?v=2">
 </head>
 <body>
   <main>
@@ -17,10 +17,11 @@
       <video playsinline muted></video>
       <div class="marco" aria-hidden="true"></div>
       <div class="revelacion" hidden>
-        <div class="mascara" aria-hidden="true"><i></i><i></i></div>
-        <p>El Juicio reconocido</p>
-        <strong aria-label="Código de prueba 4, 7, 6, 2">47  62</strong>
-        <small>Código de prueba</small>
+        <div class="escena">
+          <video id="destello" src="destello.mp4" preload="auto" playsinline aria-hidden="true"></video>
+          <img id="fotograma" src="destello.webp" alt="" hidden>
+          <strong id="codigo" aria-label="Código de prueba 4, 7, 6, 2" hidden>4762</strong>
+        </div>
       </div>
     </div>
     <p id="aviso" aria-live="polite">Ten a mano la carta y activa la cámara.</p>
@@ -28,6 +29,6 @@
     <button id="cerrar" hidden>Cerrar cámara</button>
     <noscript>Activa JavaScript para probar la cámara.</noscript>
   </main>
-  <script type="module" src="camara.mjs"></script>
+  <script type="module" src="camara.mjs?v=2"></script>
 </body>
 </html>

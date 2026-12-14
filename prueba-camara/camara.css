@@ -17,7 +17,8 @@ h1 { margin: 4px 0 16px; font: 600 clamp(26px, 7vw, 36px)/1.1 Georgia, serif }
 .eyebrow { color: #d3b875; margin: 0; letter-spacing: .14em; text-transform: uppercase; font-size: .73rem }
 .visor {
   position: relative;
-  height: clamp(210px, 57svh, 535px);
+  --altura: clamp(210px, 57svh, 535px);
+  height: var(--altura);
   border: 1px solid #494052;
   border-radius: 20px;
   overflow: hidden;
@@ -31,7 +32,7 @@ video {
   height: 100%;
   object-fit: cover;
 }
-video:not(.activo) { visibility: hidden }
+.visor > video:not(.activo) { visibility: hidden }
 .marco {
   position: relative;
   height: 69%;
@@ -44,32 +45,38 @@ video:not(.activo) { visibility: hidden }
 .revelacion {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: radial-gradient(ellipse at 50% 40%, #604857, #201e32 75%);
+  display: grid;
+  place-items: center;
+  background: #141c28;
 }
-.revelacion p { margin: 12px 0 0 }
-.revelacion strong { color: #ffe193; font: 600 clamp(44px,12vw,66px)/1.2 Georgia, serif; letter-spacing: .09em }
-.revelacion small { color: #e2cbd8 }
-.mascara {
-  background: #c3a887;
-  height: clamp(65px, 18svh, 120px);
-  aspect-ratio: .86;
-  border-radius: 45% 45% 41% 41%;
-  display: flex;
-  justify-content: space-evenly;
-  align-items: center;
-  box-shadow: 0 0 42px #f4c38d44, 8px -10px 24px #876675 inset;
+.escena {
+  position: relative;
+  width: min(100%, calc(var(--altura) * .5625));
+  aspect-ratio: 9 / 16;
 }
-.mascara i {
-  width: 22%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 2px solid #544451;
-  background: #ffe2a5;
-  box-shadow: 0 0 19px #ffc277;
+.escena video, .escena img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#codigo {
+  position: absolute;
+  left: 50%;
+  top: 37%;
+  transform: translate(-50%, -50%);
+  color: #281803;
+  font: 800 clamp(38px, 12vw, 72px)/1 Georgia, serif;
+  letter-spacing: .06em;
+  -webkit-text-stroke: 1px #ffcf6d;
+  text-shadow: 0 0 12px #fff3bb, 0 0 26px #ffe294;
+  animation: aparecer .35s ease-out both;
+}
+@keyframes aparecer {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(.6) }
+}
+@media (prefers-reduced-motion: reduce) {
+  #codigo { animation: none }
 }
 #aviso { min-height: 2.9em; margin: 12px 0 6px; color: #e2d9e3 }
 button {

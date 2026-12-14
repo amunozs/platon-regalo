@@ -4,9 +4,12 @@ const startButton = document.querySelector('#activar');
 const stopButton = document.querySelector('#cerrar');
 const notice = document.querySelector('#aviso');
 const reveal = document.querySelector('.revelacion');
+const clip = document.querySelector('#destello');
+const finalFrame = document.querySelector('#fotograma');
+const code = document.querySelector('#codigo');
 const canvas = document.createElement('canvas');
 const context = canvas.getContext('2d',{willReadFrequently:true});
-let stream, worker, timer, consecutive, darkFrames;
+let stream, worker, timer, consecutive, darkFrames, playbackTimeout;
 
 function status(message) {
   if (notice.textContent!==message) notice.textContent=message;
@@ -57,6 +60,47 @@ function brokenReader() {
   status('No hemos podido cargar el lector. Vuelve a intentarlo.');
 }
 
+function showCode() {
+  clearTimeout(playbackTimeout);
+  clip.pause();
+  clip.hidden=true;
+  finalFrame.hidden=false;
+  code.hidden=false;
+  startButton.textContent='Probar otra vez';
+  startButton.hidden=false;
+  status('Código de prueba');
+}
+
+async function playReveal() {
+  reveal.hidden=false;
+  startButton.hidden=true;
+  status('');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    showCode();
+    return;
+  }
+  clip.hidden=false;
+  playbackTimeout=setTimeout(showCode,11000);
+  try {
+    clip.currentTime=0;
+    clip.muted=false;
+    await clip.play();
+  } catch {
+    if (reveal.hidden || clip.hidden) return;
+    clip.muted=true;
+    try {
+      await clip.play();
+    } catch {
+      showCode();
+    }
+  }
+}
+
+clip.addEventListener('ended',showCode);
+clip.addEventListener('error',() => {
+  if (!reveal.hidden) showCode();
+});
+
 function result({data}) {
   if (data.error) {
     brokenReader();
@@ -71,9 +115,7 @@ function result({data}) {
   darkFrames=data.dark ? darkFrames+1 : 0;
   if (consecutive>=2) {
     stop();
-    reveal.hidden=false;
-    startButton.textContent='Probar otra vez';
-    status('La carta se ha reconocido. Ya puedes retirarla.');
+    playReveal();
     return;
   }
   if (data.found) status('Mantén la carta un instante.');
@@ -84,6 +126,8 @@ function result({data}) {
 
 startButton.addEventListener('click',async () => {
   reveal.hidden=true;
+  finalFrame.hidden=true;
+  code.hidden=true;
   if (!navigator.mediaDevices?.getUserMedia) {
     status('Abre este enlace HTTPS en el navegador del móvil para usar la cámara.');
     return;
@@ -122,4 +166,7 @@ stopButton.addEventListener('click',() => {
   stop();
   status('Cámara cerrada.');
 });
-window.addEventListener('pagehide',stop);
+window.addEventListener('pagehide',() => {
+  stop();
+  if (!reveal.hidden) showCode();
+});
