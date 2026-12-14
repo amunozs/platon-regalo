@@ -20,7 +20,18 @@ const clave='platon-reyes-v6'+(test?'-ensayo':'');
 const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fresh=()=>({page:'intro',completed:false,roam:false,stage:'ribbon'});
 let g=fresh(),hasSave=false,scene='cover',timer,resizeWorld,cleanup,delay,solucionTemporal,advancing=false;
-if(!scenePreview)try{const old=JSON.parse(localStorage.getItem(clave));if(old&&old.page){g=old;hasSave=true}}catch(e){}
+if(!scenePreview)try{
+ const old=JSON.parse(localStorage.getItem(clave));
+ if(old?.page){
+   g=old;hasSave=true;
+   // Las partidas antiguas podían pausar la búsqueda para pasear.
+   if(g.page==='explore'&&g.roam&&g.stage!=='found'){
+     g.roam=false;
+     g.avatar=g.returnSpot;
+     delete g.returnSpot;
+   }
+ }
+}catch{}
 // El ensayo del balcón recuerda la victoria sin alterar la partida real.
 const claveBalcon=clave+'-balcon';
 function save(){
