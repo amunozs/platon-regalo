@@ -58,63 +58,58 @@ body:has(.gp:is([data-fase=luces],[data-fase=carrera],[data-fase=previa])) #dust
 @media(max-height:551px){#gpMarcador{gap:9px}#gpMarcador span{font-size:9px}}
 @media(max-height:550px) and (max-width:475px){#gpMarcador{top:68px;left:var(--edge)}.gpNombre{display:none}}
 
-/* El modelo de la balda ocupa la mitad superior del podio. */
-.gp[data-fase=telemetria]{
- background:radial-gradient(ellipse at 50% 34%,#287db1 0%,#123b64 26%,#0a1a33 57%,#070f20 85%);
-}
-.gp[data-fase=telemetria]::before{
- background:linear-gradient(112deg,transparent 19%,#54bdfa0c 19% 23%,transparent 23% 76%,#54bdfa0c 76% 82%,transparent 82%),
- linear-gradient(#85ccff13 1px,transparent 1px) center/30px 30px,
- linear-gradient(90deg,#85ccff13 1px,transparent 1px) center/30px 30px;
- mask-image:linear-gradient(transparent,#000 22% 60%,transparent)
-}
-.gp[data-fase=telemetria] #gpPanel{background:none;padding:calc(var(--top) + 52px) 0 var(--bot)}
-.gp[data-fase=telemetria] #world3d{filter:drop-shadow(0 13px 10px #021331a6)}
-.gpDatos{width:min(92vw,525px);text-align:center;align-self:safe center}
-.gpPodio h2{
- font:normal clamp(38px,min(7.7dvh,13.4vw),72px)/1.1 Fra,Georgia,serif;
- display:flex;align-items:center;justify-content:center;gap:4%;color:#fff3d4;
- text-shadow:0 4px 0 #092043,0 6px 25px #0e2545
-}
-.gpPodio h2::before,.gpPodio h2::after{
- content:'';width:16%;height:27px;background:repeating-conic-gradient(#ffda79 0 25%,transparent 0 50%) 0 0/18px 18px;
- transform:skewX(-18deg);mask-image:linear-gradient(90deg,transparent,#000)
-}
-.gpPodio h2::after{transform:skewX(-18deg) scaleX(-1)}
-.gpModelo{height:min(32dvh,48vw,248px);margin:1dvh auto 2.4dvh;pointer-events:none}
-.gpLectura{
- position:relative;overflow:hidden;padding:clamp(20px,3.8dvh,35px) 0;background:linear-gradient(115deg,#112e50,#09192f 47%,#0c223d);
- border:1px solid #5997c4;border-radius:16px;box-shadow:0 16px 36px #07112466;animation:aparecerDatos .58s both
-}
-@keyframes aparecerDatos{from{opacity:0;transform:translateY(12px)}}
-.gpLectura::before{
- content:'';position:absolute;inset:0 0 auto;height:5px;
- background:linear-gradient(112deg,#ffcf41 0 24%,transparent 24% 25%,#ffcf41 25% 28%,transparent 28% 29%,#2c9fea 29%)
-}
-.gpLectura h3{font:normal clamp(17px,5vw,25px)/1.25 Nun,sans-serif;letter-spacing:0;color:#eaf5ff}
-.gpLectura em{font:normal 1.08em Ital,Georgia,serif;color:#ffda87;white-space:nowrap}
-.gpFormula{
- color:#fff9e6;white-space:nowrap;margin-top:.62em;font:normal min(7.85vw,44px)/1.24 Georgia,'Times New Roman',serif;
- font-variant-numeric:lining-nums
-}
+/* Consola de análisis del GP */
+.gp[data-fase=telemetria]{background:linear-gradient(125deg,#203950,#091729 58%,#102d44)}
+body:has(.gp[data-fase=telemetria]) #dust,.gp[data-fase=telemetria]::before,.gp[data-fase=telemetria] #immersive{display:none}
+.gp[data-fase=telemetria] #gpPanel{padding:calc(var(--top) + 52px) 0 var(--bot);background:none}
+.gpDatos{--gap:clamp(5px,1.3dvh,14px);--plot:clamp(42px,calc(19dvh - 60px),134px);width:min(93vw,540px);display:grid;gap:var(--gap);font:600 12px/1.2 monospace;color:#eaf7ff}
+.gpDatos header{display:flex;align-items:center;text-transform:uppercase;gap:12px;font:italic 950 clamp(18px,3.3dvh,30px)/1 Arial,sans-serif;letter-spacing:-.04em}
+.gpDatos header b{background:#ffdb42;color:#0a1f34;padding:.16em .5em;transform:skew(-12deg);margin-left:5px}
+.gpDatos small{display:block;color:#a6c4df;font:700 9px monospace;letter-spacing:.11em}
+.gpDatos header strong{margin-left:auto}
+.gpDatos header:after{content:'';height:1.2em;width:1.6em;background:conic-gradient(#fff 25%,transparent 0 50%,#fff 0 75%,transparent 0) 0 0/.8em .8em;transform:skew(-12deg);margin-right:5px}
+.gpResumen,.gpCanales,.gpLectura{border:1px solid #41627e;background:#10273d;border-radius:8px;overflow:hidden}
+.gpResumen{display:grid;grid-template-columns:38% 1fr;align-items:center;background:radial-gradient(#58789377 .7px,transparent 1px) 0 0/9px 9px,#163450}
+.gpResumen svg{width:100%;height:clamp(84px,17dvh,180px);padding:4px}
+.gpTiempos{background:#10273d;align-self:stretch;display:grid;border-left:1px solid #41627e}
+.gpTiempos span,.canal>div,.gpEscala{display:flex;justify-content:space-between;align-items:center;text-transform:uppercase;font-size:clamp(10px,1.45dvh,14px);color:#b4d0e7}
+.gpTiempos span{padding:0 7%;border-bottom:1px solid #29425a}
+.gpTiempos b{font-size:1.45em;color:white}
+.gpTiempos span:first-child b{color:#6effbc}
+.gpCanales{position:relative;padding:0 12px 6px;background:#0b1c2e}
+.canal{position:relative;color:#4cdfff}
+.canal1{color:#ffcf38}
+.canal>div{height:clamp(24px,4dvh,42px);color:inherit;letter-spacing:.05em}
+.canal b{text-transform:none;letter-spacing:0}
+.canal output{font-size:1.5em}
+.canal svg{display:block;width:100%;height:var(--plot);background:linear-gradient(#2c465c 1px,transparent 1px),linear-gradient(90deg,#2c465c 1px,transparent 1px);background-size:10% 25%;border-bottom:1px solid #2c465c}
+.canal:after{content:'';position:absolute;bottom:0;left:var(--pos);height:var(--plot);border-left:1px solid white;box-shadow:0 0 5px #fff9}
+.gpEscala{margin-top:5px;text-transform:none}
+#gpInstante{color:#10273d;background:#eaf7ff;border-radius:3px;padding:2px 6px}
+#gpInstante:before{content:'◂  '}
+#gpInstante:after{content:'  ▸'}
+#gpCursor{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:none;margin:0}
+.gpCanales:focus-within{border-color:white}
+.gpLectura{text-align:center;background:linear-gradient(110deg,#22394d,#13283d);border-left:4px solid #ffdb42;padding:clamp(7px,1.7dvh,20px) 4px}
+.gpLectura h3{margin:0;color:#e2eef8;font:700 clamp(12px,3.55vw,18px)/1.2 Nun,sans-serif}
+.gpLectura em{color:#ffdb42}
+.gpFormula{color:#fff9e6;white-space:nowrap;margin-top:.25em;font:normal min(7.85vw,44px)/1.24 Georgia,'Times New Roman',serif;font-variant-numeric:lining-nums}
 .gpRaiz{display:inline-flex;align-items:baseline;margin-left:.06em}
 .gpRaiz i{border-top:.055em solid;line-height:.95;padding-right:.09em;margin-left:-.03em}
-.gpInforme .primary{margin-top:clamp(18px,4dvh,46px)}
-#gpRepetir{display:flex;margin:12px auto 0;color:#bad7ef;font-size:.95rem}
-@media (max-height:635px) and (orientation:portrait){
- .gpModelo{height:25dvh;margin:4px auto 8px}
- .gpLectura{padding:18px 0}
- .gpInforme .primary{margin-top:17px;padding:10px 24px;min-height:48px}
- #gpRepetir{margin-top:4px}
+.gpDatos footer{display:flex;align-items:center;justify-content:space-around;gap:4px}
+.gpDatos footer button{font:800 clamp(12px,3.6vw,16px) Nun,sans-serif;padding:0 9px;min-height:42px;margin:0;gap:5px}
+.gpDatos footer svg{width:16px}
+@media(min-width:600px) and (orientation:landscape){
+ .gpDatos{width:min(94vw,1100px);grid-template-columns:43% 1fr;--plot:clamp(58px,calc(39dvh - 42px),230px)}
+ .gpCanales{grid-area:1/2/5/3;display:grid;align-content:space-around}
+ .gpDatos header{font-size:clamp(15px,2.6vw,30px);gap:7px}
+ .gpResumen svg{height:clamp(68px,25dvh,200px)}
+ .gpFormula{font-size:min(3.55vw,40px)}
+ .gpLectura h3,.gpDatos footer button{font-size:clamp(11px,1.6vw,17px)}
+ .gpDatos footer button{padding:0 5px}
 }
-@media (orientation:landscape) and (min-aspect-ratio:6/5){
- .gp[data-fase=telemetria]{background:radial-gradient(ellipse at 25% 56%,#287db1,#123b64 26%,#091933 60%,#070f20)}
- .gpDatos{display:grid;grid-template-columns:1fr 1fr;width:min(94vw,1120px);align-items:center;gap:3vw}
- .gpModelo{height:min(42dvh,22vw,265px);margin:2dvh 0 0}
- .gpPodio h2{font-size:min(5.2vw,11dvh,64px)}
- .gpLectura{padding:clamp(13px,4.2dvh,36px) 0}
- .gpLectura h3{font-size:clamp(16px,min(2.6vw,5.6dvh),26px)}
- .gpFormula{font-size:min(3.88vw,43px);margin-top:.46em}
- .gpInforme .primary{margin-top:clamp(14px,4dvh,30px);min-height:44px;padding:10px 16px;font-size:clamp(15px,2.2vw,19px)}
- #gpRepetir{margin-top:4px}
+@media(min-width:600px) and (max-height:350px){
+ .gpDatos{--plot:54px;--gap:3px}
+ .gpResumen svg{height:64px}
+ .gpLectura{padding:4px}
 }
