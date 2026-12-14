@@ -51,6 +51,7 @@ const Noche=(()=>{
  // La salida al balcón y la ventana del estudio comparten fachada.
  const fachada=2.88;
  const estudio={x:3.26,y:0,z:-2.48,yaw:3.588,angle:.446,pitch:.24};
+ const coches={x:4.04,y:0,z:fachada-1.55,yaw:-1.94,angle:Math.PI-1.94,pitch:.16};
  const disco={x:3.81,y:0,z:-1.48,yaw:-.21,angle:Math.PI-.21,pitch:.25};
  const pasillo={x:-1.04,y:0,z:-3.89,yaw:-Math.PI/2,angle:Math.PI/2,pitch:.17};
  function zona(x,z){
@@ -79,6 +80,7 @@ const Noche=(()=>{
  }
  function station(x,z){
    if(z< -2.88)return null;
+   if(x>3.64&&Math.hypot(x-5.31,z-(fachada-1.22))<1.53)return 'premio';
    if(x>2.2)return Math.hypot(x-4.04,z+2.55)<1.32&&x>3.32?'vinyl':null;
    if(z>=1.8&&x>=-1.11&&x<=.76)return 'balcon';
    if(z<=-.69&&x>=-.6)return 'found';
@@ -88,6 +90,6 @@ const Noche=(()=>{
  function prepare(g){
    g.stage='found';g.unlocked={...g.unlocked,vinyl:true};g.roam=true;
  }
- return {station,fachada,estudio,disco,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,findScrap,pair,spots,near,next,echoes,onBookmark}
+ return {station,fachada,coches,estudio,disco,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,findScrap,pair,spots,near,next,echoes,onBookmark}
 })();
 if(typeof module!=='undefined')module.exports=Noche;

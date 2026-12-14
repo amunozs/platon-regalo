@@ -29,13 +29,13 @@ function approachStation(next,lugar){
  estancia=lugar;
  nearStation=next;
  const quest=$('#quest');
- quest.innerHTML='<b>'+(next==='balcon'?'El balcón':next==='found'?'La estantería':next==='vision'?'Los cuadros':next==='vinyl'?'El disco':estancia)+'</b>';
+ quest.innerHTML='<b>'+(next==='balcon'?'El balcón':next==='found'?'La estantería':next==='vision'?'Los cuadros':next==='vinyl'?'El disco':next==='premio'?'Los monoplazas':estancia)+'</b>';
  // Dejar libre la parte superior del espejo al entrar en el pasillo.
  if(lugar==='El pasillo')quest.firstElementChild.animate([{opacity:1},{opacity:0}],{delay:1400,duration:motion?280:0,fill:'forwards'});
  $('#miaow').classList.toggle('call',!!next);
  if(!next&&nearbyScrap){const id=nearbyScrap;nearbyScrap=null;approachScrap(id);return}
  if(!next){$('#field').innerHTML='<div>'+pistaLugar()+'</div>';return}
- $('#field').innerHTML='<div>'+(next==='balcon'?(g.mensajera?'Miau · Volver a ver la caída':'Pulsa Miau junto al estor.') : next==='vision'?'Pulsa Miau bajo los cuadros.':next==='found'?'Pulsa Miau para llamar a los libros.':g.dante?'Miau · Recordar la pista del disco':'Pulsa Miau para poner el disco.')+'</div>'
+ $('#field').innerHTML='<div>'+(next==='premio'?'Miau · Ver la maqueta':next==='balcon'?(g.mensajera?'Miau · Volver a ver la caída':'Pulsa Miau junto al estor.') : next==='vision'?'Pulsa Miau bajo los cuadros.':next==='found'?'Pulsa Miau para llamar a los libros.':g.dante?'Miau · Recordar la pista del disco':'Pulsa Miau para poner el disco.')+'</div>'
 }
 function callStation(next){
  if(scene!=='explore'||g.stage!=='found'||advancing)return;
@@ -50,7 +50,7 @@ function unregisterExit(){
 }
 function leavePuzzle(){
  if(scene==='found'){endFlight('explore');return}
- if(['author','vinyl','folio','balcon','vision'].includes(scene)){T.visitSalon(g);go('explore')}
+ if(['author','vinyl','folio','balcon','vision','premio'].includes(scene)){if(scene!=='premio')T.visitSalon(g);go('explore')}
 }
 function measureFlight(){
  const panel=$('#authorForm');

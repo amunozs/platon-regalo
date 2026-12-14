@@ -583,11 +583,13 @@ const Ampliacion=(()=>{
      for(let [i,t] of ['HOW TO','BUILD A','CAR'].entries())letra(c,t,50,24+13*i,13,'#c38c53');
      letra(c,'Adrian Newey',50,68,8,'#caab73')
    });
-   for(let j=0;j<3;j++){
+   const maqueta=Circuito.coche(Model).mesh(lateral,5.489,2.4,ez-.17);
+   maqueta.scale.setScalar(.102);
+   for(let j=0;j<2;j++){
      const y=2.133+j*.137;
-     if(j<2)der.wall(5.497,y+.115,ez-.171,.187,.014,.559,negro);
-     der.wall(5.488,y+.039,ez-.17,.094,.048,.431,[0x711f26,0xdb211b,0x4ab3db][j],.011);
-     der.wall(5.489,y+.074,ez-.227,.083,.045,.152,j<2?rojo:0x4b95d1,.01);
+     der.wall(5.497,y+.115,ez-.171,.187,.014,.559,negro);
+     der.wall(5.488,y+.039,ez-.17,.094,.048,.431,[0x711f26,0xdb211b][j],.011);
+     der.wall(5.489,y+.074,ez-.227,.083,.045,.152,rojo,.01);
      der.wall(5.489,y+.09,ez-.382,.147,.069,.023,rojo);
      for(let x of [5.432,5.542])for(let z of [ez-.31,ez-.019])palo(der,[x-.02,y+.034,z],[x+.02,y+.034,z],.044,negro,10)
    }
@@ -621,7 +623,7 @@ const Ampliacion=(()=>{
      return !(dentro&&s.x>2.28&&p.x>2.28)
    }
    const interiores=[corredor,techo,estudio,suelo,ventilador];
-   return {suelo,mostrar,corredor,interiores}
+   return {suelo,mostrar,corredor,interiores,maqueta}
  }
  return {crear,luz,salientes}
 })();

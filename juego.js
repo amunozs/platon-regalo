@@ -3,7 +3,7 @@ const $=q=>document.querySelector(q), play=$('#play'), dialog=$('#dialog'), tool
 const T=Noche,test=location.hash==='#ensayo'||new URLSearchParams(location.search).has('ensayo');
 const rehearsal=new URLSearchParams(location.search).get('escena');
 const ensayos={
- plano:T.estudio,
+ plano:T.estudio,coches:T.coches,
  entrada:{x:3.16,y:0,z:-2.42,yaw:3.26,angle:.118,pitch:.18},
  puerta:{x:2.44,y:0,z:-3.84,yaw:-Math.PI/2,angle:Math.PI/2,pitch:.155},
  libros:{x:.24,y:0,z:-1.19,yaw:-.31,angle:2.86,pitch:.42},
@@ -80,7 +80,7 @@ function purr(){
 }
 function chord(full=false){(full?[48,55,60,64,67,72,76,79,84]:[64,69,71,76]).forEach((n,j)=>tone(n,2.4,.15,j*(full?.21:.12)))}
 setInterval(()=>{
- if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['pads','found','vinyl','author','folio','vision'].includes(scene)||performance.now()<quietUntil||scene==='intro')return;
+ if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['pads','found','vinyl','author','folio','vision','premio'].includes(scene)||performance.now()<quietUntil||scene==='intro')return;
  const bars=[[50,57,62,64,69,66,64,57],[47,54,59,62,66,69,62,54],[43,50,59,62,69,71,66,62],[45,52,59,61,64,69,61,52]];
  const note=bars[Math.floor(tick/8)%4][tick%8];if(tick%8!==7)tone(note,2.45,tick%8===0?.066:.044);tick++;
 },630);
@@ -126,9 +126,9 @@ function go(name){
  if(dialog.open)dialog.close();$('#live').className='';
  scene=name;
 
- if(name!=='cover'&&name!=='room'){g.page=name;g.completed=name==='ending';save()}
+ if(name!=='cover'&&name!=='room'){g.page=name==='premio'?'explore':name;g.completed=name==='ending';save()}
  toolBar();
- const screens={cover,intro,explore,balcon,vision,found,vinyl,author,folio,tray,pads,ending,room};
+ const screens={cover,intro,explore,premio,balcon,vision,found,vinyl,author,folio,tray,pads,ending,room};
  screens[name]();
 }
 
@@ -225,7 +225,7 @@ function progress(event){
 function controlHelp(){
  const tips={ribbon:'Acércate al lazo que brilla junto a la mesa baja. Con llegar al borde basta.',listen:'Pulsa Miau para que suenen los cascabeles.',search:'En el rascador suena uno. Acércate a la mesa redonda, donde suenan los dos de la cinta.'};
  const msg=T.atRecord(g)?'En el salón, maúlla junto al estor, la estantería o los cuadros de la tele. Para poner el disco, sigue el pasillo hasta el estudio. Pulsa el ojo para ver la casa desde arriba.':g.roam?'Puedes explorar la casa a tu aire.':tips[g.stage];
- modal('Con Platón','<p>'+msg+'</p><p>Muévelo con el mando de la izquierda y arrastra la pantalla para mirar alrededor. Puedes saltar si te apetece.</p>',btn('close','Seguir')+(T.atRecord(g)?textbtn('guideBalcony','Ir con Platón al balcón')+textbtn('guideShelf','Ir con Platón a la estantería')+textbtn('guideDisc','Ir al tocadiscos del estudio')+textbtn('guideArt','Ir con Platón a los cuadros'):'')+(!g.roam&&g.stage!=='listen'&&g.stage!=='found'?textbtn('assist','Que Platón me guíe'):''))
+ modal('Con Platón','<p>'+msg+'</p><p>Muévelo con el mando de la izquierda y arrastra la pantalla para mirar alrededor. Puedes saltar si te apetece.</p>',btn('close','Seguir')+(T.atRecord(g)?textbtn('guideBalcony','Ir con Platón al balcón')+textbtn('guideShelf','Ir con Platón a la estantería')+textbtn('guideDisc','Ir al tocadiscos del estudio')+textbtn('guideCars','Ir a los coches de Fórmula 1')+textbtn('guideArt','Ir con Platón a los cuadros'):'')+(!g.roam&&g.stage!=='listen'&&g.stage!=='found'?textbtn('assist','Que Platón me guíe'):''))
 }
 const mark=`<div class="exhibit booknote"><div class="tiny">DANTE ALIGHIERI</div>
  <h3>La divina comedia</h3><div>Abada · Edición bilingüe</div>
@@ -332,6 +332,7 @@ document.addEventListener('click',e=>{
   guideBalcony(){dialog.close();Casa.guide('balcon')},
   guideShelf(){dialog.close();Casa.guide('found')},
   guideArt(){dialog.close();Casa.guide('vision')},
+  guideCars(){dialog.close();Casa.guide('premio')},
   guideDisc(){dialog.close();Casa.guide('vinyl')},
   discWalk:leavePuzzle,booksHint,skipBook(){fastBook=true},
   inspectScrap,readScraps,ringSample(){Surco.stop();Surco.play('cascabeles',1.25)},insert,lpHint,lpHelp:musicTip,

@@ -1,0 +1,60 @@
+.gp{isolation:isolate;touch-action:none;background:radial-gradient(ellipse at center,#335981 0%,#152a48 40%,#090f20 79%);--ancho:min(85vw,149vh,840px)}
+.gp [hidden]{display:none!important}
+.gp:before{content:'';position:absolute;inset:0;background:repeating-radial-gradient(circle at center,transparent 0 57px,#a4d5ff19 58px,transparent 59px 83px);mask-image:linear-gradient(transparent,#000 38%,#000 62%,transparent)}
+.gpNombre{position:absolute;text-align:center;left:0;right:0;top:7.8%;transition:opacity .55s;opacity:0}
+.gp[data-fase=codigo] .gpNombre{opacity:1}
+.gpNombre h2{font-size:clamp(23px,3.8vh,40px);margin-top:5px}
+.gpNombre .kicker{font-size:11px}
+#bajos{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:6px;animation:appear .38s both}
+#bajos label{position:absolute;bottom:calc(100% + 6px);color:#fff3cb;text-shadow:0 1px 5px #000;letter-spacing:.16em;text-transform:uppercase;font:bold 11px Nun,sans-serif}
+#serie{width:clamp(110px,calc(var(--ancho)*.248),172px);height:clamp(41px,6.6vh,60px);text-align:center;letter-spacing:.16em;padding-left:.2em;color:#ffe9aa;font:bold clamp(22px,3.6vh,32px) monospace;background:#0b1528;border:1px solid #ffd37b;box-shadow:0 0 0 4px #0e1625,0 0 24px #ffc3426b;border-radius:8px;outline-offset:3px;user-select:text;touch-action:manipulation}
+#serie::placeholder{color:#fff3d3}
+#serie[aria-invalid=true]{border-color:#ff7468}
+#bajos button{border:2px solid #292539;width:44px;height:44px;color:#271c22;border-radius:50%;background:#ffcf80;box-shadow:0 2px 6px #0008}
+#bajos svg{width:24px}
+#gpError{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);color:#ffcca3;text-shadow:0 1px 6px #000;white-space:nowrap}
+@media (max-aspect-ratio:100/107){
+ .gp{--ancho:min(62vh,203vw,675px)}
+ #bajos button{position:absolute;top:calc(100% + 10px)}
+}
+@media(max-height:730px){.gpNombre{top:64px}.gpNombre h2{font-size:19px}.gpNombre .kicker{display:none}}
+@media(max-height:490px) and (min-width:540px){.gpNombre{top:6%}}
+@media(max-height:380px) and (max-width:539px){.gpNombre{display:none}}
+.gp #gpPanel{position:absolute;inset:0;display:grid;place-items:center;padding:64px 14px 12px;overflow:auto;background:linear-gradient(#0b15273d,#0b152783 40%,#0b152743);touch-action:pan-y}
+.gpCopa{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;background:linear-gradient(140deg,#172947f7,#0d1629f7);border:1px solid #ffdc908c;box-shadow:0 15px 65px #08051f61;border-radius:24px;padding:31px 25px;max-width:min(410px,94vw);animation:appear .45s both}
+.gpCopa h2{font-size:clamp(32px,5.4vh,44px);max-width:340px}
+.gpCopa .kicker{font-size:11px;gap:8px}
+.gpCopa p{max-width:300px;line-height:1.35;color:#e1e9fa}
+.gpCopa .crown{height:44px;color:var(--gold)}
+.gpGuia,.gpPremio{display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;color:#ffdf91;margin:4px 0 10px}
+.gpGuia svg{width:24px}
+.gpPremio svg{width:25px;height:25px}
+.gpCopa .gpTiempo{font:bold 23px monospace;letter-spacing:.04em}
+#gpMarcador{position:absolute;top:calc(var(--top) + 56px);left:var(--edge);display:flex;gap:14px;align-items:center;padding:9px 16px;background:#0c162ce6;border-radius:14px;border:1px solid #ffe59566;font-variant-numeric:tabular-nums}
+#gpMarcador span{display:block;color:#ffda8d;font-size:10px;text-transform:uppercase;letter-spacing:.12em}
+#gpMarcador b{display:block;font:bold 18px Nun,sans-serif}
+#gpMandos{position:absolute;bottom:var(--bot);width:min(100%,1080px);left:50%;transform:translateX(-50%);display:flex;justify-content:space-between;align-items:center;padding:0 5%;pointer-events:none}
+#gpMandos button{touch-action:none;pointer-events:auto;background:linear-gradient(155deg,#1c3251ee,#080f22e8);color:#ffe7b0;border:1px solid #ffe4a3ab;border-radius:28px;box-shadow:inset 0 0 18px #6592d937,0 4px 0 #07091c6e;height:84px;width:min(28vw,150px)}
+#gpMandos button[data-dir="0"]{border-radius:16px;width:min(23vw,106px);height:58px;color:#ffcbb7;border-color:#ffcbb7ad}
+#gpMandos button.pisado{color:#211938;background:#ffd480;transform:translateY(3px)}
+body:has(.gp:is([data-fase=luces],[data-fase=carrera],[data-fase=previa])) #dust{visibility:hidden}
+@media(max-height:550px){
+ .gp #gpPanel{padding:62px 0 8px}
+ .gpCopa{max-width:92vw;gap:6px;padding:14px 23px}
+ .gpCopa .kicker{font-size:10px}
+ .gpCopa h2{font-size:26px}
+ .gpCopa p{max-width:450px;font-size:14px}
+ .gpCopa .primary{min-height:42px;padding:8px 20px}
+ .gpCopa .crown{height:25px}
+ .gpCopa .text,.gpCopa .gpPremio,.gpCopa .gpGuia{margin:0;min-height:30px}
+ .gpCopa .gpTiempo{font-size:17px}
+ #gpMarcador{top:var(--top);left:calc(var(--edge) + 52px);padding:5px 12px}
+ #gpMarcador b{font-size:15px}
+ #gpMandos{bottom:12px}
+ #gpMandos button{height:60px;width:min(114px,30vw)}
+ #gpMandos button[data-dir="0"]{height:42px}
+}
+#gpMandos svg{width:37px;height:29px}
+@media(min-height:731px) and (max-width:455px){.gpNombre{top:calc(var(--top) + 52px)}}
+@media(max-height:551px){#gpMarcador{gap:9px}#gpMarcador span{font-size:9px}}
+@media(max-height:550px) and (max-width:475px){#gpMarcador{top:68px;left:var(--edge)}.gpNombre{display:none}}
