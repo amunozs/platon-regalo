@@ -15,7 +15,6 @@ function premio(){
  if(ensayoCoches&&!g.mejorTiempoGP){
    try{
      g.mejorTiempoGP=Number(localStorage.getItem(claveCarrera))||undefined;
-     g.datosGP=JSON.parse(localStorage.getItem(claveCarrera+'-datos'))
    }catch{}
  }
  const telemetriaDisponible=()=>!!g.mejorTiempoGP||verPremio;
@@ -42,7 +41,6 @@ function premio(){
  const puesto=$('#puesto'),vuelta=$('#vuelta'),error=$('#gpError');
  g.juntoACoches=true;save();
  let fase='vuelo',motor,soporte,origen,cam,visor,circuito,pista,p,oscilador,volumen;
- let muestras;
  let tiempo=0,resto=0,cuenta=0,luces=0,avisos=0,ultimo=0;
  const mando=new Map();
  function faseNueva(f){
@@ -144,76 +142,15 @@ function premio(){
    const n=Math.round(t*100);
    return Math.floor(n/6000)+':'+String(Math.floor(n/100)%60).padStart(2,'0')+'.'+String(n%100).padStart(2,'0')
  }
- function registro(){
-   return {datos:[],vuelta:0,total:0}
- }
- function medir(log,auto){
-   if(!log.vuelta&&auto.vuelta===2)log.vuelta=auto.t;
-   if(auto.t>=log.datos.length*.15||auto.meta){
-     log.datos.push([Math.round(auto.v*3.6),Math.round(auto.l*100),Math.round(auto.d)])
-   }
-   if(auto.meta)log.total=auto.t
- }
- // Las victorias antiguas sólo tienen el crono. Generar para ellas una
- // referencia con el motor de carrera, sin adjudicarla a la jugadora.
- function simulacion(){
-   const auto=Parrilla.salida(),log=registro();
-   let dir=0;
-   for(let i=0;!auto.meta&&i<16000;i++){
-     if(i%18===0){
-       const error=auto.l+auto.vl*.19+pista.giro(auto.d+7,10)*auto.v**2*.0175-3.85*Math.cos(auto.d*.021);
-       dir=Math.abs(error)<1?0:-Math.sign(error)
-     }
-     const curva=Math.abs(pista.giro(auto.d+25,15));
-     const frenar=auto.v>Math.max(31,60-850*curva);
-     Parrilla.paso(auto,pista,dir,frenar,1/120);
-     medir(log,auto)
-   }
-   return log
- }
  function telemetria(victoria=false){
    faseNueva('telemetria');
    circuito?.dispose();circuito=null;
-   pista??=Parrilla.trazado(motor.M);
-   const real=g.datosGP?.datos?.length>1;
-   const {datos,vuelta,total}=real?g.datosGP:simulacion();
-   const ultimo=datos.length-1;
-   const puntoMapa=d=>{
-     const {x,z}=pista.punto(d);
-     return [-x,-z]
-   };
-   const linea=pista.eje.filter((_,i)=>i%4===0).map(a=>[-a.x.toFixed(1),-a.z.toFixed(1)]).join(' ');
-   function canal(col,nombre,unidad,altura){
-     const curva=datos.map((v,i)=>`${(i*600/ultimo).toFixed(1)},${altura(v[col]).toFixed(1)}`).join(' ');
-     return `<div class="canal canal${col}">
-       <div>${nombre}<b><output></output> ${unidad}</b></div>
-       <svg viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
-         <path d="M${600*vuelta/total} 0v100" stroke="#fff9" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
-         <polygon points="0,100 ${curva} 600,100" opacity=".1" fill="currentColor"/>
-         <polyline points="${curva}" stroke="currentColor" fill="none" stroke-width="1.7" vector-effect="non-scaling-stroke"/>
-       </svg></div>`
-   }
    panel.innerHTML=`<article class="gpDatos">
-     <header><b>05</b><div>ALO <small>Renault</small></div><strong>${victoria?'¡Victoria!':'Telemetría'}</strong></header>
-     <div class="gpResumen">
-       <svg viewBox="-35 -210 370 420" aria-label="Circuito del Gran Premio de Reyes">
-         <polygon points="${linea}" stroke="#c3d6e8" fill="none" stroke-width="10" stroke-linejoin="round"/>
-         <path d="M-21 0H21" stroke="#fff" stroke-width="10"/>
-         <circle id="gpPunto" r="20" fill="#ffdb42" stroke="#091729" stroke-width="6"/>
-       </svg>
-       <div class="gpTiempos">
-         <span>${real?'Carrera':'Simulación'}<b>${crono(total)}</b></span>
-         <span>Vuelta 1<b>${crono(vuelta)}</b></span>
-         <span>Vuelta 2<b>${crono(total-vuelta)}</b></span>
-       </div>
-     </div>
-     <div class="gpCanales">
-       ${canal(0,'Velocidad','km/h',v=>97-v*.46)}
-       ${canal(1,'Desplazamiento lateral','m',l=>50-l/18)}
-       <div class="gpEscala"><span>0 s</span><output id="gpInstante"></output><span>${total.toFixed(2)} s</span></div>
-       <input type="range" min="0" max="${ultimo}" aria-label="Instante de la carrera" id="gpCursor">
-     </div>
+     <header><span>RENAULT</span>${victoria?'¡Victoria!':'Telemetría'}</header>
      <div class="gpLectura">
+       <svg class="gpTraza" aria-hidden="true" viewBox="0 0 640 100" preserveAspectRatio="none">
+         <path d="M0 85L38 53 60 43 65 47 103 20 130 14 146 75 158 76 189 42 204 34 215 58 234 43 259 24 303 12 328 11 345 86 367 82 390 57 410 42 416 46 453 24 487 15 501 65 518 54 536 31 547 26 560 74 585 49 595 53 620 29 640 21" fill="none" stroke="currentColor" stroke-width="2"/>
+       </svg>
        <h3>Velocidad de <em>Magic Alonso</em> en cada instante</h3>
        <div class="gpFormula" role="math" aria-label="v de s igual a dos s por la raíz cuadrada de s, más cuatro por s menos seis entre paréntesis al cuadrado">
          <i>v</i>(<i>s</i>) = 2<i>s</i><span class="gpRaiz">√<i>s</i></span> + 4(<i>s</i> − 6)²
@@ -223,19 +160,6 @@ function premio(){
        <button class="text" id="gpRepetir">${ico('reset')}Repetir carrera</button>
      </footer>
    </article>`;
-   const cursor=$('#gpCursor'),punto=$('#gpPunto'),instante=$('#gpInstante');
-   const [velocidad,lateral]=panel.querySelectorAll('.canal output');
-   function seleccionar(){
-     const i=cursor.valueAsNumber,[v,l,d]=datos[i];
-     const [x,y]=puntoMapa(d);
-     punto.setAttribute('cx',x);punto.setAttribute('cy',y);
-     velocidad.value=v;lateral.value=(l/100).toFixed(2);
-     instante.value=(i===ultimo?total:i*.15).toFixed(2)+' s';
-     cursor.setAttribute('aria-valuetext',instante.value);
-     cursor.parentElement.style.setProperty('--pos',i*100/ultimo+'%')
-   }
-   cursor.value=Math.round(ultimo*.38);
-   cursor.oninput=seleccionar;seleccionar();
    if(victoria)chord(true)
  }
  function previa(){
@@ -250,7 +174,6 @@ function premio(){
    </div>`
  }
  function salida(){
-   muestras=registro();
    p=Parrilla.salida();cuenta=0;luces=0;resto=0;avisos=0;ultimo=0;
    panel.replaceChildren();faseNueva('luces');
    if(sound&&audio&&!oscilador){
@@ -261,9 +184,8 @@ function premio(){
  function fin(){
    if(volumen)volumen.gain.value=0;
    if(p.puesto===1){
-     g.datosGP=muestras;
      g.mejorTiempoGP=min(g.mejorTiempoGP||Infinity,p.t);
-     if(ensayoCoches)try{localStorage.setItem(claveCarrera,String(g.mejorTiempoGP));localStorage.setItem(claveCarrera+'-datos',JSON.stringify(muestras))}catch{}
+     if(ensayoCoches)try{localStorage.setItem(claveCarrera,String(g.mejorTiempoGP))}catch{}
      save();
      telemetria(true);return
    }
@@ -329,7 +251,7 @@ function premio(){
        const antes=p.vuelta;
        resto+=dt;
        while(resto>=1/120&&!p.meta){
-         Parrilla.paso(p,pista,dir,freno,1/120);medir(muestras,p);resto-=1/120
+         Parrilla.paso(p,pista,dir,freno,1/120);resto-=1/120
        }
        avisos=max(0,avisos-dt);
        if(antes!==p.vuelta){avisos=1.2;tone(79,.22,.11)}

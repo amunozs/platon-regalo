@@ -62,54 +62,30 @@ body:has(.gp:is([data-fase=luces],[data-fase=carrera],[data-fase=previa])) #dust
 .gp[data-fase=telemetria]{background:linear-gradient(125deg,#203950,#091729 58%,#102d44)}
 body:has(.gp[data-fase=telemetria]) #dust,.gp[data-fase=telemetria]::before,.gp[data-fase=telemetria] #immersive{display:none}
 .gp[data-fase=telemetria] #gpPanel{padding:calc(var(--top) + 52px) 0 var(--bot);background:none}
-.gpDatos{--gap:clamp(5px,1.3dvh,14px);--plot:clamp(42px,calc(19dvh - 60px),134px);width:min(93vw,540px);display:grid;gap:var(--gap);font:600 12px/1.2 monospace;color:#eaf7ff}
-.gpDatos header{display:flex;align-items:center;text-transform:uppercase;gap:12px;font:italic 950 clamp(18px,3.3dvh,30px)/1 Arial,sans-serif;letter-spacing:-.04em}
-.gpDatos header b{background:#ffdb42;color:#0a1f34;padding:.16em .5em;transform:skew(-12deg);margin-left:5px}
-.gpDatos small{display:block;color:#a6c4df;font:700 9px monospace;letter-spacing:.11em}
-.gpDatos header strong{margin-left:auto}
-.gpDatos header:after{content:'';height:1.2em;width:1.6em;background:conic-gradient(#fff 25%,transparent 0 50%,#fff 0 75%,transparent 0) 0 0/.8em .8em;transform:skew(-12deg);margin-right:5px}
-.gpResumen,.gpCanales,.gpLectura{border:1px solid #41627e;background:#10273d;border-radius:8px;overflow:hidden}
-.gpResumen{display:grid;grid-template-columns:38% 1fr;align-items:center;background:radial-gradient(#58789377 .7px,transparent 1px) 0 0/9px 9px,#163450}
-.gpResumen svg{width:100%;height:clamp(84px,17dvh,180px);padding:4px}
-.gpTiempos{background:#10273d;align-self:stretch;display:grid;border-left:1px solid #41627e}
-.gpTiempos span,.canal>div,.gpEscala{display:flex;justify-content:space-between;align-items:center;text-transform:uppercase;font-size:clamp(10px,1.45dvh,14px);color:#b4d0e7}
-.gpTiempos span{padding:0 7%;border-bottom:1px solid #29425a}
-.gpTiempos b{font-size:1.45em;color:white}
-.gpTiempos span:first-child b{color:#6effbc}
-.gpCanales{position:relative;padding:0 12px 6px;background:#0b1c2e}
-.canal{position:relative;color:#4cdfff}
-.canal1{color:#ffcf38}
-.canal>div{height:clamp(24px,4dvh,42px);color:inherit;letter-spacing:.05em}
-.canal b{text-transform:none;letter-spacing:0}
-.canal output{font-size:1.5em}
-.canal svg{display:block;width:100%;height:var(--plot);background:linear-gradient(#2c465c 1px,transparent 1px),linear-gradient(90deg,#2c465c 1px,transparent 1px);background-size:10% 25%;border-bottom:1px solid #2c465c}
-.canal:after{content:'';position:absolute;bottom:0;left:var(--pos);height:var(--plot);border-left:1px solid white;box-shadow:0 0 5px #fff9}
-.gpEscala{margin-top:5px;text-transform:none}
-#gpInstante{color:#10273d;background:#eaf7ff;border-radius:3px;padding:2px 6px}
-#gpInstante:before{content:'◂  '}
-#gpInstante:after{content:'  ▸'}
-#gpCursor{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:none;margin:0}
-.gpCanales:focus-within{border-color:white}
-.gpLectura{text-align:center;background:linear-gradient(110deg,#22394d,#13283d);border-left:4px solid #ffdb42;padding:clamp(7px,1.7dvh,20px) 4px}
-.gpLectura h3{margin:0;color:#e2eef8;font:700 clamp(12px,3.55vw,18px)/1.2 Nun,sans-serif}
-.gpLectura em{color:#ffdb42}
-.gpFormula{color:#fff9e6;white-space:nowrap;margin-top:.25em;font:normal min(7.85vw,44px)/1.24 Georgia,'Times New Roman',serif;font-variant-numeric:lining-nums}
+
+.gpDatos{width:min(92vw,660px);color:#eaf7ff}
+.gpDatos header{display:flex;align-items:center;gap:12px;padding:12px 3px;text-transform:uppercase;font:italic 900 clamp(14px,3.8vw,20px)/1 Arial,sans-serif;letter-spacing:.03em}
+.gpDatos header span{margin-right:auto;letter-spacing:.13em;color:#acc3d8;font-size:.78em}
+.gpDatos header span:before{content:'';display:inline-block;width:22px;height:.8em;margin-right:8px;transform:skew(-22deg);background:repeating-linear-gradient(90deg,#ffcf38 0 5px,transparent 5px 8px)}
+.gpDatos header:after{content:'';height:1.2em;width:1.6em;background:conic-gradient(#fff 25%,transparent 0 50%,#fff 0 75%,transparent 0) 0 0/.8em .8em;transform:skew(-12deg)}
+.gpLectura{text-align:center;background:linear-gradient(#214565,#10273e 55%,#0d2136);border:1px solid #41627e;border-top:3px solid #ffcf38;box-shadow:0 12px 38px #03102355;border-radius:8px;overflow:hidden;padding-bottom:clamp(18px,6dvh,52px)}
+.gpTraza{display:block;width:100%;height:clamp(36px,14dvh,134px);color:#68d9ff;opacity:.38;pointer-events:none;background:linear-gradient(#88caf355 1px,transparent 1px),linear-gradient(90deg,#88caf355 1px,transparent 1px);background-size:5% 20%;mask-image:linear-gradient(#000 45%,transparent)}
+.gpLectura h3{margin:2dvh auto;color:#d4e5ef;font:700 clamp(14px,4.2vw,24px)/1.35 Nun,sans-serif;max-width:92%;text-wrap:balance}
+.gpLectura em{color:white;white-space:nowrap}
+.gpFormula{color:#ffdc65;white-space:nowrap;font:normal min(9.25vw,64px)/1.24 Georgia,'Times New Roman',serif;font-variant-numeric:lining-nums}
 .gpRaiz{display:inline-flex;align-items:baseline;margin-left:.06em}
 .gpRaiz i{border-top:.055em solid;line-height:.95;padding-right:.09em;margin-left:-.03em}
-.gpDatos footer{display:flex;align-items:center;justify-content:space-around;gap:4px}
+.gpDatos footer{display:flex;align-items:center;justify-content:space-evenly;gap:4px;margin-top:3dvh}
 .gpDatos footer button{font:800 clamp(12px,3.6vw,16px) Nun,sans-serif;padding:0 9px;min-height:42px;margin:0;gap:5px}
 .gpDatos footer svg{width:16px}
-@media(min-width:600px) and (orientation:landscape){
- .gpDatos{width:min(94vw,1100px);grid-template-columns:43% 1fr;--plot:clamp(58px,calc(39dvh - 42px),230px)}
- .gpCanales{grid-area:1/2/5/3;display:grid;align-content:space-around}
- .gpDatos header{font-size:clamp(15px,2.6vw,30px);gap:7px}
- .gpResumen svg{height:clamp(68px,25dvh,200px)}
- .gpFormula{font-size:min(3.55vw,40px)}
- .gpLectura h3,.gpDatos footer button{font-size:clamp(11px,1.6vw,17px)}
- .gpDatos footer button{padding:0 5px}
-}
-@media(min-width:600px) and (max-height:350px){
- .gpDatos{--plot:54px;--gap:3px}
- .gpResumen svg{height:64px}
- .gpLectura{padding:4px}
+
+.gpDatos footer #gpRepetir{color:#bad0e4}
+@media(max-height:460px){
+ .gpDatos{width:min(84vw,570px)}
+ .gpDatos header{padding:6px 3px;font-size:14px}
+ .gpTraza{height:10dvh}
+ .gpLectura{padding-bottom:4dvh}
+ .gpLectura h3{font-size:clamp(14px,4.8dvh,19px)}
+ .gpFormula{font-size:min(8vw,11dvh)}
+ .gpDatos footer{margin-top:2dvh}
 }
