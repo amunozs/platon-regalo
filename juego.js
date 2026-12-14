@@ -146,18 +146,16 @@ function go(name){
  screens[name]();
 }
 
-// Leer la carta no crea una partida ni modifica la que se está retomando.
-const claveCarta=clave+'-carta';
+// La carta abre cada visita. La partida se retoma después desde la portada.
+// Los accesos de ensayo siguen entrando en su escena elegida.
+let destinoCarta='cover';
 function primeraVisita(){
- if(test)return ensayoCarta;
- if(hasSave)return false;
- try{return !localStorage.getItem(claveCarta)}catch{return true}
+ return !test||ensayoCarta
 }
 function carta(){
- cleanup=Carta.abrir(()=>{
-   if(!test)try{localStorage.setItem(claveCarta,'1')}catch{}
-   go('cover')
- })
+ const destino=destinoCarta;
+ destinoCarta='cover';
+ cleanup=Carta.abrir(()=>go(destino))
 }
 function cover(){
   play.innerHTML=`<section class="cover fill"><div id="immersive"></div><div class="coverShade"></div>
@@ -322,7 +320,7 @@ function menu(){
  textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
 }
 function askRestart(){modal('¿Volver al principio?','<p>Se borrará el progreso de esta partida en este dispositivo.</p>',btn('new','Empezar de nuevo')+textbtn('close','Cancelar'))}
-function restart(){g=fresh();wrong=false;go('intro')}
+function restart(){g=fresh();wrong=false;destinoCarta='intro';go('carta')}
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b||advancing)return;
  const a=b.dataset.a;
