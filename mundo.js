@@ -1533,6 +1533,19 @@ function positionCamera(dt){
    cam.position.set(trayX,trayY+dist,trayZ+.0001);
    cam.lookAt(trayX,trayY,trayZ);
    cam.fov=360/PI*Math.atan(.378/(dist*ratio))
+ }else if(mode==='carta'){
+   // Los tres planos comparten el salón y dejan libre el tercio inferior.
+   const t=motion?ease(0,chapter===0?3.9:8,elapsed):.5;
+   if(chapter===0){
+     cam.position.set(.66-.55*t,1.52-.26*t,-1.62+1.18*t);
+     cam.lookAt(-.25,.98,2.52);cam.fov=small?68:49
+   }else if(chapter===1){
+     cam.position.set(-.22+.56*t,1.54-.25*t,1.55-.5*t);
+     cam.lookAt(.32,small?.66:1.04,-2.61);cam.fov=small?68:46
+   }else{
+     cam.position.set(.67-.36*t,1.18,.88+.08*t);
+     cam.lookAt(-1.16,small?.69:.79,.66);cam.fov=small?49:42
+   }
  }else if(display){
    const view=mode==='room'?chapter:0,amp=sin(elapsed*.42);
    let pos,aim,extent;
@@ -1815,9 +1828,10 @@ function render(now){
 
  cat.base.visible=ballShadow.visible=mode!=='folio';
  if(mode==='play')listenStep(dt);
- const exhibit=mode==='shelf'||mode==='room';
+ const exhibit=mode==='shelf'||mode==='room'||mode==='carta';
  if(exhibit){
-   if(mode==='room'&&chapter>=2){s.x=-1.297;s.y=.561;s.z=chapter===2?1.104:.643;s.angle=chapter===2?PI+.17:1.419}
+   if(mode==='carta'){s.x=-1.297;s.y=.561;s.z=.643;s.angle=1.419}
+   else if(mode==='room'&&chapter>=2){s.x=-1.297;s.y=.561;s.z=chapter===2?1.104:.643;s.angle=chapter===2?PI+.17:1.419}
    else{s.x=.616;s.y=.574;s.z=-1.789;s.angle=.61}
  }
  if(mode==='tray'){s.x=.722;s.z=-1.864;s.y=.571}
@@ -1825,6 +1839,11 @@ function render(now){
  cat.base.position.set(s.x,s.y-.024*landing,s.z);cat.base.rotation.y=title?.57:mix(s.angle,.57,coverT);
  cat.animate(clock,dt,title?0:realSpeed,s.vy,title||exhibit||mode==='found'||coverT>.68,petting);
  ballShadow.position.set(s.x,support()+.009,s.z);friend.base.visible=friendShadow.visible=mode==='play';ballShadow.rotation.y=s.angle;ballShadow.scale.setScalar(cat.base.scale.x*(1.11-.27*sat(s.y-support())));
+ if(mode==='carta'&&chapter===2){
+   // Baja la cola y levanta la mirada hacia quien está leyendo.
+   const mira=motion?ease(.6,1.7,elapsed):1;
+   cat.vigilar(mix(-.59,.01,mira),mix(.11,-.14,mira),0,clock)
+ }
  if(mode==='vision')cat.vigilar(-.1,-.84,0,clock);
  tickToys(dt);arcana();
  fragments.visible=mode==='play'&&roaming&&Noche.atRecord(g);

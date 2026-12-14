@@ -12,7 +12,8 @@ const ensayos={
  espejos:{x:1.08,y:.905,z:-2.18,yaw:-1.19,angle:1.51,pitch:.47},
  redondo:{x:-.924,y:0,z:-3.32,yaw:.053,angle:Math.PI,pitch:.166}
 };
-const scenePreview=test&&(rehearsal==='mirada'||Object.hasOwn(ensayos,rehearsal));
+const ensayoCarta=test&&rehearsal==='carta';
+const scenePreview=test&&(ensayoCarta||rehearsal==='mirada'||Object.hasOwn(ensayos,rehearsal));
 const clave='platon-reyes-v6'+(test?'-ensayo':'');
 
 const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -80,7 +81,7 @@ function purr(){
 }
 function chord(full=false){(full?[48,55,60,64,67,72,76,79,84]:[64,69,71,76]).forEach((n,j)=>tone(n,2.4,.15,j*(full?.21:.12)))}
 setInterval(()=>{
- if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['pads','found','vinyl','author','folio','vision','premio'].includes(scene)||performance.now()<quietUntil||scene==='intro')return;
+ if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['carta','pads','found','vinyl','author','folio','vision','premio'].includes(scene)||performance.now()<quietUntil||scene==='intro')return;
  const bars=[[50,57,62,64,69,66,64,57],[47,54,59,62,66,69,62,54],[43,50,59,62,69,71,66,62],[45,52,59,61,64,69,61,52]];
  const note=bars[Math.floor(tick/8)%4][tick%8];if(tick%8!==7)tone(note,2.45,tick%8===0?.066:.044);tick++;
 },630);
@@ -98,7 +99,7 @@ function sparks(x,y,n=15){
 function draw(t){
  requestAnimationFrame(draw);if(!motion||t-prev<31)return;const dt=Math.min(2,(t-prev)/32);prev=t;ctx.clearRect(0,0,w,h);
  ctx.fillStyle='#ffda91';
- if(scene!=='intro') for(const [x,y,s,k]of glints){
+ if(scene!=='intro'&&scene!=='carta') for(const [x,y,s,k]of glints){
    ctx.globalAlpha=(.4+.34*Math.sin(k+t*.0015))*(scene==='cover'?1:.58);
    ctx.beginPath();ctx.arc(w*x+Math.sin(k+t*.00031)*16,(h*(1+y)-t*s*.004%h)%h,s*.44,0,6.3);ctx.fill()
  }
@@ -114,30 +115,44 @@ function modal(title,content,items=btn('close','Seguir')){
   if(!dialog.open)dialog.showModal();dialog.scrollTop=0
 }
 function toolBar(){
- tools.innerHTML=circle('audio',sound?'sound':'mute',sound?'Silenciar':'Activar sonido')+(scene==='cover'&&document.documentElement.requestFullscreen?circle('full','full',document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'):scene!=='cover'&&scene!=='room'?circle('menu','menu','Menú de la partida'):'')
+ tools.innerHTML=circle('audio',sound?'sound':'mute',sound?'Silenciar':'Activar sonido')+(scene==='cover'&&document.documentElement.requestFullscreen?circle('full','full',document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'):scene!=='cover'&&scene!=='room'&&scene!=='carta'?circle('menu','menu','Menú de la partida'):'')
 }
 function go(name){
  Surco.stop();
- if(name!=='cover'&&name!=='room')Surco.warm();
+ if(name!=='cover'&&name!=='room'&&name!=='carta')Surco.warm();
  clearTimeout(echo);clearTimeout(afterHint);
  if(g.stage==='found'&&['explore','vinyl','author','found','folio','balcon','vision'].includes(name))T.prepare(g);
  if(name==='author')g.dante=true;
  clearTimeout(delay);if(cleanup)cleanup(name);cleanup=resizeWorld=null;advancing=false;
  if(dialog.open)dialog.close();$('#live').className='';
  scene=name;
+ document.title=(name==='carta'?'Una carta de Oriente':'El teorema de Platón')+' · Noche de Reyes';
 
- if(name!=='cover'&&name!=='room'){g.page=name==='premio'?'explore':name;g.completed=name==='ending';save()}
+ if(name!=='cover'&&name!=='room'&&name!=='carta'){g.page=name==='premio'?'explore':name;g.completed=name==='ending';save()}
  toolBar();
- const screens={cover,intro,explore,premio,balcon,vision,found,vinyl,author,folio,tray,pads,ending,room};
+ const screens={carta,cover,intro,explore,premio,balcon,vision,found,vinyl,author,folio,tray,pads,ending,room};
  screens[name]();
 }
 
+// Leer la carta no crea una partida ni modifica la que se está retomando.
+const claveCarta=clave+'-carta';
+function primeraVisita(){
+ if(test)return ensayoCarta;
+ if(hasSave)return false;
+ try{return !localStorage.getItem(claveCarta)}catch{return true}
+}
+function carta(){
+ cleanup=Carta.abrir(()=>{
+   if(!test)try{localStorage.setItem(claveCarta,'1')}catch{}
+   go('cover')
+ })
+}
 function cover(){
   play.innerHTML=`<section class="cover fill"><div id="immersive"></div><div class="coverShade"></div>
   ${test?`<div class="rehearse">${btn('gallery','Ver salón','mini','eye')}</div>`:''}
   <div class="heroCopy">${crown}<div class="kicker">Noche de Reyes</div>
   <h1><span>El teorema</span><span><i>de</i> Platón</span></h1>${ribbon}
-  ${btn('start',scenePreview?'Ver la escena':hasSave?(g.completed?'Volver al final':'Continuar'):'Jugar','primary','paw')}
+  ${btn('start',scenePreview&&!ensayoCarta?'Ver la escena':hasSave?(g.completed?'Volver al final':'Continuar'):'Comenzar la aventura','primary','paw')}
   ${hasSave?btn('restart','Nueva partida','text'):''}</div>
   <button id="pet" data-a="pet" aria-label="Acariciar a Platón"></button></section>`;
   cleanup=Casa.start('menu')
@@ -166,12 +181,12 @@ function chime(count,lag=0){
 function intro(){
  play.innerHTML=`<section class="film fill"><div id="immersive"></div><div class="scan"></div>
  <div class="rec"><i></i> SALÓN · 6 ENE</div>
- <div class="foot"><p id="subtitle">Anoche dejé una pista en la mesa del salón.</p>${textbtn('begin','Saltar escena')}</div></section>`;
+ <div class="foot"><p id="subtitle">Dejamos la primera pista en la mesa del salón.</p>${textbtn('begin','Saltar escena')}</div></section>`;
  film=0;cleanup=Casa.start('intro')
 }
 function introStep(dt){
  film+=dt;
- const t=film<3?'Anoche dejé una pista en la mesa del salón.':'Le até dos cascabeles. Gran idea, teniendo gato.';
+ const t=film<3?'Dejamos la primera pista en la mesa del salón.':'Le atamos dos cascabeles. Gran idea, teniendo gato.';
  if($('#subtitle').textContent!==t)$('#subtitle').textContent=t;
  if(film>6.75&&!advancing){advancing=true;queueMicrotask(()=>{if(scene==='intro')go('explore')})}
  return film
@@ -317,7 +332,7 @@ function ending(){
 function menu(){
  if(scene==='explore')Casa.stash();
  modal(test?'Partida de ensayo':'El teorema de Platón','<p>'+(test?'En el ensayo tienes el encarte del disco y el marcapáginas en pantalla.':'La partida se guarda en este móvil.')+'</p>',
- btn('close','Seguir')+(scene==='author'?textbtn('replayDisc','Volver a escuchar el disco'):'')+(scene==='vinyl'&&test?textbtn('insert','Ver el encarte'):'')+(scene==='folio'&&!test?textbtn('lost','No encuentro el marcapáginas'):'')+(scene==='explore'&&g.stage!=='found'?(g.roam?textbtn('resumeHunt','Volver a la historia'):textbtn('room','Explorar sin objetivos')):'')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
+ btn('close','Seguir')+(scene==='author'?textbtn('replayDisc','Volver a escuchar el disco'):'')+(scene==='vinyl'&&test?textbtn('insert','Ver el encarte'):'')+(scene==='folio'&&!test?textbtn('lost','No encuentro el marcapáginas'):'')+(scene==='explore'&&g.stage!=='found'?(g.roam?textbtn('resumeHunt','Volver a la historia'):textbtn('room','Explorar sin objetivos')):'')+textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
 }
 function askRestart(){modal('¿Volver al principio?','<p>Se borrará el progreso de esta partida en este dispositivo.</p>',btn('new','Empezar de nuevo')+textbtn('close','Cancelar'))}
 function restart(){g=fresh();wrong=false;go('intro')}
@@ -327,6 +342,7 @@ document.addEventListener('click',e=>{
  if(dialog.open&&!dialog.contains(b))return;
  if(a!=='audio'){init();if(scene!=='vinyl')tone(74,.25,.04)}
  const actions={
+  leerCarta:()=>go('carta'),
   skipFilm(){if(scene==='found')shortFilm=true},
   replayDisc(){g.order=[];g.seenDante=false;go('vinyl')},
   guideBalcony(){dialog.close();Casa.guide('balcon')},
@@ -338,7 +354,7 @@ document.addEventListener('click',e=>{
   inspectScrap,readScraps,ringSample(){Surco.stop();Surco.play('cascabeles',1.25)},insert,lpHint,lpHelp:musicTip,
   audio(){sound=!sound;init();sampler?.mute();if(sound)Surco.warm();if(master)master.gain.value=sound?.5:0;if(sound)tone(72);try{localStorage.setItem('platonaudio',sound?'1':'0')}catch(e){}toolBar()},
   full(){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('La pantalla completa no está disponible en este navegador.'))},
-  start(){if(scenePreview){
+  start(){if(scenePreview&&!ensayoCarta){
     g=fresh();T.prepare(g);
     if(rehearsal==='balcon')try{g.mensajera=localStorage.getItem(claveBalcon)==='1'}catch{}
     if(rehearsal==='mirada'){
@@ -357,4 +373,4 @@ document.addEventListener('click',e=>{
  actions[a]?.()
 });
 document.addEventListener('fullscreenchange',toolBar);
-go('cover');
+go(primeraVisita()?'carta':'cover');

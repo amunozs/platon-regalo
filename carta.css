@@ -1,0 +1,116 @@
+/* La noche de Reyes */
+.cartaReyes{background:#030611;overflow:hidden}
+.secuencia,.arena,.cieloReyes,.planoReyes{position:absolute;inset:0;overflow:hidden}
+.secuencia{transition:opacity .48s}
+.secuencia.fundido{opacity:0;pointer-events:none}
+.arena{
+ background:radial-gradient(ellipse at 50% 104%,#ffe8a4 0%,#ed9766 12%,#a65361 20%,#443660 37%,transparent 65%),
+ radial-gradient(ellipse at 52% 42%,#234775 0%,#132849 56%,#070d21 100%);
+}
+.cieloReyes{bottom:10%}
+.cieloReyes i{position:absolute;aspect-ratio:1;border-radius:100%;color:#ffe7ab;animation:titila 4.1s ease-in-out infinite alternate}
+.cieloReyes i:empty{background:#ffefd2;box-shadow:0 0 3px #ffd79a}
+.cieloReyes svg{width:100%;height:auto;filter:drop-shadow(0 0 4px #ffbc5890)}
+@keyframes titila{from{opacity:.23}to{opacity:.95}}
+.caravana{position:absolute;bottom:-.5%;left:50%;transform:translateX(-50%);width:max(100%,57dvh);height:auto;pointer-events:none}
+.envio,.leerReyes{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;flex-direction:column;height:100%}
+.envio{padding:var(--top) 0 17dvh;gap:clamp(22px,6dvh,75px)}
+.tituloCarta{position:relative;transition:opacity .38s}
+.estrellaOriente{height:min(10.3dvh,24vw);width:auto;margin:0 auto 1.4dvh;filter:drop-shadow(0 0 13px #ffbc56a8)}
+.tituloCarta h1{font-size:min(14.7vw,8.35dvh);line-height:.96;letter-spacing:-.05em;text-shadow:0 5px 24px #05132b}
+.tituloCarta i{display:inline-block;font:normal 1em/1.05 Ital,Georgia,serif;color:#ffda8f;letter-spacing:-.04em}
+.abrirCarta{display:flex;flex-direction:column;gap:clamp(16px,4.35dvh,52px);color:#fff3dc}
+.abrirCarta:disabled,.pasarCarta:disabled{opacity:1}
+.sobreReyes{
+ position:relative;display:block;width:min(78vw,39dvh,435px);aspect-ratio:360/224;
+ transform:rotate(-5deg);filter:drop-shadow(0 18px 22px #08071885);
+ animation:flotarCarta 5s infinite ease-in-out;perspective:760px
+}
+@keyframes flotarCarta{50%{transform:translateY(-2%) rotate(-3deg)}}
+.sobreReyes .filigrana,.sobreReyes .solapa{width:100%;height:auto;position:absolute;top:0;left:0}
+.solapa{transform-origin:top;filter:drop-shadow(0 4px 3px #62351467)}
+.lacre,.lacre:before,.lacre:after{
+ position:absolute;display:grid;place-items:center;
+ border-radius:46% 52% 47% 54% / 54% 46% 55% 48%;
+ background:linear-gradient(139deg,#ff9775 0%,#c22f34 21%,#92152c 60%,#570e24);
+ box-shadow:inset 1px 2px 3px #ffb08d89,inset -2px -3px 4px #66051c,0 3px 0 #570e23,0 6px 6px #5f220b88
+}
+.lacre{width:24%;aspect-ratio:1;left:38%;top:40%;transform:rotate(8deg)}
+.lacre:before{content:'';inset:9%;border-radius:100%;background:radial-gradient(at 70% 70%,#ce3440,#931231 60%,#590d22);box-shadow:0 -1px 1px #660622,inset 0 3px 3px #3e001960,0 2px 2px #ffa1849e}
+.lacre:after{content:'';inset:14%;background:none;box-shadow:none;border:1px dashed #ffbf787d;border-radius:50%}
+.lacre .crown{width:92%;height:auto;position:relative;color:#ffd98b;filter:drop-shadow(0 2px 0 #801022)}
+.toque{font:1.04rem Nun,sans-serif;letter-spacing:.025em;line-height:1.6;text-shadow:0 2px 10px #0e0a1a,0 1px 2px #140817}
+.toque:after{content:'';display:block;width:60%;height:1px;background:linear-gradient(90deg,transparent,#ffda87,transparent);margin:5px auto 0}
+.abierto .tituloCarta,.abierto .toque{opacity:0}
+.abierto .lacre{animation:romperLacre .38s both}
+.abierto .solapa{animation:abrirSobre .58s .14s both}
+.abierto .sobreReyes{animation:caerSobre .5s .51s forwards}
+@keyframes romperLacre{to{opacity:0;transform:scale(1.5) rotate(26deg)}}
+@keyframes abrirSobre{to{transform:rotateX(177deg)}}
+@keyframes caerSobre{to{transform:rotate(1deg) translateY(66%);opacity:0}}
+
+/* Dos hojas, sin límite de tiempo para leerlas. */
+.leerReyes{overflow:auto;justify-content:flex-start;background:#070e2180;padding:calc(var(--top) + 52px) 4vw var(--bot)}
+.hojaReyes{
+ position:relative;margin:auto;width:min(100%,466px);padding:clamp(24px,5dvh,60px) clamp(27px,9vw,55px) clamp(18px,3.8dvh,48px);
+ color:#392619;border-radius:4px;
+ background:radial-gradient(ellipse at 51% 42%,#fff9e8 12%,#fff1d2 64%,#ecc589 111%);
+ box-shadow:0 35px 70px #080a23ab,inset 0 0 20px #cf872834;
+ font:clamp(18px,min(5.5vw,3.15dvh),23px)/1.39 Georgia,'Times New Roman',serif;
+ animation:sacarCarta .7s both
+}
+@keyframes sacarCarta{from{opacity:0;transform:translateY(14%) rotate(-3deg) scale(.82)}}
+.hojaReyes:before,.hojaReyes:after{content:'';pointer-events:none;position:absolute;inset:10px;border:1px solid #af78269c}
+.hojaReyes:after{inset:14px;border:1px solid #b1813f61}
+.hojaReyes .crown{height:clamp(29px,5dvh,52px);color:#9e4b22;margin:0 auto .65em}
+.hojaReyes .fecha{font:normal clamp(25px,4.7dvh,38px) Ital,Georgia,serif;color:#8e3523}
+.hojaReyes h2{color:#8e3523;font-size:1.19em;line-height:1.13}
+.hojaReyes p{margin-top:.92em;text-align:left}
+.hojaReyes em{font:normal 1em Ital,Georgia,serif;color:#9e3628}
+.hojaReyes .firma{margin:1em -8px 0;font:1.18em/1.12 Pen,cursive;color:#7a2c20}
+.pasarCarta{min-height:44px;margin-top:1.15em;padding:0 13px;font:1.06rem Nun,sans-serif;color:#ffda93;gap:12px}
+.pasarCarta svg{width:25px;height:20px}
+.hojaReyes .pasarCarta{color:#8b3520}
+.hojaReyes .pasarCarta:focus-visible{outline-color:#ab5339}
+
+/* A oscuras. El azul recuerda el iris del personaje 3D. */
+.ojosReyes{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;gap:min(15vw,120px);background:#02030a}
+.ojosReyes span{position:relative;display:block;height:min(19vw,22dvh,138px);aspect-ratio:.77;border-radius:52% 50% 48% 52%;
+ background:radial-gradient(ellipse at 60% 41%,#030714 0% 40%,transparent 43%),linear-gradient(#04091a 3%,#1b4e86 41%,#68d2ff 79%,#c5f6ff);
+ box-shadow:0 0 31px #478cfa25,inset 0 -3px 5px #4083ad;animation:parpadeoReyes 3.65s both}
+.ojosReyes span+span{background:radial-gradient(ellipse at 40% 41%,#030714 0% 40%,transparent 43%),linear-gradient(#04091a 3%,#1b4e86 41%,#68d2ff 79%,#c5f6ff)}
+.ojosReyes span:after,.ojosReyes span:before{content:'';position:absolute;top:13%;left:32%;border-radius:100%;background:#fffbef;width:24%;aspect-ratio:.83;box-shadow:0 0 9px #fffdef73}
+.ojosReyes span:after{width:9%;left:61%;top:32%}
+@keyframes parpadeoReyes{0%,44%{transform:scaleY(.02);opacity:0}54%,63%,69%,100%{transform:scaleY(1);opacity:1}66%{transform:scaleY(.04);opacity:.5}}
+.planoReyes{animation:revelarCasa 1.15s ease-out both}
+@keyframes revelarCasa{from{opacity:0}}
+.vozReyes{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:var(--top) 6vw calc(var(--bot) + 3dvh);
+ background:linear-gradient(0deg,#060d20 0%,#071022ed 21%,#080e2185 38%,transparent 59%);text-align:center;overflow:auto}
+.vozReyes p{max-width:540px;font:clamp(20px,min(5.8vw,3.4dvh),30px)/1.3 Fra,Georgia,serif;letter-spacing:-.02em;text-shadow:0 2px 10px #040915;text-wrap:balance}
+.vozReyes p+p{margin-top:.37em}
+.vozReyes i{font:normal 1.06em Ital,serif;color:var(--gold);animation:revelarCasa 1.2s .92s both}
+@media(min-aspect-ratio:4/5){
+ .envio{flex-direction:row;gap:8vw;padding-bottom:14dvh}
+ .tituloCarta h1{font-size:min(8.7vw,10.3dvh)}
+ .sobreReyes{width:min(38vw,55dvh,485px)}
+ .abrirCarta{margin-top:11dvh}
+ .arena{background:radial-gradient(ellipse 66% 45% at 50% 110%,#ffe8a4 0%,#ea9a67 34%,#9f5364 51%,transparent 93%),linear-gradient(#090f22,#1a345e 50%,#493151)}
+ .caravana{width:min(100%,138dvh);bottom:-12dvh;mask-image:linear-gradient(90deg,transparent,#000 22% 78%,transparent)}
+}
+@media(max-height:680px){
+ .hojaReyes{padding-top:25px;padding-bottom:16px;font-size:clamp(16px,3.12dvh,19px)}
+ .hojaReyes p,.hojaReyes .firma,.hojaReyes .pasarCarta{margin-top:.62em}
+ .hojaReyes .crown{height:28px;margin-bottom:8px}
+ .leerReyes{padding-bottom:10px}
+}
+@media(max-height:515px) and (orientation:landscape){
+ .leerReyes{padding:10px max(66px,8vw)}
+ .hojaReyes{width:min(100%,639px);padding:21px 31px 13px}
+ .hojaReyes .crown{display:none}
+ .hojaReyes .fecha{font-size:21px}
+ .hojaReyes p{text-align:center;text-wrap:balance}
+ .hojaReyes .pasarCarta,.hojaReyes p,.hojaReyes .firma{margin-top:.41em}
+ .vozReyes{padding:0 6vw var(--bot);align-items:flex-start;text-align:left;justify-content:center;background:linear-gradient(90deg,#050c1def 0,#050c1de3 20%,transparent 61%)}
+ .vozReyes p{width:37vw;font-size:clamp(17px,5.1dvh,23px)}
+ .vozReyes .pasarCarta{padding-left:0;margin-top:5px}
+}
