@@ -1215,6 +1215,29 @@ function trailOverlay(c,project,halo){
  }
  if(roaming){
   const donde=Noche.zona(s.x,s.z);
+  if(nearStation==='mascara'){
+    const [x,y,r]=project(vec(-2.083,1.58,-3.74));
+    const visible=r>0 && x>0 && x<W;
+    const px=visible?sat(x,60,W-60):W*.5;
+    const py=visible?sat(y+r*.38,100,H*.47):H*.33;
+    const drift=motion?2.3*sin(3.4*clock):0;
+    c.save();
+    c.translate(px,py+drift);
+    c.fillStyle='#141b29ed';
+    c.strokeStyle='#ffdc96';
+    c.lineWidth=1.2;
+    c.beginPath();
+    c.roundRect(-48,-20,96,40,18);
+    c.fill();c.stroke();
+    if(visible){
+      c.beginPath();c.moveTo(-7,-19);c.lineTo(1,-30);c.lineTo(5,-19);
+      c.fill();c.stroke()
+    }
+    c.font='21px Ital, Georgia, serif';
+    c.fillStyle='#ffeab8';
+    c.fillText('Pssst…',0,1);
+    c.restore()
+  }
   if(wide||donde==='El salón'){
   if(!g.mensajera||wide)knot('A',[-.245,1.08,2.68],wide?'Balcón':'',nearStation==='balcon');
   knot('B',[.31,1.51,-2.62],wide?'Libros':'',nearStation==='found');
@@ -1447,7 +1470,7 @@ function haloK(c,project,star){
  c.restore()
 }
 
-let focoDisco=0,focoArte=0,chaseY=0,lastPosition=vec(),introYaw=0;
+let focoMascara=0,focoDisco=0,focoArte=0,chaseY=0,lastPosition=vec(),introYaw=0;
 // Límites interiores (x mín., x máx., z mín., z máx.). Los dos huecos
 // son transitables también para la cámara, incluso al mirar hacia atrás.
 const tabiques=[
@@ -1626,6 +1649,12 @@ function positionCamera(dt){
       cam.position.lerp(vec(3.35,1.987,.493),k);
       vista.lerp(vec(3.969,1.063,-2.071),k)
     }
+    const miraMascara=nearStation==='mascara'&&!wide&&!userLook?
+      ease(.69,.975,sy)*(1-ease(.42,.85,s.pitch)):0;
+    focoMascara=damp(focoMascara,miraMascara,6,dt);
+    const retrato=focoMascara*(1-zoom);
+    cam.position.lerp(vec(.58,.94,-3.78),retrato);
+    vista.lerp(vec(-1.6,1.1,-3.74),retrato);
     const cerca=ajustarVista(s,cam.position);
     // Reservar sitio en pantalla para las patas si la cámara está cerca.
     vista.lerp(tgt,cerca*(1-encuadre)*(1-focoDisco)*.8);
@@ -1943,6 +1972,7 @@ function start(kind,num=0,desdeArriba=false){
      state.y=floorAt(state.x,state.y,state.z,.06);
    }else{state.yaw=.59;state.angle=state.yaw+PI}
    wide=desdeArriba||(!roaming&&g.stage==='search');zoom=wide?1:0;
+   focoMascara=Noche.station(state.x,state.z)==='mascara'&&roaming?ease(.69,.975,sin(state.yaw)):0;
    focoDisco=Noche.station(state.x,state.z)==='vinyl'&&roaming?ease(.54,.91,cos(state.yaw))*ease(4.79,4.35,state.x):0;
    focoArte=Noche.station(state.x,state.z)==='vision'&&roaming?ease(.6,.95,-sin(state.yaw)):0;
    chaseY=state.y;controls();$('#over').classList.toggle('used',wide);

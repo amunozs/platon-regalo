@@ -1,0 +1,119 @@
+.miedo {
+  background:
+    radial-gradient(ellipse at 50% 38%, #2d5255 0, #182f3a 36%, transparent 69%),
+    linear-gradient(#0e162a, #101220 75%, #161221);
+  --hueco: clamp(8px,2.4dvh,26px);
+}
+.miedo [hidden] {display:none!important}
+.miedo .encuentro {
+  position:absolute;
+  inset:calc(var(--top) + 52px) var(--edge) var(--bot);
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto;
+  justify-items:center;
+  gap:var(--hueco);
+  text-align:center;
+}
+.miedo .aparicion,.miedo .visor {
+  grid-area:1/1;
+  width:100%;
+  min-height:0;
+  display:grid;
+  place-items:center;
+  container-type:size;
+}
+.miedo .aparicion canvas {
+  width:min(100cqw,86cqh,510px);
+  height:auto;
+  filter:drop-shadow(0 10px 24px #02091388);
+}
+.miedo .frases {
+  position:relative;
+  font:clamp(20px,min(6vw,3.8dvh),34px)/1.31 Ital,Georgia,serif;
+  text-shadow:0 2px 6px #020518;
+}
+.miedo .frases p {
+  opacity:0;
+  transform:translateY(.3em);
+  transition:opacity .56s ease, transform .6s ease-out;
+  text-wrap:balance;
+}
+.miedo .frases .dicha {opacity:1;transform:none}
+.miedo .frases p:last-child {color:#ffd693;margin-top:.18em}
+.miedo .respuesta {
+  margin-top:var(--hueco);
+  min-height:44px;
+  font-size:clamp(14px,2.1dvh,17px);
+  display:grid;
+  place-items:center;
+  color:#e7dccc;
+}
+.miedo #aviso:empty,.miedo #activar:disabled {display:none}
+.miedo .mini {pointer-events:auto}
+.miedo #activar {color:var(--gold);margin-top:5px}
+.miedo .visor > video, .miedo .alas {
+  grid-area:1/1;
+  width:min(100cqw,66.6667cqh);
+  height:min(150cqw,100cqh);
+  border-radius:3%;
+  object-fit:cover;
+}
+.miedo .visor > video {background:#0e1625}
+.miedo .alas {
+  position:relative;
+  box-shadow:0 0 0 1px #e6c08582,0 12px 40px #01081787;
+  pointer-events:none;
+}
+.miedo .visor {animation:appear .72s both}
+.miedo.revelado .encuentro {grid-template-rows:minmax(0,1fr) 54px}
+.miedo.revelado .frases,.miedo.revelado .visor > video,.miedo.revelado .alas {display:none}
+.miedo.revelado .respuesta {margin:0}
+.miedo .revelacion {grid-area:1/1}
+.miedo .escena {
+  position:relative;
+  width:min(100cqw,56.25cqh);
+  aspect-ratio:9/16;
+  border-radius:3%;
+  overflow:hidden;
+  box-shadow:0 10px 60px #060e1f;
+  animation:appear .28s both;
+}
+.miedo .escena video,.miedo .escena img {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+}
+.miedo #codigo {
+  color:#301914;
+  font:clamp(32px,min(19cqw,10cqh),80px)/1 Fra,Georgia,serif;
+  position:absolute;
+  top:37%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  letter-spacing:.03em;
+  text-shadow:0 0 .11em #fff7ce,0 0 .32em #ffe891;
+  -webkit-text-stroke:.012em #ffe192;
+  animation:salirDelMetal .5s ease-out both;
+}
+@keyframes salirDelMetal {
+  from {opacity:0;transform:translate(-50%,-50%) scale(.23)}
+}
+@media (orientation:landscape) {
+  .miedo .encuentro,.miedo.revelado .encuentro {
+    grid-template-columns:1fr 1fr;
+    grid-template-rows:minmax(0,1fr);
+    align-items:center;
+  }
+  .miedo .aparicion,.miedo .visor {align-self:stretch}
+  .miedo .frases {font-size:clamp(17px,min(3.8vw,5.6dvh),34px)}
+  .miedo .confesion {max-height:100%;overflow:auto}
+}
+@media (max-height:600px) and (orientation:portrait) {
+  .miedo .frases {font-size:18px}
+  .miedo .respuesta {margin-top:5px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .miedo .frases p {transition:none}
+  .miedo .visor,.miedo #codigo,.miedo .escena {animation:none}
+}

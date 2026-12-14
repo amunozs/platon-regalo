@@ -306,7 +306,7 @@ const Aparicion=(()=>{
  return {construir,marcos}
 })();
 
-const clavesCuadros=['33','SOMBRA'];
+const clavesCuadros=['33','4762'];
 function vision(){
  const nombres=['El Cristo de las derivadas','El robot juzgón'],pintar=Aparicion.construir();
  const candado='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 10V7a5 5 0 0 1 10 0v3"/><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M12 15v2"/></svg>';
@@ -316,7 +316,7 @@ function vision(){
    <div class="sellos" hidden>${nombres.map((name,i)=>`<form autocomplete="off">
     <label for="clave${i}">${name}</label>
     <div class="cerrojo">${candado}<input id="clave${i}" placeholder="Código" aria-label="Código de ${name}" spellcheck="false"
-      ${i===0?'inputmode="numeric" maxlength="6"':'autocapitalize="characters" maxlength="24"'} enterkeyhint="go" required>
+      inputmode="numeric" maxlength="6" enterkeyhint="go" required>
     <button aria-label="Probar código de ${name}">${flecha}</button></div>
     <span role="status"></span></form>`).join('')}</div>
  </section>`;

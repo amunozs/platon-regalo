@@ -79,7 +79,9 @@ const Noche=(()=>{
    return puntos
  }
  function station(x,z){
-   if(z< -2.88)return null;
+   if(z< -2.88){
+     return z< -3.27 && Math.hypot(x+2.105,z+3.74)<1.56 ? 'mascara' : null;
+   }
    if(x>3.64&&Math.hypot(x-5.31,z-(fachada-1.22))<1.53)return 'premio';
    if(x>2.2)return Math.hypot(x-4.04,z+2.55)<1.32&&x>3.32?'vinyl':null;
    if(z>=1.8&&x>=-1.11&&x<=.76)return 'balcon';

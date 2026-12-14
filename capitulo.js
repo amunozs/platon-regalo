@@ -29,6 +29,13 @@ function approachStation(next,lugar){
  estancia=lugar;
  nearStation=next;
  const quest=$('#quest');
+ if(next==='mascara'){
+   quest.replaceChildren();
+   $('#field').replaceChildren();
+   $('#miaow').classList.add('call');
+   susurrar();
+   return
+ }
  quest.innerHTML='<b>'+(next==='balcon'?'El balcón':next==='found'?'La estantería':next==='vision'?'Los cuadros':next==='vinyl'?'El disco':next==='premio'?'Los monoplazas':estancia)+'</b>';
  // Dejar libre la parte superior del espejo al entrar en el pasillo.
  if(lugar==='El pasillo')quest.firstElementChild.animate([{opacity:1},{opacity:0}],{delay:1400,duration:motion?280:0,fill:'forwards'});
@@ -50,7 +57,7 @@ function unregisterExit(){
 }
 function leavePuzzle(){
  if(scene==='found'){endFlight('explore');return}
- if(['author','vinyl','folio','balcon','vision','premio'].includes(scene)){if(scene!=='premio')T.visitSalon(g);go('explore')}
+ if(['author','vinyl','folio','balcon','vision','premio','mascara'].includes(scene)){if(scene!=='premio')T.visitSalon(g);go('explore')}
 }
 function measureFlight(){
  const panel=$('#authorForm');

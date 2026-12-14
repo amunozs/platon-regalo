@@ -3,6 +3,7 @@ const $=q=>document.querySelector(q), play=$('#play'), dialog=$('#dialog'), tool
 const T=Noche,test=location.hash==='#ensayo'||new URLSearchParams(location.search).has('ensayo');
 const rehearsal=new URLSearchParams(location.search).get('escena');
 const ensayos={
+ mascara:{x:-1.07,y:0,z:-3.86,yaw:Math.PI/2,angle:-Math.PI/2,pitch:.16},
  plano:T.estudio,coches:T.coches,
  entrada:{x:3.16,y:0,z:-2.42,yaw:3.26,angle:.118,pitch:.18},
  puerta:{x:2.44,y:0,z:-3.84,yaw:-Math.PI/2,angle:Math.PI/2,pitch:.155},
@@ -81,7 +82,7 @@ function purr(){
 }
 function chord(full=false){(full?[48,55,60,64,67,72,76,79,84]:[64,69,71,76]).forEach((n,j)=>tone(n,2.4,.15,j*(full?.21:.12)))}
 setInterval(()=>{
- if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['carta','pads','found','vinyl','author','folio','vision','premio'].includes(scene)||performance.now()<quietUntil||scene==='intro')return;
+ if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['carta','pads','found','vinyl','author','folio','vision','premio','mascara'].includes(scene)||performance.now()<quietUntil||scene==='intro')return;
  const bars=[[50,57,62,64,69,66,64,57],[47,54,59,62,66,69,62,54],[43,50,59,62,69,71,66,62],[45,52,59,61,64,69,61,52]];
  const note=bars[Math.floor(tick/8)%4][tick%8];if(tick%8!==7)tone(note,2.45,tick%8===0?.066:.044);tick++;
 },630);
@@ -128,9 +129,9 @@ function go(name){
  scene=name;
  document.title=(name==='carta'?'Una carta de Oriente':'El teorema de Platón')+' · Noche de Reyes';
 
- if(name!=='cover'&&name!=='room'&&name!=='carta'){g.page=name==='premio'?'explore':name;g.completed=name==='ending';save()}
+ if(name!=='cover'&&name!=='room'&&name!=='carta'){g.page=['premio','mascara'].includes(name)?'explore':name;g.completed=name==='ending';save()}
  toolBar();
- const screens={carta,cover,intro,explore,premio,balcon,vision,found,vinyl,author,folio,tray,pads,ending,room};
+ const screens={carta,cover,intro,explore,premio,balcon,vision,mascara,found,vinyl,author,folio,tray,pads,ending,room};
  screens[name]();
 }
 
@@ -352,7 +353,7 @@ document.addEventListener('click',e=>{
   guideDisc(){dialog.close();Casa.guide('vinyl')},
   discWalk:leavePuzzle,booksHint,skipBook(){fastBook=true},
   inspectScrap,readScraps,ringSample(){Surco.stop();Surco.play('cascabeles',1.25)},insert,lpHint,lpHelp:musicTip,
-  audio(){sound=!sound;init();sampler?.mute();if(sound)Surco.warm();if(master)master.gain.value=sound?.5:0;if(sound)tone(72);try{localStorage.setItem('platonaudio',sound?'1':'0')}catch(e){}toolBar()},
+  audio(){sound=!sound;init();if(scene==='mascara')$('#destello').muted=!sound;sampler?.mute();if(sound)Surco.warm();if(master)master.gain.value=sound?.5:0;if(sound)tone(72);try{localStorage.setItem('platonaudio',sound?'1':'0')}catch(e){}toolBar()},
   full(){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('La pantalla completa no está disponible en este navegador.'))},
   start(){if(scenePreview&&!ensayoCarta){
     g=fresh();T.prepare(g);
