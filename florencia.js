@@ -1061,6 +1061,11 @@ const Florencia=(()=>{
     [43,50,59,62,67,74],[38,45,57,62,66,76],[40,47,59,64,67,79],[45,52,61,64,69,76],
     [38,45,57,62,66,81],[38,50,57,62,69,78]
   ];
+  const desdePatio=11.52;
+  const interiores=Interiores.crear(entorno,Obra,cat,camera);
+  // Cuatro compases más. El segundo grupo de dos entra con el cuadro.
+  acordes.splice(6,0,[38,45,57,62,66,74],[43,50,59,62,67,79],
+    [40,47,59,64,67,76],[45,52,61,64,69,76]);
   let paso=-1,previo=0,terminado=false;
   function musica(t){
     if(previo<.35&&t>=.35){tone(43,.38,.14,0,'triangle');chime(1)}
@@ -1072,11 +1077,19 @@ const Florencia=(()=>{
     paso=i;
     const compas=Math.floor(i/8),n=i%8,a=acordes[compas];
     if(!n){tone(a[0],1.84,.119,0,'triangle');tone(a[1],1.61,.065)}
-    if(compas===13&&n>2)return;
+    if(compas===acordes.length-1&&n>2)return;
     tone(a[[2,3,4,3,5,4,3,1][n]],1.54,n===4?.114:.073);
     if(n===4||!n)tone(a[5]+(n?0:-12),1.97,.086)
   }
-  function frame(t,dt,w,h,c){
+  function frame(reloj,dt,w,h,c){
+    musica(reloj);
+    // Los exteriores conservan íntegros sus tiempos y sus curvas de cámara.
+    const corte=reloj-desdePatio;
+    if(reloj>=desdePatio&&reloj<desdePatio+Interiores.duracion){
+      titulo.style.visibility='hidden';titulo.style.opacity='0';
+      return interiores.frame(corte,dt,w,h,c,destello)
+    }
+    const t=reloj>=desdePatio?reloj-Interiores.duracion:reloj;
     const lejos=t>=2.67,world=lejos?ciudad:casa.world;
     if(lejos){
       let i=0;
@@ -1139,11 +1152,12 @@ const Florencia=(()=>{
     camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[8]=offsetX;camera.projectionMatrix.elements[9]=offsetY;
     camera.updateMatrixWorld();
-    ambiente(c,t,w,h,lejos,k);musica(t);
+    ambiente(c,t,w,h,lejos,k);
     if(t>=25.12&&!terminado){terminado=true;queueMicrotask(fin)}
     return {world,camera}
   }
   function dispose(){
+    interiores.dispose();
     for(const world of [casa.world,ciudad])world.traverse(o=>o.geometry?.dispose())
   }
   return {frame,dispose}
