@@ -148,7 +148,7 @@ function finishBook(){
    chime(2);return
  }
  foot.innerHTML=`<div class="kicker" aria-label="Edición de Abada. Paraíso, canto XV, versos 97 a 99.">Edición de Abada</div><h2>La divina comedia</h2>
- <div class="actions">${btn('book',test?'Ir a la bandeja':'Tengo el marcapáginas','primary','page')}
+ <div class="actions">${btn('book','Ir a los cascabeles','primary','play')}
 </div>`;
  chime(2)
 }

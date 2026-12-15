@@ -13,7 +13,6 @@
 .geoZoom{border:1px solid #e8c18094;background:#0d1929;border-radius:26px;height:44px}
 .geoZoom button{height:42px;width:44px;font:24px/1 Fra,Georgia,serif;color:#ffda8f}
 .geoZoom button:nth-child(2){font:16px/1 Nun,sans-serif;width:54px;height:24px;border-inline:1px solid #cca86f6e;color:#ffe9bb}
-.geoLibro{font-size:.875rem;white-space:nowrap;padding-inline:12px}
 .geoDatos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .geoEje{border:1px solid #e5b77287;border-radius:17px;background:linear-gradient(#1b3042ed,#0d1829);box-shadow:0 8px 18px #0003,inset 0 0 0 3px #0f1c2a;display:grid;grid-template-columns:1.28fr 1fr .9fr;padding:9px 5px 3px}
 .geoEje small{grid-column:span 3;color:#f6cb8c}
@@ -33,7 +32,7 @@
  .geoEje b{font-size:clamp(17px,3vw,25px)}
 }
 @media(max-width:357px),(orientation:landscape) and (max-width:746px){
- .geoLibro{font-size:13px;padding:0 9px}.geoLibro svg{display:none}.geoDatos{gap:5px}.geoEje{padding-inline:1px}.geoBarra{gap:5px}
+ .geoDatos{gap:5px}.geoEje{padding-inline:1px}.geoBarra{gap:5px}
  .geoZoom button{width:37px}.geoZoom button:nth-child(2){width:46px;font-size:14px}
 }
 @media(orientation:landscape) and (max-width:570px){

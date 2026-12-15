@@ -41,7 +41,6 @@ const Atlas=(()=>{
     '<div class="geoEsfera"><canvas aria-label="Bola del mundo" tabindex="0"></canvas>'+
     '<svg class="geoMira" viewBox="-30 -30 60 60" aria-hidden="true"><circle r="15"/><path d="M0 -27V-9M0 9V27M-27 0H-9M9 0H27"/><circle r="3" fill="#b64126"/></svg></div>'+
     '<div class="geoPanel"><div class="geoBarra">'+
-     (listo?'<button class="mini geoLibro">'+ico('page')+'Marcapáginas</button>':'')+
      '<div class="geoZoom"><button aria-label="Alejar">−</button><button aria-label="Restablecer zoom"></button><button aria-label="Acercar">+</button></div></div>'+
      '<div class="geoDatos">'+mandos('Latitud',0)+mandos('Longitud',1)+'</div></div></section>';
    registerExit();
@@ -220,10 +219,7 @@ const Atlas=(()=>{
      b.onlostpointercapture=b.onpointerup=b.onpointercancel=soltar;
      b.onclick=e=>{if(!e.detail&&!advancing&&!pulsado&&!dedos.size){init();ajustar(b);guardar()}}
    }
-   if(listo){
-     $('.geoLibro').onclick=()=>{if(!advancing)modal('La divina comedia',pista(),btn('close','Volver a la bola'))};
-     if(test)solucionTemporal=()=>{soltar();dedos.clear();pos.splice(0,2,...meta);manual=false;actualizar()}
-   }
+   if(listo&&test)solucionTemporal=()=>{soltar();dedos.clear();pos.splice(0,2,...meta);manual=false;actualizar()}
    dialog.addEventListener('close',pedir,{signal:eventos.signal});
    window.addEventListener('blur',soltar,{signal:eventos.signal});
    document.addEventListener('visibilitychange',()=>{if(document.hidden){dedos.clear();soltar();guardar()}else{ultimo=0;pedir()}},{signal:eventos.signal});

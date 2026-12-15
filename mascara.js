@@ -152,7 +152,7 @@ function mascara(){
   const musica=Disco.sonando;
   const frases=musica
     ? ['¡Muy bien! No sé de dónde has sacado este ruido infernal, pero puede que así no nos escuche.',
-       'No estoy a salvo.', 'Él lo juzga todo.', 'En los Arcanos está la clave del Juicio.']
+       'No estoy a salvo.', 'Él lo juzga todo.', 'Los Arcanos conocen el Juicio.']
     : ['No podemos hablar aquí.', 'Él nos está escuchando.', 'Haz algo de ruido y vuelve.'];
   play.innerHTML=`<section class="scene fill miedo">${exitNav()}
     <div class="encuentro">

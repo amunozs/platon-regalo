@@ -5,33 +5,6 @@ const Florencia=(()=>{
  function crear(entorno,cat,{titulo,fin}){
   const {M,Model,group,vec,ease,mix,sat}=entorno;
   const camera=new M.PerspectiveCamera(60,1,.04,490);
-  const casa=Ventana.crear({...entorno,cat,cam:camera},{salida:true});
-  const salon=new Model(0);
-  salon.wall(-1.5,-.975,2.388,1.3,.09,3.04,0xb47c55);
-  salon.wall(-2.06,.54,2.39,.09,3.15,3.08,0xb8a195);
-  for(let i=0;i<6;i++)salon.wall(-1.96+i*.2,-.927,2.37,.009,.006,3,0x71463f);
-  for(const s of [-1,1]){
-    salon.wall(1.51*s,-.86,.921,1,.13,.064,0x865039);
-    for(let i=0;i<9;i++){
-      const x=s*(1.044+i*.047);
-      salon.cyl(x,.457,1+.023*cos(i*2.3),.038,2.65,i%2?0xa44942:0x913841,8,.029)
-    }
-    salon.wall(s*1.22,-.052,1.042,.415,.045,.054,0xe9ac53,.012)
-  }
-  salon.mesh(casa.world);
-  const hojas=[];
-  for(const s of [-1,1]){
-    const eje=group(casa.world,s*.92,-.9,.8),m=new Model(0);
-    for(const a of [.025,.888]){
-      m.wall(-s*a,1.31,0,.059,2.62,.075,0xf5ebce);
-      m.wall(-s*a,1.31,.04,.019,2.62,.011,0xd4a164)
-    }
-    for(const y of [.05,1.53,2.57])m.wall(-s*.46,y,0,.92,.07,.07,0xf1dfbc);
-    m.wall(-s*.84,1.05,.07,.039,.18,.04,0xcb953f,.012);
-    m.wall(-s*.79,1.09,.097,.14,.026,.027,0xffd479,.01);
-    m.mesh(eje);hojas.push({eje,s})
-  }
-  const sombra=new Model(2).ball(0,-.921,1.78,.176,.003,.31,0x684039,18,4).mesh(casa.world);
   const ciudad=new M.Scene();
   ciudad.background=new M.Color(0xffaf79);
   const hueso=0xffefcd,crema=0xeed4a7,siena=0xcc5730,verde=0x284943,
@@ -1017,11 +990,6 @@ const Florencia=(()=>{
     }
     return r
   }
-  const salto=[
-    [0,0,-.923,1.78],[1.23,0,-.923,1.78],[1.48,0,-.923,1.78],
-    [1.84,.01,-.36,1.29],[2.25,.04,.05,.54],[2.74,.06,.27,-.55],
-    [3.51,.18,.61,-2.62],[4.3,.52,1.33,-5.7]
-  ];
   // En cada plano la primera curva es la trayectoria de Platón. La segunda
   // da la órbita, la distancia, la altura y el desplazamiento del encuadre.
   // Los tramos se cortan en movimiento sobre el pulso del acompañamiento.
@@ -1110,9 +1078,9 @@ const Florencia=(()=>{
     }
     cielo(camera,t,plano.salvas,c,w,h)
   }
-  function posicion(t,lejos){
-    const [x,y,z]=curva(lejos?plano.ruta:salto,lejos?t:t*1.52);
-    return vec(x,y+(lejos?.096*sin(4.29*t):0),z)
+  function posicion(t){
+    const [x,y,z]=curva(plano.ruta,t);
+    return vec(x,y+.096*sin(4.29*t),z)
   }
   const luzSol=vec(-119,33,91);
   const polvo=Array.from({length:48},()=>[azar(),azar()*TAU,.26+azar()*.5,azar()+.58]);
@@ -1121,7 +1089,7 @@ const Florencia=(()=>{
     brillo.addColorStop(0,color);brillo.addColorStop(1,'rgba(255,173,79,0)');
     c.fillStyle=brillo;c.fillRect(x-r,y-r,2*r,2*r)
   }
-  function ambiente(c,t,w,h,lejos,k){
+  function ambiente(c,t,w,h){
     c.clearRect(0,0,w,h);
     c.save();
     const u=min(w,h),p=vec();
@@ -1131,26 +1099,21 @@ const Florencia=(()=>{
         destello(c,w*(1+p.x)*.5,h*(1-p.y)*.5,r,color)
     }
     c.globalCompositeOperation='lighter';
-    if(lejos){
-      if(t>20&&t<24)halo(p.copy(camera.position).add(luzSol),.74*u,'rgba(255,143,41,.32)');
-      if(plano.lugar===centro)for(const punto of lamparas){
-        const d=camera.position.distanceTo(punto);
-        if(d<9)halo(punto,u*.54/max(2,d),'rgba(255,139,49,.46)')
-      }
-    }else{
-      for(const bombilla of casa.bombillas)halo(bombilla,u*.11,'rgba(255,156,62,.32)');
-      halo(casa.moon.position,u*.24,'rgba(255,223,150,.22)')
+    if(t>20&&t<24)halo(p.copy(camera.position).add(luzSol),.74*u,'rgba(255,143,41,.32)');
+    if(plano.lugar===centro)for(const punto of lamparas){
+      const d=camera.position.distanceTo(punto);
+      if(d<9)halo(punto,u*.54/max(2,d),'rgba(255,139,49,.46)')
     }
-    if(k>0)for(const [a,b,r,s] of polvo){
+    for(const [a,b,r,s] of polvo){
       const q=(t*1.54+a)%1;
-      const retraso=q*(lejos?.201:.24);
-      if(lejos&&t-retraso<plano.inicio)continue;
-      const v=posicion(t-retraso,lejos);
+      const retraso=q*.201;
+      if(t-retraso<plano.inicio)continue;
+      const v=posicion(t-retraso);
       const f=r*(.28+q),ang=b+t*1.03;
-      v.x+=f*sin(ang);v.y+=.31+f*cos(ang);v.z+=lejos?0:.18;
+      v.x+=f*sin(ang);v.y+=.31+f*cos(ang);
       p.copy(v).project(camera);
       if(abs(p.x)>1||abs(p.y)>1||abs(p.z)>1)continue;
-      c.globalAlpha=k*sin(q*PI)**1.4*.78;
+      c.globalAlpha=sin(q*PI)**1.4*.78;
       const x=w*(1+p.x)*.5,y=h*(1-p.y)*.5,d=s*u*.0037;
       destello(c,x,y,d*4.8,'rgba(255,152,42,.61)');
       c.fillStyle='#ffeab0';c.beginPath();c.moveTo(x,y-d*2.7);c.lineTo(x+d*.63,y);
@@ -1161,7 +1124,7 @@ const Florencia=(()=>{
     const borde=c.createRadialGradient(w/2,h*.48,u*.27,w/2,h*.48,Math.hypot(w,h)*.54);
     borde.addColorStop(0,'rgba(27,10,40,0)');borde.addColorStop(1,'rgba(27,10,40,.35)');
     c.fillStyle=borde;c.fillRect(0,0,w,h);
-    const negro=ease(2.15,2.59,t)-ease(2.74,3.11,t)+ease(24.65,25.09,t);
+    const negro=ease(24.65,25.09,t);
     c.globalAlpha=sat(negro);c.fillStyle='#000';c.fillRect(0,0,w,h);c.restore();
     titulo.style.visibility=t>21.91?'visible':'hidden';
     titulo.style.opacity=String(ease(21.91,22.58,t)*(1-ease(24.65,25.06,t)))
@@ -1177,13 +1140,9 @@ const Florencia=(()=>{
   // Cuatro compases más. El segundo grupo de dos entra con el cuadro.
   acordes.splice(6,0,[38,45,57,62,66,74],[43,50,59,62,67,79],
     [40,47,59,64,67,76],[45,52,61,64,69,76]);
-  let paso=-1,previo=0,terminado=false;
+  let paso=-1,terminado=false;
   function musica(t){
-    if(previo<.35&&t>=.35){tone(43,.38,.14,0,'triangle');chime(1)}
-    if(previo<.96&&t>=.96)Surco.play('miau',.9);
-    if(previo<1.14&&t>=1.14)chime(3);
-    previo=t;
-    const i=Math.floor((t-2.72)/.2);
+    const i=Math.floor(t/.2);
     if(i<0||i===paso||i>=8*acordes.length)return;
     paso=i;
     const compas=Math.floor(i/8),n=i%8,a=acordes[compas];
@@ -1202,15 +1161,18 @@ const Florencia=(()=>{
       reloj-=libro.duracion
     }
     musica(reloj);
-    // Los exteriores conservan íntegros sus tiempos y sus curvas de cámara.
+    // La última luz del libro se abre directamente sobre el Ponte Vecchio.
+    // Las rutas usan el tiempo original del primer plano sobre el Arno.
+    const inicio=reloj;
+    reloj+=planos[0].inicio;
     const corte=reloj-desdePatio;
     if(reloj>=desdePatio&&reloj<desdePatio+Interiores.duracion){
       titulo.style.visibility='hidden';titulo.style.opacity='0';
       return interiores.frame(corte,dt,w,h,c,destello)
     }
     const t=reloj>=desdePatio?reloj-Interiores.duracion:reloj;
-    const lejos=t>=2.67,world=lejos?ciudad:casa.world;
-    if(lejos){
+    const world=ciudad;
+    {
       let i=0;
       while(i+1<planos.length&&t>=planos[i+1].inicio)i++;
       if(plano!==planos[i]){
@@ -1227,59 +1189,42 @@ const Florencia=(()=>{
     cat.base.visible=true;
     const vertical=sat((1.41-w/h)/.96);
     camera.aspect=w/h;
-    const p=posicion(t,lejos),k=ease(1.42,2.14,t*1.52);
+    const p=posicion(t);
     cat.base.position.copy(p);
     cat.animate(t,dt,0,0,false,0);
-    let offsetX=0,offsetY=0;
-    if(!lejos){
-      const q=t*1.52;
-      for(const {eje,s} of hojas)eje.rotation.y=-s*1.52*ease(.53,1.22,q);
-      const agachar=ease(1.04,1.38,q)-ease(1.38,1.62,q);
-      cat.base.scale.set(.86,.86-.24*agachar,.86);
-      cat.base.rotation.set(-.47*(ease(1.36,1.82,q)-ease(1.82,2.74,q))-.14*k,PI-.094*k,-.05*k,'YXZ');
-      cat.planear(t,k,.81*(1-ease(.2,1.21,q)));
-      sombra.visible=q<1.65;
-      const u=ease(.03,3.54,q),arriba=ease(1.29,3.23,q);
-      camera.position.set(.32*(1-u),-.18+.84*arriba,3.57-.14*u+(p.z-1.78)*.93);
-      camera.lookAt(p.x,-.42+.92*arriba,p.z-.14);
-      offsetY=.14+.04*arriba;
-      camera.fov=49+24*vertical+4*k;
-      camera.fov+=max(0,vertical-.77)*8
-    }else{
-      const dir=posicion(t+.09,true).sub(posicion(t-.09,true));
-      const cabeceo=atan2(dir.y,Math.hypot(dir.x,dir.z));
-      const giro=ease(7.56,8.52,t)-ease(8.76,9.12,t);
-      const vuelta=ease(21.09,22.64,t);
-      const curvaCarrusel=ease(14.55,15.92,t)-ease(16.32,17.1,t);
-      const verCamara=ease(9.12,9.63,t)-ease(11.04,11.52,t);
-      const yaw=atan2(dir.x,dir.z),laterales=posicion(t+.22,true).sub(p.clone().multiplyScalar(2)).add(posicion(t-.22,true));
-      const alabeo=sat(.28*(laterales.x*cos(yaw)-laterales.z*sin(yaw)),-.34,.34);
-      cat.base.scale.setScalar(1.36);
-      cat.base.rotation.set(-cabeceo*.82+.04*sin(4.3*t),yaw-.15*giro-.23*vuelta,
-        alabeo+.14*sin(t*3.13)+.08*sin(t*4.6),'YXZ');
-      cat.planear(t,1,-.86*giro-.62*vuelta+.67*curvaCarrusel-verCamara*yaw*.82+.087*sin(3.6*t));
-      const [orbita,d,altura,abajo,lado]=curva(plano.camara,t);
-      const dist=d*(1+.1*vertical);
-      camera.position.set(p.x+sin(orbita)*dist,p.y+altura,p.z+cos(orbita)*dist);
-      camera.lookAt(p.x,p.y+.435,p.z);
-      if(motion)camera.rotateZ((.036*sin(t*2.35)+.14*alabeo)*(1-.8*giro));
-      offsetY=abajo;offsetX=lado*(.67+.33*vertical);
-      camera.fov=51+18*vertical;
-      boveda.position.copy(camera.position);
-      reflejos.position.x=.17*sin(1.38*t)
-    }
+    const offset=.67+.33*vertical;
+    const dir=posicion(t+.09).sub(posicion(t-.09));
+    const cabeceo=atan2(dir.y,Math.hypot(dir.x,dir.z));
+    const giro=ease(7.56,8.52,t)-ease(8.76,9.12,t);
+    const vuelta=ease(21.09,22.64,t);
+    const curvaCarrusel=ease(14.55,15.92,t)-ease(16.32,17.1,t);
+    const verCamara=ease(9.12,9.63,t)-ease(11.04,11.52,t);
+    const yaw=atan2(dir.x,dir.z),laterales=posicion(t+.22).sub(p.clone().multiplyScalar(2)).add(posicion(t-.22));
+    const alabeo=sat(.28*(laterales.x*cos(yaw)-laterales.z*sin(yaw)),-.34,.34);
+    cat.base.scale.setScalar(1.36);
+    cat.base.rotation.set(-cabeceo*.82+.04*sin(4.3*t),yaw-.15*giro-.23*vuelta,
+      alabeo+.14*sin(t*3.13)+.08*sin(t*4.6),'YXZ');
+    cat.planear(t,1,-.86*giro-.62*vuelta+.67*curvaCarrusel-verCamara*yaw*.82+.087*sin(3.6*t));
+    const [orbita,d,altura,abajo,lado]=curva(plano.camara,t);
+    const dist=d*(1+.1*vertical);
+    camera.position.set(p.x+sin(orbita)*dist,p.y+altura,p.z+cos(orbita)*dist);
+    camera.lookAt(p.x,p.y+.435,p.z);
+    if(motion)camera.rotateZ((.036*sin(t*2.35)+.14*alabeo)*(1-.8*giro));
+    camera.fov=51+18*vertical;
+    boveda.position.copy(camera.position);
+    reflejos.position.x=.17*sin(1.38*t);
     camera.updateProjectionMatrix();
-    camera.projectionMatrix.elements[8]=offsetX;camera.projectionMatrix.elements[9]=offsetY;
+    camera.projectionMatrix.elements[8]=lado*offset;camera.projectionMatrix.elements[9]=abajo;
     camera.updateMatrixWorld();
-    ambiente(c,t,w,h,lejos,k);
-    if(lejos)iluminarCielo(t,vertical,w/h,c,w,h);
-    if(libro&&reloj<.56)libro.luz(reloj,w,h,c);
+    ambiente(c,t,w,h);
+    iluminarCielo(t,vertical,w/h,c,w,h);
+    if(libro&&inicio<.56)libro.luz(inicio,w,h,c);
     if(t>=25.12&&!terminado){terminado=true;queueMicrotask(fin)}
     return {world,camera}
   }
   function dispose(){
     libro?.dispose();interiores.dispose();
-    for(const world of [casa.world,ciudad])world.traverse(o=>o.geometry?.dispose())
+    ciudad.traverse(o=>o.geometry?.dispose())
   }
   return {frame,dispose}
  }

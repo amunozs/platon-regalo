@@ -10,7 +10,7 @@ const Revelacion=(()=>{
    const duracion=9.4+extra,world=new M.Scene(),camera=new M.PerspectiveCamera(48,1,.1,520);
    world.background=new M.Color(0x0b162c);
    const raiz=group(world),hojas=group(raiz),piezas=[];
-   const oro=0xf5bd5a,pergamino=0xffe6af,coral=0xad462d;
+   const oro=0xf5bd5a,pergamino=0xffe6af;
    let semilla=643;
    function rnd(){return (semilla=(Math.imul(1664525,semilla)+1013904223)>>>0)/4294967296}
    const cielo=new Model(2);
@@ -41,7 +41,6 @@ const Revelacion=(()=>{
      for(let j=0;j<7;j++)enc.wall(23.4*s,.49,6.42+j*2.83,.41,.81,2.77,pergamino)
    }
    enc.wall(0,-.12,0,.94,.18,54,0x884022);
-   enc.wall(3.21,-.54,28.96,2.62,.18,7.9,coral,0,-.09);
    enc.mesh(hojas);
    rio.wall(0,.14,15.2,46.6,.096,20.3,0x255e74);
    for(let i=0;i<422;i++){

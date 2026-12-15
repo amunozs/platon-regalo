@@ -618,7 +618,6 @@ function bookInk(c,project){
        write('DANTE',68,22,'Fra',ink);write('La divina',152,35);write('comedia',193,36);
        write('✧',255,44,'Fra',ink);write('ABADA',302,16)
      }else{
-       c.fillStyle=ink;c.beginPath();c.moveTo(165,-7);c.lineTo(193,-7);c.lineTo(193,61);c.lineTo(179,49);c.lineTo(165,61);c.fill();
        if(g.coordenadas){
          write('Latitud',95,25,'Fra',ink);write(Atlas.destino[0],143,34);
          write('✦',188,20,'Fra',ink);
@@ -2190,14 +2189,16 @@ function render(now){
      if(!firmamento){
        firmamento=new M.Scene();firmamento.add(cat.base);board.style.zIndex='1'
      }
-     // Cámara baja y ortogonal a la pared. El gato conserva sus articulaciones.
+     // La cámara apunta a las patas. El desplazamiento de la proyección
+     // mantiene el apoyo sobre el astrolabio al subir y bajar la mirada.
      cat.base.visible=true;
      cat.base.position.set(0,0,0);cat.base.rotation.y=PI+v.turn;
      cat.animate(clock,dt,0,0,false,0);
-     cat.vigilar(v.gaze,-.71+.035*sin(clock*1.6),0,clock);
-     cam.position.set(0,1.05,4);cam.lookAt(0,.29,0);
-     cam.fov=360/PI*Math.atan(.74*H/(8*v.height));cam.zoom=1;
-     cam.updateProjectionMatrix();cam.projectionMatrix.elements[9]=2*v.feet/H-1-.48*v.height/(.74*H);
+     cat.vigilar(v.gaze,-.64+.035*sin(clock*1.6)-.16*v.reach,v.reach,clock);
+     const distancia=3.45;
+     cam.position.set(0,distancia*sin(v.pitch),distancia*cos(v.pitch));cam.lookAt(0,0,0);
+     cam.fov=360/PI*Math.atan(.79*H/(2*distancia*v.height));cam.zoom=1;
+     cam.updateProjectionMatrix();cam.projectionMatrix.elements[9]=2*v.feet/H-1;
      cam.updateMatrixWorld();
      if(gpu)gpu.render(firmamento,cam);else fallback.render(firmamento);
      return
@@ -2337,7 +2338,7 @@ function start(kind,num=0,desdeArriba=false){
  if(mode==='premio')chapter.iniciar({M,Model,vec,scene3,maqueta:anexo.maqueta});
  const stage=$('#immersive');stage.append(board,fx);size();
  if(mode==='viaje'){
-   const entorno={M,Model,group,vec,ease,mix,sat,sofa:scene3.getObjectByName('sofa')};
+   const entorno={M,Model,group,vec,ease,mix,sat};
    vuelo=Florencia.crear(entorno,cat,num);
  }
  if(mode==='balcon'){
