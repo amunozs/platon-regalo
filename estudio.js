@@ -27,7 +27,13 @@ const Ampliacion=(()=>{
    const palo=(m,a,b,r,c,n=8)=>m.rod(a,b,r,r,c,n);
    const bola=(m,x,y,z,r,c,n=8)=>m.ball(x,y,z,r,r,r,c,n,6);
    const mueble=(x,z,w,d,h,base=0)=>{block(x,z,w,d,h,base);shadow(x,z,w*.69,d*.73,.57)};
-   const registrar=(o,x,z,w,d,h)=>occlusion.push([o,x,z,w*.5,d*.5,h]);
+   const muebles=new Map();
+   function registrar(o,x,z,w,d,h){
+     const limites=[o,x,z,w*.5,d*.5,h];
+     occlusion.push(limites);
+     if(!muebles.has(o))muebles.set(o,[]);
+     muebles.get(o).push(limites)
+   }
    function plano(m,centro,u,v,col,n=1,k=1){
      const ini=m.p.length/3,normal=vec(...u).cross(vec(...v)).normalize();
      for(let j=0;j<=k;j++)for(let i=0;i<=n;i++){
@@ -436,12 +442,13 @@ const Ampliacion=(()=>{
    surcos.wall(0,.011,-.038,.098,.003,.026,0xf32932);
    for(let i=0;i<4;i++)surcos.wall(.044-.022*i,.011,.035,.015,.003,.018,crema);
    for(let i=0;i<3;i++)surcos.wall(.133,.005,i*.009,.091,.002,.004,0x5d5862);
-   const vinilo=surcos.mesh(discos,px-.023,1.425,pz-.024);
+   const equipo=group(discos);
+   const vinilo=surcos.mesh(equipo,px-.023,1.425,pz-.024);
    palo(aguja,[0,0,0],[0,0,.222],.009,0xe4ddca);
    palo(aguja,[0,0,.222],[-.018,-.015,.248],.011,crema);
    aguja.wall(-.018,-.015,.248,.028,.021,.043,tinta,.005,-.37);
-   const brazo=aguja.mesh(discos,px+.223,1.457,pz-.142);
-   registrar(lp.mesh(discos),px,pz,.696,.729,1.48);mueble(px,pz,.686,.652,1.434);
+   const brazo=aguja.mesh(equipo,px+.223,1.457,pz-.142);
+   lp.mesh(equipo);registrar(equipo,px,pz,.696,.729,1.48);mueble(px,pz,.686,.652,1.434);
    // Mesa de marquetería despejada.
    const mesa=new Model(),mx2=4.985;
    mesa.wall(mx2,1.019,pz,1.129,.077,.599,caoba,.009);
@@ -461,11 +468,14 @@ const Ampliacion=(()=>{
    }
    registrar(mesa.mesh(discos),mx2,pz,1.13,.599,1.067);mueble(mx2,pz,1.13,.599,1.067,.81);
    // Comedero al pie del calendario.
-   paredDiscos.cyl(3.604,.29,-2.42,.125,.57,0x282731,16);
+   const comedero=new Model();
+   comedero.cyl(3.604,.29,-2.42,.125,.57,0x282731,16);
    for(let x of [3.505,3.718]){
      est.cyl(x,.049,-2.151,.101,.085,0x918c84,18,.116);
      est.cyl(x,.092,-2.151,.094,.003,x<3.6?0x7197af:0x905638,18)
    }
+   const tolva=comedero.mesh(discos);
+   muebles.set(tolva,[[tolva,3.604,-2.42,.13,.13,.58]]);
    block(3.604,-2.42,.216,.233,.58);est.mesh(discos);
    // Alfombra de rombos, butaca de círculos y sofá con dos cojines.
    const alfombra=new Model(2),ac=new Model(),asiento=new Model();
@@ -486,7 +496,10 @@ const Ampliacion=(()=>{
      if(j<13)ac.ball(cx-.282+j*.041,.553,z,.014,.002,.014,0x42353a,6,2);
      ac.ball(cx+.206+(j-7.5)*.0046,.527+j*.039,z,.003,.013,.013,0x443738,6,2)
    }
-   registrar(ac.mesh(estudio),cx+.22,cz,.37,.771,1.16);mueble(cx,cz,.72,.722,.551);block(cx+.304,cz,.164,.748,1.16);
+   const butaca=ac.mesh(estudio);
+   registrar(butaca,cx+.22,cz,.37,.771,1.16);
+   muebles.get(butaca).push([butaca,cx,cz,.365,.365,.56]);
+   mueble(cx,cz,.72,.722,.551);block(cx+.304,cz,.164,.748,1.16);
    const ox=4.751,oz=ez-1.19,mostaza=0xcf8731;
    asiento.wall(ox,.256,oz,1.563,.487,.735,0xb3742b,.112);
    asiento.wall(ox,.472,oz-.063,1.493,.158,.651,0xe29b39,.075);
@@ -633,11 +646,70 @@ const Ampliacion=(()=>{
      aspa.wall(.478*sin(a),.018,.478*cos(a),.134,.025,.767,0x50464a,.012,a,.02,-.147)
    }
    const ventilador=aspa.mesh(estudio,4.27,2.732,centroZ+.15);
-   function mostrar(cam,s,mapa,tiempo,interior,autoPasillo=false){
+   // Tras las cuatro paredes, prolongar el parqué y el yeso para los giros amplios.
+   const contorno=group(estudio),borde=new Model();
+   pared(borde,1.16,-.69,9.94,PI/2);pared(borde,7.02,-.69,9.94,-PI/2);
+   pared(borde,4.09,4.28,5.86,PI);pared(borde,4.09,-5.66,5.86,0);
+   plano(borde,[4.09,3.13,-.69],[5.86,0,0],[0,0,9.94],yeso,12,16);
+   borde.mesh(contorno);
+   // Apartar sólo el mueble que corta el segmento entre el objetivo y el lomo.
+   const materiales=new WeakMap();
+   function atenuar(objeto,espacio){
+     const t=max(0,min(1,(espacio-.045)/.17));
+     objeto.visible=gpu?t>0:t>.45;
+     if(!gpu)return;
+     // El material de la casa es compartido. Sólo el obstáculo se desvanece.
+     objeto.traverse(n=>{
+       if(!n.isMesh)return;
+       let par=materiales.get(n);
+       if(t===0||t===1){
+         if(par)n.material=par.normal;
+         return
+       }
+       if(!par){
+         const tenue=n.material.clone();
+         tenue.transparent=true;
+         par={normal:n.material,tenue};materiales.set(n,par)
+       }
+       n.material=par.tenue;
+       n.material.opacity=t*t*(3-2*t)
+     })
+   }
+   function despejar(p,s,activa){
+     for(const [objeto,cajas] of muebles){
+       let espacio=1;
+       if(activa)for(const [,x,z,a,b,h] of cajas){
+         for(let j=0;j<14;j++){
+           const t=j/14;
+           const dx=p.x+(s.x-p.x)*t-x,dz=p.z+(s.z-p.z)*t-z;
+           const dy=p.y+(s.y+.33-p.y)*t-h;
+           espacio=min(espacio,max(abs(dx)-a,abs(dz)-b,dy))
+         }
+       }
+       atenuar(objeto,espacio)
+     }
+   }
+   function mostrar(cam,s,mapa,tiempo,interior,autoPasillo=false,autoEstudio=false){
      vinilo.visible=!!g.vinilo;
      if(Disco.sonando&&motion)vinilo.rotation.y=-tiempo*TAU*33/60;
      brazo.rotation.y=g.vinilo?-.28-.08*(Disco.pista+Disco.avance):0;
      const p=cam.position;
+     atenuar(armario,autoEstudio?p.x-2.98:1);
+     paredTV.visible=!autoEstudio||p.x>2.35;
+     ventana.visible=!autoEstudio||p.z<fachada-.29;
+     lateral.visible=!autoEstudio||p.x<5.39;
+     // Conservar el pasillo cuando la línea de visión pasa por el hueco real.
+     function enHueco(z){
+       const t=p.z<s.z?min(1,max(0,(z-s.z)/(p.z-s.z))):1;
+       const x=s.x+(p.x-s.x)*t;
+       return x>2.7&&x<3.49
+     }
+     const trasPuerta=autoEstudio&&p.z< -2.75&&(!enHueco(-2.86)||!enHueco(-3.33));
+     paso.visible=discos.visible=!trasPuerta;
+     lampara.visible=!autoEstudio||p.x<5.07||abs(p.z-pieZ)>.32;
+     contorno.visible=trasPuerta||p.z> -2.86&&(!paredTV.visible||!ventana.visible||!lateral.visible);
+     despejar(p,s,autoEstudio);
+
      // Abrir solo el lado que queda entre la cámara y Platón al retroceder.
      norte.visible=!autoPasillo||p.z> -4.27;
      fondo.visible=!autoPasillo||p.x> -2.04;
@@ -650,13 +722,13 @@ const Ampliacion=(()=>{
      // tanto Platón como el objetivo están dentro de la misma estancia.
      const dentro=interior&&!mapa&&s.z> -2.79&&p.z> -2.79;
      estudio.visible=suelo.visible=mapa||interior&&!(dentro&&s.x<2.2&&p.x<2.2);
-     corredor.visible=interior||p.z> -3.28;
+     corredor.visible=!trasPuerta&&(interior||p.z> -3.28);
      techo.visible=p.y<3.07;
      ventilador.visible=p.y<2.53;ventilador.rotation.y=tiempo*.14;
-     return !(dentro&&s.x>2.28&&p.x>2.28)
+     return !trasPuerta&&!(dentro&&s.x>2.28&&(p.x>2.28||autoEstudio))
    }
-   const interiores=[corredor,norte,fondo,final,techo,estudio,suelo,ventilador];
-   return {suelo,mostrar,corredor,margen,interiores,maqueta}
+   const interiores=[corredor,norte,fondo,final,techo,estudio,suelo,ventilador,armario,paredTV,ventana,lateral,paso,discos,lampara,tolva];
+   return {suelo,mostrar,corredor,margen,contorno,interiores,maqueta}
  }
  return {crear,luz,salientes}
 })();

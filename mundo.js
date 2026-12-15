@@ -457,11 +457,10 @@ function floor(){
  // En el estudio cada módulo se entrelaza en bloques de cinco por tres.
  // El hueco central se completa con dos tablillas cortas.
  const h=.035,modulo=8*h;
- for(let i=0;i*modulo<5.62-2.28;i++)for(let j=0;j*modulo<Z+2.86;j++){
-   const x=2.28+i*modulo,z=-2.86+j*modulo;
+ function tarima(x,z,finX,finZ){
    const pieza=(a,b,n,v)=>{
      const u=x+h*a,q=z+h*b;
-     if(u<5.62&&q<Z)tile(u,q,min(5.62-u,v?h:n*h),min(Z-q,v?n*h:h),0xc58b55,rnd()*.245-.03,v)
+     if(u<finX&&q<finZ)tile(u,q,min(finX-u,v?h:n*h),min(finZ-q,v?n*h:h),0xc58b55,rnd()*.245-.03,v)
    };
    for(let k=0;k<3;k++){
      pieza(0,k,5,0);pieza(5+k,0,5,1);
@@ -469,6 +468,8 @@ function floor(){
    }
    for(let k=0;k<2;k++)pieza(3+k,3,2,1)
  }
+ for(let i=0;i*modulo<5.62-2.28;i++)for(let j=0;j*modulo<Z+2.86;j++)
+   tarima(2.28+i*modulo,-2.86+j*modulo,5.62,Z);
  acabar(anexo.suelo);
  // Continuar el parqué hasta los márgenes de los giros en formato apaisado.
  const semilla=seed;
@@ -477,6 +478,14 @@ function floor(){
    if(j< -21||i< -10||i>=18)baldosa(i,j)
  }
  acabar(anexo.margen);
+ // Sólo se dibujan las franjas exteriores cuando el objetivo rebasa una pared.
+ f=new Model(2);grain=[];
+ function franja(x0,x1,z0,z1){
+   for(let x=x0;x<x1-.001;x+=modulo)for(let z=z0;z<z1-.001;z+=modulo)tarima(x,z,x1,z1)
+ }
+ franja(1.16,2.28,-2.86,Z);franja(5.62,7.02,-2.86,Z);
+ franja(1.16,7.02,Z,Z+1.4);franja(1.16,7.02,-5.66,-2.86);
+ acabar(anexo.contorno);
  seed=semilla;
  function acabar(root){
  const planks=f.mesh(root);
@@ -1347,8 +1356,8 @@ function movement(dt){
  if(userLook)effect=0;
  if(effect>0&&norm<.09){s.yaw=turn(s.yaw,scrollX,1-exp(-5.4*dt));effect-=dt}
  else if(effect>0&&norm>.09)effect=max(0,effect-dt*.24)
- if(!automatica&&keys.has('KeyQ'))s.yaw+=dt*2;
- if(!automatica&&keys.has('KeyE'))s.yaw-=dt*2;
+ const giroTeclas=Number(keys.has('KeyQ'))-Number(keys.has('KeyE'));
+ if(giroTeclas&&!wide&&!listening&&enabled&&!advancing)girarVista(giroTeclas*dt*2,0);
  const referencia=referenciaMando(x,z);
  const cy=cos(referencia),sy=sin(referencia),rate=keys.has('ShiftLeft')?3.56:1.93;
  let ax=(x*cy+z*sy)*rate,az=(z*cy-x*sy)*rate;
@@ -1362,7 +1371,14 @@ function movement(dt){
  if(hypot(ax,az)>.12)s.angle=turn(s.angle,atan2(ax,az),1-exp(-15*dt));
  const last=s.y;
  s.vy-=10.1*dt;s.y+=s.vy*dt;
+ const anteriorX=s.x,anteriorZ=s.z;
  walk(s.vx*dt,s.vz*dt);
+ const m=seguimiento.manual;
+ if(m&&!userLook&&!giroTeclas&&norm>.09){
+   m.avance+=min(1.93*dt,hypot(s.x-anteriorX,s.z-anteriorZ));
+   m.peso=1-ease(.10,1.52,m.avance);
+   if(m.peso===0)seguimiento.manual=null
+ }
  let ground=floorAt(s.x,max(last,s.y),s.z,.064);
  if(s.vy<=0&&s.y<=ground){
   if(!s.ground&&s.vy< -1.5){landing=1;tone(42,.16,.122);tone(52,.09,.078,.042)}
@@ -1469,9 +1485,9 @@ const tabiques=[
  [-2.25,-1.99,-.06,1.59],[-1.28,-.65,-4.55,-4.26,'norte'],
  [1.207,1.87,2.284,2.563],
  // Hoja abierta, armario y baldas altas del estudio.
- [2.28,2.69,-2.91,-1.92],[2.28,2.98,-1.562,Z],[3.65,5.6,-2.84,-2.59]
+ [2.28,2.69,-2.91,-1.92,'armario'],[2.28,2.98,-1.562,Z,'armario'],[3.65,5.6,-2.84,-2.59]
 ];
-function ajustarVista(s,p,anticipar=false,pasillo=0){
+function ajustarVista(s,p,anticipar=false,pasillo=0,estudio=0){
  const dx=p.x-s.x,dz=p.z-s.z,d=hypot(dx,dz);
  if(d<.001)return 0;
  const ux=dx/d,uz=dz/d;
@@ -1483,8 +1499,8 @@ function ajustarVista(s,p,anticipar=false,pasillo=0){
  // El giro sigue limitado por las jambas y el tabique entre ambas puertas.
  const extensionX=pasillo*ease(.48,.91,abs(ux))*.76;
  const extensionZ=pasillo*ease(.1,.77,-uz)*.78;
- const paralelo=pasillo*ease(.58,.94,abs(ux));
- const centrado=pasillo*ease(.76,.97,abs(uz));
+ const paralelo=max(pasillo*ease(.58,.94,abs(ux)),estudio*ease(.72,.97,abs(ux)));
+ const centrado=max(pasillo*ease(.76,.97,abs(uz)),estudio*ease(.72,.97,abs(uz)));
  let largo=d;
  for(let i=1;i<=32;i++){
    const r=(d+.11)*i/32;
@@ -1492,6 +1508,7 @@ function ajustarVista(s,p,anticipar=false,pasillo=0){
    const x=s.x+r*ux,z=s.z+r*uz;
    for(const [x0,x1,z0,z1,lado] of tabiques){
      let gx=max(x0-x,x-x1),gz=max(z0-z,z-z1);
+     if(estudio&&lado==='armario')gx=max(x0-x,x-mix(x1,2.34,estudio));
      if(pasillo){
        if(lado==='norte')gz=z-z1+extensionZ+max(0,z1-s.z+.12)*paralelo;
        if(lado==='oeste')gx=x-x1+extensionX*ease(3.32,3.54,-z);
@@ -1501,7 +1518,7 @@ function ajustarVista(s,p,anticipar=false,pasillo=0){
      // En las esquinas de las jambas importa la distancia al vértice.
      const borde=max(gx,gz);
      const gap=pasillo&&gx>0&&gz>0?mix(borde,sqrt(gx*gx+gz*gz),pasillo):borde;
-     const holgura=pasillo?d*max(centrado*ease(.02,.2,gx),paralelo*ease(.02,.2,gz)):0;
+     const holgura=centrado||paralelo?d*max(centrado*ease(.02,.2,gx),paralelo*ease(.02,.2,gz)):0;
      if(anticipar||gap<.30)largo=min(largo,max(.015,r-.155+factor*max(0,gap-.045)+holgura))
    }
  }
@@ -1509,7 +1526,7 @@ function ajustarVista(s,p,anticipar=false,pasillo=0){
  // el lomo de Platón. Si no queda altura libre se acorta también el brazo.
  const lomo=s.y+.34*escalaPlaton;
  let pendiente=0;
- for(const [,x,z,a,b,h] of occlusion){
+ if(estudio<1)for(const [,x,z,a,b,h] of occlusion){
    if(h+.13<=lomo)continue;
    const margen=max(abs(s.x-x)-a,abs(s.z-z)-b);
    if(margen<=0)continue;
@@ -1524,6 +1541,7 @@ function ajustarVista(s,p,anticipar=false,pasillo=0){
  }
  // Al elevarse sigue por debajo del dintel, los ventiladores y el
  // aire acondicionado. Sólo un salto desde un mueble alto supera esa cota.
+ pendiente*=1-estudio;
  const aire=(1-ease(.78,1.66,abs(s.x+.83)))*ease(-.18,.79,s.z);
  const alto=min(2.96,max(2.396-.14*aire,lomo+mix(1.02,.76,aire)));
  p.y=min(alto,max(p.y,lomo+.94*ease(1.56,.24,largo),lomo+min(1.91,pendiente*largo)));
@@ -1535,7 +1553,7 @@ function ajustarVista(s,p,anticipar=false,pasillo=0){
 // Mientras el dedo siga apuntando al mismo sitio, Platón mantiene su rumbo.
 let automatica=true;
 const seguimiento={
- base:0, palanca:null, rumbo:0, marcha:0, reposo:0,
+ base:0, palanca:null, rumbo:0, marcha:0, reposo:0, manual:null, anguloVista:null,
  objeto:null, permanencia:0, giro:0, distancia:null, altura:null, inclinacion:null, apertura:null
 };
 const intereses={
@@ -1547,6 +1565,7 @@ const intereses={
 function reiniciarSeguimiento(){
  const f=seguimiento;
  f.palanca=null;
+ f.manual=f.anguloVista=null;
  f.rumbo=state.yaw;
  f.marcha=f.reposo=f.permanencia=f.giro=0;
  f.objeto=f.distancia=f.altura=f.inclinacion=f.apertura=null
@@ -1555,7 +1574,7 @@ function mostrarCamara(){
  const boton=$('#autoCam');
  boton.setAttribute('aria-pressed',String(automatica&&!wide));
  boton.setAttribute('aria-label',automatica&&!wide?'Pasar a cámara libre':'Activar cámara automática');
- $('#orbit').classList.toggle('sinGiro',automatica||wide)
+ $('#orbit').classList.toggle('sinGiro',wide)
 }
 function cambiarCamara(){
  if(listening||guiding||advancing)return;
@@ -1589,6 +1608,22 @@ function referenciaMando(x,z){
    }
  }
  return f.base
+}
+// El arrastre parte del encuadre actual y comparte el mismo brazo de cámara.
+// Al soltar, sólo el desplazamiento real de Platón devuelve el control al seguimiento.
+function girarVista(dx,dy){
+ const f=seguimiento;
+ if(automatica){
+   let m=f.manual;
+   if(!m)m=f.manual={avance:0,peso:1,vertical:0};
+   const actual=atan2((f.altura??chaseY+1.6)-chaseY-.35,f.distancia??2);
+   m.vertical=sat(m.vertical*m.peso+dy,min(.015-actual,0),max(1.27-actual,0));
+   m.margen=f.inclinacion;
+   m.apertura=f.apertura;
+   m.avance=0;m.peso=1;
+   f.giro=0;effect=coverT=0
+ }else state.pitch=sat(state.pitch+dy,-.08,.996);
+ state.yaw+=dx
 }
 function seguirRumbo(dt){
  const s=state,f=seguimiento;
@@ -1638,7 +1673,8 @@ function seguirRumbo(dt){
  // En una media vuelta, elegir el lado con más espacio para el giro.
  if(s.z<=-3.48&&!puerta&&abs(giro)>2.58&&cos(s.yaw+giro*.5)>0)giro-=Math.sign(giro)*TAU;
  const limite=saliendo?3.8:entrando?3.5:andando?2.65:2.1;
- const velocidadObjetivo=sat(giro*(saliendo?6:4.5),-limite,limite);
+ const ayuda=f.manual?(andando?1-f.manual.peso:0):1;
+ const velocidadObjetivo=ayuda*sat(giro*(saliendo?6:4.5),-limite,limite);
  f.giro=damp(f.giro,velocidadObjetivo,16,dt);
  s.yaw+=f.giro*dt;
  if(objeto==='mascara'&&(s.z> -3.36||sin(s.yaw)<.06))return null;
@@ -1650,13 +1686,18 @@ function camaraAutomatica(dt,small){
  const sx=sin(s.yaw),sz=cos(s.yaw);
  const umbral=ease(.77,1.94,-s.z)*ease(.76,.24,min(abs(s.x-3.13),abs(s.x+1.08)));
  const pasillo=roaming?max(ease(1.74,3.15,-s.z),umbral*.68):0;
+ const estudio=roaming?ease(2.26,2.78,s.x)*ease(-2.87,-2.51,s.z):0;
+ const interior=max(estudio,pasillo);
  const largo=mix(small?2.22:2.48,small?2.62:2.82,pasillo);
  const ojo=cam.position;
- const altura=chaseY+mix(1.93,1.42,pasillo);
+ const altura=chaseY+mix(mix(1.93,1.51,estudio),1.42,pasillo);
  ojo.set(s.x+sx*largo,altura,s.z+sz*largo);
- ajustarVista(s,ojo,true,pasillo);
+ ajustarVista(s,ojo,true,pasillo,estudio);
  // Recoger el brazo al encontrar una pared y extenderlo gradualmente al salir.
- const limite=hypot(ojo.x-s.x,ojo.z-s.z);
+ // Reservar sitio para mirar por encima del lomo incluso pegado al armario.
+ const fisico=hypot(ojo.x-s.x,ojo.z-s.z);
+ const minimo=1.42*estudio;
+ const limite=max(fisico,minimo);
  let libre=limite;
  // Anticipar el cruce del marco para acercarse antes de doblar la esquina.
  if(!wide&&(abs(f.giro)>.1||pasillo&&abs(s.vz)>.1)){
@@ -1664,29 +1705,33 @@ function camaraAutomatica(dt,small){
      const futuro={x:s.x+s.vx*t,y:s.y,z:s.z+s.vz*t};
      const yaw=s.yaw+f.giro*t;
      const prueba=vec(futuro.x+largo*sin(yaw),ojo.y,futuro.z+largo*cos(yaw));
-     ajustarVista(futuro,prueba,true,pasillo);
+     ajustarVista(futuro,prueba,true,pasillo,estudio);
      const espacio=hypot(prueba.x-futuro.x,prueba.z-futuro.z);
-     libre=min(libre,espacio+(3-pasillo)*t)
+     libre=min(libre,max(espacio,minimo)+(3-pasillo)*t)
    }
  }
  const rapidez=libre<f.distancia?mix(15,17,pasillo):5.6;
- f.distancia=min(limite,damp(f.distancia??libre,libre,rapidez,dt));
+ // El contorno prolongado del estudio da margen para suavizar el paso por las jambas.
+ const extra=estudio*sat(min(s.x-1.22,4.2-s.z,6.96-s.x)-minimo,0,.32);
+ f.distancia=min(limite+extra,damp(f.distancia??libre,libre,rapidez,dt));
  // Mantener la línea de visión al bajar la cámara cerca de una puerta.
- const cercaMarco=pasillo*ease(2.3,.74,f.distancia);
+ const cercaMarco=interior*ease(2.3,.74,f.distancia);
  const alturaDeseada=ojo.y-.43*cercaMarco;
  const alturaMaxima=chaseY+.38+.71*f.distancia;
  f.altura=damp(f.altura??alturaDeseada,alturaDeseada,7+3*pasillo,dt);
- f.altura=mix(max(f.altura,alturaDeseada),min(f.altura,alturaMaxima),pasillo);
+ const alSubir=mix(max(f.altura,alturaDeseada),f.altura,f.manual?.peso??0);
+ f.altura=mix(alSubir,min(f.altura,alturaMaxima),interior);
  ojo.set(s.x+sx*f.distancia,f.altura,s.z+sz*f.distancia);
  const cerca=ease(1.7,.15,f.distancia);
  const alGato=atan2(ojo.y-chaseY-.35,f.distancia);
  let margen=mix(small?.216:.155,small?.208:.17,pasillo)+.06*cercaMarco;
- let apertura=(small?70:60)+cerca*(13+10*pasillo);
+ let apertura=(small?70:60)+cerca*(13+10*interior);
  if(punto){
    const dx=ojo.x-punto[0],dz=ojo.z-punto[2];
    const frente=dx*sx+dz*sz;
    const lateral=abs(dx*sz-dz*sx);
-   const visible=ease(.55,.14,lateral/max(.1,frente))*ease(.32,.73,f.permanencia);
+   const delante=mix(1,ease(-.15,.28,frente-f.distancia),estudio);
+   const visible=delante*ease(.55,.14,lateral/max(.1,frente))*ease(.32,.73,f.permanencia);
    const alObjeto=atan2(ojo.y-punto[1],frente);
    // En una repisa alta, abrir el campo antes de perder de vista las patas.
    const amplitud=max(0,alGato-alObjeto);
@@ -1694,8 +1739,28 @@ function camaraAutomatica(dt,small){
    apertura=mix(apertura,max(apertura,necesaria),visible);
    margen=mix(margen,sat(amplitud*.49,.13,.68),visible)
  }
+ if(f.manual)margen=mix(margen,f.manual.margen??margen,f.manual.peso);
  f.inclinacion=damp(f.inclinacion??margen,margen,6,dt);
- const inclinacion=alGato-f.inclinacion;
+ let inclinacion=alGato-f.inclinacion;
+ const m=f.manual;
+ if(m){
+   // La altura y la distancia recorren un arco alrededor del lomo.
+   const delta=m.vertical*m.peso;
+   const radio=hypot(f.distancia,ojo.y-chaseY-.35);
+   const angulo=sat(alGato+delta,min(.015,alGato),max(1.27,alGato));
+   const brazo=max(.015,min(f.distancia,radio*cos(angulo)));
+   ojo.set(s.x+sx*brazo,min(2.96,chaseY+.35+brazo*Math.tan(angulo)),s.z+sz*brazo);
+   inclinacion=atan2(ojo.y-chaseY-.35,brazo)-f.inclinacion;
+   apertura=mix(apertura,m.apertura??apertura,m.peso)
+ }
+ // Limitar el cabeceo al recuperar el seguimiento junto a un obstáculo.
+ // El gesto directo siempre manda y no acumula retraso.
+ if(f.anguloVista!==null&&(!m||m.avance>0)){
+   const cambio=inclinacion-f.anguloVista;
+   const paso=1.65*dt;
+   inclinacion-=sat(cambio-sat(cambio,-paso,paso),-.17,.17)
+ }
+ f.anguloVista=inclinacion;
  const vista=vec(ojo.x-sx*cos(inclinacion)*2,ojo.y-sin(inclinacion)*2,ojo.z-sz*cos(inclinacion)*2);
  f.apertura=damp(f.apertura??apertura,apertura,7,dt);
  proyectarCasa(vista,f.apertura)
@@ -1879,7 +1944,8 @@ function positionCamera(dt){
  if(interior&&obstacles.some(o=>o.bottom>s.y+.57*escalaPlaton&&nearBox(o,s.x,s.z,.27)))cam.layers.enable(1);
  else cam.layers.disable(1);
  const autoPasillo=mode==='play'&&automatica&&roaming&&s.z< -1.74&&cam.position.y<3.12;
- salon.visible=anexo.mostrar(cam,mode==='calendario'?cam.position:s,mapa,clock,interior,autoPasillo);
+ const autoEstudio=mode==='play'&&automatica&&roaming&&s.x>2.28&&s.z> -2.87&&cam.position.y<3.12;
+ salon.visible=anexo.mostrar(cam,mode==='calendario'?cam.position:s,mapa,clock,interior,autoPasillo,autoEstudio);
  for(const [object,k,limit,sign]of walls){
   // Los objetos que sobresalen de la pared también pueden tapar la cámara.
   const airConditioner=limit===Z&&cam.position.y>2.31&&abs(cam.position.x+.829)<.87;
@@ -2123,14 +2189,23 @@ function controls(){
  on(pad,'pointerdown',e=>{e.preventDefault();drive=e.pointerId;pad.setPointerCapture(drive);moveStick(e);init()});
  on(pad,'pointermove',moveStick);
  for(let n of ['pointerup','pointercancel','lostpointercapture'])on(pad,n,e=>{if(e.pointerId===drive)clearPad()});
- on(view,'pointerdown',e=>{if(automatica||wide||look!==null)return;px=e.clientX;py=e.clientY;userLook=true;look=e.pointerId;view.setPointerCapture(look);init()});
+ on(view,'pointerdown',e=>{
+   if(wide||look!==null||listening||guiding||advancing||!enabled)return;
+   px=e.clientX;py=e.clientY;look=e.pointerId;
+   view.setPointerCapture(look);init()
+ });
  on(view,'pointermove',e=>{
-   if(e.pointerId!==look||automatica||wide||listening)return;
-   state.yaw-=(e.clientX-px)*4.4/min(780,W);
-   state.pitch=sat(state.pitch+(e.clientY-py)*2.5/H,-.08,.996);
+   if(e.pointerId!==look||wide||listening||guiding||advancing||!enabled)return;
+   const dx=e.clientX-px,dy=e.clientY-py;
+   if(!userLook&&hypot(dx,dy)<3)return;
+   userLook=true;
+   girarVista(-dx*4.4/min(780,W),dy*2.5/H);
    px=e.clientX;py=e.clientY
  });
- on(view,'lostpointercapture',()=>{look=null;userLook=false});
+ function soltarVista(){look=null;userLook=false}
+ for(const n of ['pointerup','pointercancel','lostpointercapture']){
+   on(view,n,e=>{if(e.pointerId===look)soltarVista()})
+ }
  function map(){if(listening||guiding||advancing)return;setMap(!wide)}
  on($('#autoCam'),'click',cambiarCamara);
  for(const [id,act] of [['#over',map],['#miaow',meow],['#leap',jump]]){
@@ -2145,8 +2220,8 @@ function controls(){
    keys.add(e.code);if(!e.repeat){if(e.code==='Space')jump();if(e.code==='KeyM')meow();if(e.code==='KeyV')map();}
  });
  on(window,'keyup',e=>keys.delete(e.code));
- on(window,'blur',()=>{keys.clear();clearPad()});
- on(document,'visibilitychange',()=>{keys.clear();clearPad();stash()});
+ on(window,'blur',()=>{keys.clear();clearPad();soltarVista()});
+ on(document,'visibilitychange',()=>{keys.clear();clearPad();soltarVista();stash()});
  unbind=()=>{abort.abort();keys.clear();clearPad();userLook=false}
 }
 function montarCasa(){
