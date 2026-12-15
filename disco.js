@@ -2,14 +2,11 @@
 const CaraA={
   artist:'Los Gatarrakos',
   tracks:[
-    {title:'Dreamies por la mañana',recordings:[
-      {label:'Versión original',src:null},
-      {label:'Pronunciación en inglés',src:null}
-    ]},
-    {title:'Estoy harto de los humanos',recordings:[{src:null}]},
-    {title:'No soy tu peluche',recordings:[{src:null}]},
-    {title:'Todo el día durmiendo',recordings:[{src:null}]},
-    {title:'Arañazos en el sofá',recordings:[{src:null}]}
+    {title:'Dreamies por la mañana',recordings:[{src:'audio/gatarrakos/_dame_dreamies_ya.mp3'}]},
+    {title:'Estoy harto de los humanos',recordings:[{src:'audio/gatarrakos/harto_de_humanos.mp3'}]},
+    {title:'No soy tu peluche',recordings:[{src:'audio/gatarrakos/no_soy_tu_peluche.mp3'}]},
+    {title:'Todo el día durmiendo',recordings:[{src:'audio/gatarrakos/no_me_pienso_levantar.mp3'}]},
+    {title:'Arañazos en el sofá',recordings:[{src:'audio/gatarrakos/gomaespuma_en_el_sal_n.mp3'}]}
   ]
 };
 const Surco=(()=>{
@@ -45,8 +42,7 @@ const Surco=(()=>{
 })();
 
 
-// Un reproductor para toda la casa. Hasta recibir las grabaciones, cada
-// surco sin archivo se puede recorrer en silencio durante tres minutos.
+// Un reproductor para toda la casa.
 const Disco=(()=>{
   const media=new Audio(),temas=CaraA.tracks;
   let pista=0,version=0,activo=false,inicio=0,segundos=0,anterior=0;
@@ -358,8 +354,8 @@ function vinyl(){
         brazo.setAttribute('aria-valuenow',n+1);
         mueble.classList.toggle('activo',Disco.sonando);
         tocar.innerHTML=Disco.sonando?'Ⅱ &nbsp; Pausa':ico('play')+'Reproducir';
-        version.hidden=n!==0;
-        version.textContent=CaraA.tracks[0].recordings[1-Disco.version].label;
+        version.hidden=n!==0||!CaraA.tracks[0].recordings[1-Disco.version]?.src;
+        version.textContent=CaraA.tracks[0].recordings[1-Disco.version]?.label||'';
       }
       if(t-ultimo>42||arrastre){
         const posicion=n+(arrastre?0:Disco.avance);
