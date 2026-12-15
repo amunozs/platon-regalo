@@ -12,15 +12,42 @@ const Parrilla=(()=>{
    return (h>>>0)===154529568
  }
  function trazado(M){
-   const puntos=[[0,0],[0,105],[-33,176],[-115,166],[-153,77],[-245,103],[-303,46],
-    [-260,-35],[-149,-49],[-112,-139],[-43,-185],[3,-128],[0,-65]];
-   const curva=new M.CatmullRomCurve3(puntos.map(([x,z])=>new M.Vector3(x,0,z)),true);
-   curva.arcLengthDivisions=2400;
-   const largo=round(curva.getLength()),eje=[];
-   const indice=d=>((d%largo)+largo)%largo;
-   for(let i=0;i<largo;i++){
-     const {x,z}=curva.getPointAt(i/largo),v=curva.getTangentAt(i/largo);
-     eje.push({x,z,a:atan2(v.x,v.z)})
+   // La distancia del simulador se mide en unidades de coche. Los puntos
+   // del recorrido están en la misma planta y a las mismas alturas que la casa.
+   const escala=78;
+   const hitos={},nodos=[];
+   function tramo(nombre,...puntos){
+     hitos[nombre]=nodos.length;
+     for(const [x,z,y=.009]of puntos)nodos.push(new M.Vector3(x,y,z))
+   }
+   tramo('balda',[5.255,2.52,2.415],[5.255,2.19,2.415],[5.255,1.77,2.415],[5.255,1.46,2.411]);
+   tramo('libros',[5.244,1.09,2.342],[5.163,.69,2.18],[4.99,.362,1.965],
+     [4.67,.223,1.774],[4.382,.366,1.599],[4.368,.681,1.427],
+     [4.562,.946,1.26],[4.708,1.253,1.073]);
+   tramo('mesa',[4.736,1.573,.928],[4.721,1.879,.898],[4.74,2.184,.898],
+     [4.67,2.445,.898],[4.446,2.558,.89]);
+   tramo('bajada',[4.147,2.56,.837],[3.768,2.53,.705],[3.451,2.313,.547],
+     [3.345,1.926,.388],[3.449,1.478,.209],[3.678,1.013,.061]);
+   tramo('estudio',[3.777,.568],[3.648,.094],[3.348,-.452],[3.398,-1.06],[3.551,-1.53],
+     [3.343,-1.86],[3.199,-2.289],[3.166,-2.808]);
+   tramo('puerta',[3.146,-3.279],[3.029,-3.627],[2.745,-3.829]);
+   tramo('pasillo',[2.239,-3.895],[1.258,-3.895],[.167,-3.895],[-.53,-3.887]);
+   tramo('salon',[-.929,-3.723],[-1.126,-3.337],[-1.132,-2.855],[-.977,-2.408],[-.583,-2.13]);
+   tramo('sillas',[-.05,-1.967],[.428,-1.851],[.826,-1.838],[1.042,-1.659],
+     [1.124,-1.29],[1.056,-.968],[.801,-.806],[.259,-.77],[-.285,-.84],[-.825,-.765]);
+   tramo('sofa',[-1.204,-.473],[-1.421,-.035],[-1.49,.564],[-1.491,1.319],[-1.482,1.983]);
+   tramo('ventana',[-1.397,2.323],[-1.118,2.517],[-.692,2.554],[-.077,2.546],[.334,2.425],[.583,2.105]);
+   tramo('recta',[.64,1.694],[.64,1.055],[.64,.507],[.64,.184]);
+   const curva=new M.CatmullRomCurve3(nodos,false,'centripetal');
+   curva.arcLengthDivisions=(nodos.length-1)*60;
+   const dist=curva.getLengths(),origen=34;
+   const largo=round(dist.at(-1)*escala)-origen,eje=[];
+   for(const nombre in hitos)hitos[nombre]=round(dist[hitos[nombre]*60]*escala)-origen;
+   const indice=d=>recorta(d+origen,0,largo+origen);
+   for(let i=0;i<=largo+origen;i++){
+     const u=i/(largo+origen);
+     const v=curva.getTangentAt(u),p=curva.getPointAt(u).multiplyScalar(escala);
+     eje.push({x:p.x,y:p.y,z:p.z,a:atan2(v.x,v.z),inclinacion:-Math.asin(v.y)})
    }
    function giro(d,b=6){
      const delta=eje[indice(round(d)+b)].a-eje[indice(round(d)-b)].a;
@@ -29,9 +56,11 @@ const Parrilla=(()=>{
    function punto(d,l=0){
      const i=floor(d),u=d-i,p=eje[indice(i)],q=eje[indice(i+1)];
      const a=p.a+atan2(sin(q.a-p.a),cos(q.a-p.a))*u;
-     return {x:p.x+(q.x-p.x)*u-l*cos(a),z:p.z+(q.z-p.z)*u+l*sin(a),a}
+     const extra=d-recorta(d,-origen,largo);
+     return {x:p.x+(q.x-p.x)*u-l*cos(a)+extra*sin(a),z:p.z+(q.z-p.z)*u+l*sin(a)+extra*cos(a),
+       y:p.y+(q.y-p.y)*u,a,inclinacion:p.inclinacion+(q.inclinacion-p.inclinacion)*u}
    }
-   return {giro,punto,largo,eje}
+   return {giro,punto,largo,eje,hitos,escala}
  }
  function salida(){
    return {d:-34,l:-2.2,v:0,vl:0,t:0,puesto:5,vuelta:1,meta:false,golpe:0,

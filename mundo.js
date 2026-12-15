@@ -406,7 +406,29 @@ function kitten(other=false){
      p.rotation.y=mix(p.rotation.y,.056*sin(3.2*t-i*.43),k)
    })
  }
- return {base,animate,chase,reactToName,vigilar,pedir,planear}
+ // Mira el coche, recoge la pata y estira el antebrazo antes de tocarlo.
+ function atrapar(t,mirada,alzar,estirar,lado,bajar){
+   skull.rotation.y=mirada;
+   skull.rotation.x=.24+.57*bajar+.036*sin(t*4);
+   skull.rotation.z=-.064*lado*alzar;
+   rib.position.y-=.107*bajar;
+   rib.rotation.x=.24*bajar;
+   for(const {pivot,shin,front,side} of legs){
+     const mano=front>0&&side===lado;
+     pivot.position.y-=bajar*(front>0?.151:.061);
+     pivot.rotation.x=-bajar*(front>0?.77:-.54);
+     if(mano){
+       pivot.rotation.x-=1.62*alzar+.37*estirar;
+       shin.rotation.x=.79*alzar+.06*estirar;
+       pivot.rotation.z=lado*(.39*alzar+.09*estirar)
+     }else pivot.rotation.z=0
+   }
+   for(const [j,g]of tail.entries()){
+     g.rotation.x=(j?-.043:.56)+.055*cos(6*t-j*.38);
+     g.rotation.y=(j?.11:.75)+.107*sin(5*t-j*.34)
+   }
+ }
+ return {base,animate,chase,reactToName,vigilar,pedir,planear,atrapar}
 }
 const {recibidor}=Noche;
 const X=2.2,Z=Noche.fachada,obstacles=[],walls=[],sparks3=[],floating=[],balls=[],glows=[],occlusion=[];
@@ -2178,7 +2200,9 @@ function render(now){
  if(mode==='premio'){
    const v=chapter.frame(dt,W,H,fxc);
    if(v.mundo===scene3){
-     salon.visible=anexo.mostrar(v.cam,Noche.coches,false,clock,true)
+     salon.visible=anexo.mostrar(v.cam,v.cam.position,false,clock,true);
+     for(const [o]of walls)o.visible=true;
+     ceiling.visible=true;fan.visible=v.cam.position.y<2.53
    }
    if(gpu)gpu.render(v.mundo,v.cam);else fallback.render(v.mundo,v.cam);
    return
@@ -2335,7 +2359,18 @@ function start(kind,num=0,desdeArriba=false){
  petTime=0;cat.base.rotation.set(0,0,0);mode=kind;guiding=null;listening=0;ringStage=0;chapter=num;roaming=mode==='play'&&!!g.roam;elapsed=0;enabled=true;flourish=effect=0;petting=0;reset();coverT=0;
  cat.base.scale.setScalar(mode==='play'||mode==='vision'||mode==='calendario'?escalaPlaton:1);
  tiempoCoches=0;
- if(mode==='premio')chapter.iniciar({M,Model,vec,scene3,maqueta:anexo.maqueta});
+ if(mode==='premio')chapter.iniciar({M,Model,vec,scene3,maqueta:anexo.maqueta,kitten,
+   apartar(){
+     // El circuito utiliza los mismos muebles que la exploración. Sólo se
+     // despeja el suelo durante la carrera y se recupera al desmontarla.
+     const objetos=[anexo.maqueta,cat.base,ballShadow,friend.base,friendShadow,
+       ...balls.map(b=>b.m),...floating.map(b=>b.piece)];
+     const antes=objetos.map(o=>o.visible);
+     for(const o of objetos)o.visible=false;
+     const sofa=scene3.getObjectByName('sofa'),altura=sofa.position.y;
+     sofa.position.y+=.117;
+     return ()=>{sofa.position.y=altura;objetos.forEach((o,i)=>o.visible=antes[i])}
+   }});
  const stage=$('#immersive');stage.append(board,fx);size();
  if(mode==='viaje'){
    const entorno={M,Model,group,vec,ease,mix,sat};

@@ -86,121 +86,157 @@ const Circuito=(()=>{
    for(const [i,c] of [0xe3212b,oro,0xe3212b].entries())b.wall(0,.739+i*.039,-2.239,.41,.039,.014,c);
    return b
  }
- function construir({M,Model,vec},pista){
-   const mundo=new M.Scene(),cam=new M.PerspectiveCamera(60,1,.15,860);
-   const {punto,largo}=pista;
-   const blanco=0xfff0cc,rojo=0xf84851,oro=0xffc448,azul=0x1870bd,noche=0x1c2442;
-   let semilla=135;
-   const azar=()=>((semilla=(1664525*semilla+1013904223)>>>0)/4294967296);
-   // Franjas del asfalto, arcenes, pianos, línea de meta y barreras.
-   function cinta(m,d,e,l,r,y,h,c,b=c){
-     const u=punto(d,l),v=punto(d,r),w=punto(e,r),q=punto(e,l);
-     m.face(m.vert(u.x,y,u.z,c),m.vert(v.x,h,v.z,b),m.vert(w.x,h,w.z,b),m.vert(q.x,y,q.z,c))
+ function construir({M,Model,vec,scene3,kitten,apartar},pista){
+   const {punto,largo,hitos:h,escala:K}=pista;
+   const mundo=scene3,cam=new M.PerspectiveCamera(60,1,.0025,14);
+   const raiz=new M.Group(),via=new M.Group();
+   mundo.add(raiz);raiz.scale.setScalar(1/K);raiz.add(via);
+   const restaurar=apartar(),platon=kitten();
+   raiz.add(platon.base);
+   const blanco=0xfff0cc,rojo=0xef3840,oro=0xffc448,azul=0x1870bd,noche=0x1c2442;
+   const sat=t=>min(1,max(0,t)),mix=(a,b,u)=>a+(b-a)*u;
+   function ease(a,b,t){const u=sat((t-a)/(b-a));return u*u*(3-2*u)}
+   function poner(obj,d,l=0,y=0){
+     const v=punto(d,l);
+     obj.position.set(v.x,v.y+y,v.z);obj.rotation.set(v.inclinacion,v.a,0,'YXZ');
+     return obj
    }
-   for(let d0=0;d0<largo;d0+=60){
+   // Los tramos de plástico encajan a lo largo de la curva. Los cantos y las
+   // juntas, además de los pianos, sirven de referencia para medir la velocidad.
+   function cinta(m,d,e,l,r,y,z,c,b=c){
+     const u=punto(d,l),v=punto(d,r),w=punto(e,r),q=punto(e,l);
+     m.face(m.vert(u.x,u.y+y,u.z,c),m.vert(v.x,v.y+z,v.z,b),
+       m.vert(w.x,w.y+z,w.z,b),m.vert(q.x,q.y+y,q.z,c))
+   }
+   const tunel=h.sofa,finTunel=h.ventana;
+   for(let d0=-54;d0<largo+24;d0+=72){
      const m=new Model(2);
-     for(let d=d0;d<min(largo,d0+60);d+=2){
-       const e=min(d+2,largo);
+     for(let d=d0;d<min(largo+24,d0+72);d+=2){
+       const e=d+2,oscuro=d>=tunel&&d<=finTunel;
+       const pavimento=oscuro?0x282941:0x434658;
        for(const s of [-1,1]){
-         const banda=(l,r,y,h,c,b)=>cinta(m,d,e,l*s,r*s,y,h,c,b);
-         banda(0,3.8,0,0,0x514f68,0x44435a);
-         banda(3.8,6.6,0,0,0x44435a,0x595773);
+         const banda=(l,r,y,z,c,b)=>cinta(m,d,e,l*s,r*s,y,z,c,b);
+         banda(0,4.76,0,0,pavimento,oscuro?0x21233b:0x35384b);
+         banda(4.76,6.6,0,0,oscuro?0x21233b:0x35384b,oscuro?0x383757:0x505369);
          banda(6.6,6.9,0,0,blanco);
-         banda(6.9,7.88,.006,.062,d%4?rojo:blanco);
-         banda(7.88,10.66,0,0,0x41b3a5,0x207c80);
-         banda(10.66,10.66,0,.91,d%16<8?azul:noche,d%16<8?0x289ce4:0x394467);
-         banda(10.66,10.66,.91,1.04,oro);
-         banda(10.66,10.96,1.04,1.04,blanco);
-         if(d%16===0){
-           const a=punto(d,11*s);
-           m.cyl(a.x,2.24,a.z,.069,4.5,noche,5);
-           m.ball(a.x,4.49,a.z,.154,.139,.154,blanco,7,5);
-           m.wall(a.x,3.46,a.z,.085,1.34,.77,d%32?azul:oro,0,a.a+.52*s)
+         banda(6.9,8.52,0,.085,d%4?rojo:blanco,d%4?0xbb2334:0xd9d4c8);
+         banda(8.52,9.52,.085,.085,0x151729,oscuro?0x275674:0x151729);
+         banda(9.52,9.52,.085,1.04,oscuro?0x174b72:0x92202d);
+         banda(9.52,9.94,1.04,1.04,oscuro?0x66e8f4:0xffbc41);
+         banda(9.94,9.94,1.04,-.35,oscuro?azul:rojo);
+         banda(3.21,3.35,.014,.014,0x1e2333);
+         banda(3.35,3.414,.014,.014,0x9494a0);
+         if(d%12===0)banda(5.85,6.31,.026,.026,oro);
+         if(d%22===0)banda(9.49,9.49,.18,.91,oscuro?0xa9ffff:0xfff3cf)
+       }
+       if(d%18===0)cinta(m,d,d+.061,-6.6,6.6,.02,.02,0x181e30);
+       if(d%12===0)cinta(m,d,e,-.064,.064,.021,.021,0xc3b9ab);
+       if(d<h.estudio)for(const l of [-1,1])cinta(m,d,e,0,l*9.94,-.35,-.35,0x4c2639);
+       if(oscuro&&d%10===0){
+         cinta(m,d,d+.12,-6.6,6.6,.025,.025,0x597390);
+         // Tubos de luz bajo el sofá. El reflejo se atenúa a ambos lados.
+         if(d%20===0){
+           for(const [a,b,c0,c1] of [[-2,-.53,noche,0x24639a],[-.53,-.34,0x3889c1,0x68eaff],[-.34,.34,0xe3ffff,0xe3ffff],[.34,.53,0x68eaff,0x3889c1],[.53,2,0x24639a,noche]]){
+             for(const s of [-1,1]){
+               const i=punto(d+a),j=punto(d+a,9.91*s),k=punto(d+b,9.91*s),l=punto(d+b);
+               const luz=(p,c)=>m.vert(p.x,p.y+9.27,p.z,c);
+               m.face(luz(i,c0),luz(j,c0),luz(k,c1),luz(l,c1))
+             }
+           }
          }
-         if(d%32===0&&abs(pista.giro(d,10))<.037){
-           const a=punto(d,16*s),h=3+azar()*6;
-           m.cyl(a.x,h/2,a.z,1.48,h,azar()<.5?0x174354:0x236163,7,.01)
+         for(let s of [-1,1]){
+           const q=punto(d,9.9*s);
+           m.cyl(q.x,q.y+4.72,q.z,.141,9.45,0x327abb,7);
+           for(let j=0;j<3;j++)m.ball(q.x,q.y+1.6+3.46*j,q.z,.27,.25,.27,j===1?oro:0xc2ffff,7,5)
          }
        }
-       if(d%12===0)cinta(m,d,e,-.07,.07,.009,.009,0xc3b9ab);
      }
-     m.mesh(mundo)
+     m.mesh(via)
    }
-   const entorno=new Model(2);
-   entorno.wall(-137,-.21,0,1300,.3,1300,0x234d59);
-   for(let j=0;j<20;j++)for(let k=0;k<3;k++)
-     cinta(entorno,k*.65,(k+1)*.65,(j-10)*.66,(j-9)*.66,.022,.022,(j+k)%2?blanco:0x13182d);
+   const marcas=new Model(2);
+   for(const l of [0,largo])for(let j=0;j<20;j++)for(let k=0;k<3;k++)
+     cinta(marcas,l+k*.65,l+(k+1)*.65,(j-10)*.66,(j-9)*.66,.044,.044,(j+k)%2?blanco:0x13182d);
    for(let i=0;i<5;i++){
      const d=-3-7.75*i,l=i%2?2.3:-2.3;
-     cinta(entorno,d+2,d+2.17,l-1.42,l+1.42,.022,.022,blanco);
-     for(const s of [-1,1])cinta(entorno,d+1,d+2,l+s*1.28,l+s*1.42,.022,.022,blanco)
+     cinta(marcas,d+2,d+2.17,l-1.42,l+1.42,.053,.053,blanco);
+     for(const s of [-1,1])cinta(marcas,d+1,d+2,l+s*1.28,l+s*1.42,.053,.053,blanco)
    }
-   for(const d of [1,327,708,967]){
-     const a=punto(d),arco=new Model(2);
-     for(const s of [-1,1])arco.wall(10.2*s,3.14,0,.62,6.28,1.2,noche);
-     arco.wall(0,6.573,0,21,2.15,1.29,noche);
-     arco.wall(0,5.51,0,21,.11,1.38,oro);
-     for(let i=-16;i<=16;i++)for(let j=0;j<3;j++){
-       if(abs(i)<4)continue;
-       arco.wall(i*.603,6+j*.586,-.666,.6,.58,.08,(i+j)%2?blanco:azul)
+   marcas.mesh(via);
+   // Pórticos de piezas de construcción, con botones redondos en la hilera superior.
+   function portico(d,meta=false){
+     const m=new Model(2);
+     for(const s of [-1,1]){
+       for(let j=0;j<5;j++)m.wall(10.24*s,.92+1.84*j,0,1.44,1.8,1.71,j%2?azul:noche);
+       m.wall(10.24*s,1.12,0,1.56,2,2.1,oro)
      }
-     for(const s of [-1,0,1]){
-       arco.wall(s*1.16,6.59,-.76,.7,.7,.09,oro,0,0,0,PI/4);
-       arco.wall(s*1.16,6.59,-.81,.39,.39,.09,blanco,0,0,0,PI/4)
+     m.wall(0,10.22,0,22.17,2.45,1.94,noche);
+     for(let j=-12;j<=12;j++){
+       if(meta||abs(j)>4)for(let k=-1;k<=1;k++)
+         m.wall(j*.876,10.24+.74*k,-.989,.876,.74,.052,(j+k)%2?blanco:0x1b2440);
+       else if(j%2===0)m.rod([j*.876,10.25,-1],[j*.876,10.25,-1.15],.54,.54,rojo,12);
+       if(j%2===0)m.cyl(j*.876,11.578,0,.47,.29,oro,10)
      }
-     arco.mesh(mundo,a.x,0,a.z).rotation.y=a.a
+     m.wall(0,9,0,22.26,.19,2,oro);
+     poner(m.mesh(via),d)
    }
-   // Gradas en la recta, boxes iluminados y espectadores.
-   for(let z=-49;z<80;z+=16){
-     const a=punto(z),m=new Model(2);
-     m.wall(17,3,0,10,6,16,noche);
-     m.wall(16,6.28,0,11,.48,16,azul);
-     for(let i=0;i<7;i++){
-       m.wall(11.9,3.54,i*2.15-6.5,.23,3.05,1.87,i%3?0xffba70:0xffe6ba);
-       m.wall(-12.2-i*.94,1.1+i*.7,0,1.04,.7,16,0x454161);
-       for(let j=-9;j<=9;j++)m.wall(-12.2-i*.94,1.68+i*.7,j*.82,.51,.31+azar()*.5,.53,[rojo,blanco,oro,azul,0x8583d6][Math.floor(azar()*5)])
+   portico(1);portico(largo,true);
+   const colores=[0x963b30,0x147378,0x653456,0xd78b30,0x2a466d,0x608675];
+   // Los libros forman una escalera bajo la rampa y dejan ver el canto de las hojas.
+   function libro(m,y,l,a,b,c){
+     m.wall(0,y+a*.5,0,b-.4,a-.24,l-.3,0xecc890);
+     for(const z of [.074,a-.074])m.wall(0,y+z,0,b,.155,l,c);
+     m.wall(-b/2+.24,y+a*.5,0,.57,a,l,c);
+     for(const z of [-1,1]){
+       m.wall(-b/2-.08,y+a*.5,z*l*.39,.115,a,.42,oro);
+       m.wall(-b/2-.08,y+a*.5,z*l*.34,.115,a,.115,oro)
      }
-     m.wall(-16,8.34,0,11,.34,16,0x2d3051,0,0,0,-.132);
-     m.wall(-10.56,7.62,0,.21,.23,16,blanco);
-     m.wall(-19,4.1,0,.34,8.3,.34,noche);
-     m.mesh(mundo,a.x,0,a.z).rotation.y=a.a
+     m.wall(-b/2-.08,y+a*.55,0,.115,a*.26,l*.34,0xedc17c);
+     m.wall(b*.5-.16,y+a*.43,0,.05,.058,l-.6,0x95623c)
    }
-   entorno.mesh(mundo);
-   // Horizonte concéntrico. Las siluetas lejanas se mueven con la cámara.
-   const cielo=new Model(2);
-   function anillo(r,y,altura,c,b,n){
-     let anterior;
-     for(let i=0;i<=n;i++){
-       const a=2*PI*i/n,x=r*sin(a),z=r*cos(a);
-       const h=altura(a);
-       const par=[cielo.vert(x,y,z,c),cielo.vert(x,h,z,b)];
-       if(i)cielo.face(anterior[0],anterior[1],par[1],par[0]);
-       anterior=par
+   for(const [ini,fin]of [[h.libros-22,h.mesa-12],[h.bajada-7,h.estudio-16]]){
+     for(let d=ini;d<fin;d+=22){
+       const v=punto(d),tope=min(v.y,punto(d+18).y)-.68;
+       const m=new Model(2);
+       const suelo=d<h.mesa?max(tope-17,1):0;
+       const altura=tope-suelo;
+       if(altura<=.8)continue;
+       const n=Math.ceil(altura/3.6),a=altura/n;
+       for(let j=0;j<n;j++)libro(m,suelo+a*j,21,a,24+2*sin(j*3),colores[(j+d)%6]);
+       if(suelo>0){
+         for(const lado of [-1,1])m.wall(7*lado,suelo*.5,0,1.22,suelo,1.25,azul);
+         m.wall(0,suelo-.6,0,18,1.2,16,oro)
+       }
+       const o=m.mesh(via,v.x,0,v.z);o.rotation.y=v.a+.064*sin(d)
      }
    }
-   anillo(560,-20,()=>45,0xffb46a,0xff8578,64);
-   anillo(560,45,()=>159,0xff8578,0x805692,64);
-   anillo(560,159,()=>360,0x805692,0x202957,64);
-   anillo(560,360,()=>1400,0x202957,0x141b43,64);
-   for(let i=0;i<160;i++){
-     const a=azar()*2*PI,y=99+azar()*375,r=.22+azar()*.63;
-     cielo.wall(510*sin(a),y,510*cos(a),r,r,r,blanco)
+   // Libros a los lados del descenso, vistos desde el asiento del piloto.
+   for(const [d,ancho,n] of [[140,15,4],[174,16,6],[213,15,5],[251,16,3],[489,16,4],[517,17,5],[550,16,3]]){
+     const u=punto(d),v=punto(d,d<h.mesa?21:-21);
+     const m=new Model(2);
+     const alto=u.y-8;
+     m.wall(0,alto/2,0,9,alto,13,0x283962);
+     for(let j=0;j<n;j++)libro(m,alto+j*3.48,22,3.48,ancho+.88*sin(6.7*j),colores[(j+d)%6]);
+     const o=m.mesh(via,v.x,0,v.z);o.rotation.y=v.a+(d<h.mesa?PI:0)+.086*sin(d)
    }
-   cielo.ball(47,64,489,35,35,8,0xffe5a5,32,20);
-   for(let i=0;i<2;i++)anillo(440-i*58,-32,a=>32-i*12+sin(11*a+i)*12+cos(23*a)*8+cos(51*a)*3,i?0x41385b:0x875073,i?0x684568:0xbe6478,240);
-   const fondo=cielo.mesh(mundo);
-   const ciudad=new Model(2);
-   for(let j=0;j<98;j++){
-     const a=j*2*PI/98,x=sin(a)*307-140,z=cos(a)*307,h=8+azar()*42;
-     ciudad.wall(x,h/2,z,12,h,12,azar()<.5?0x353557:0x524268,0,a);
-     if(j%4===0)ciudad.cyl(x,h+4,z,.39,8,oro,5);
-     for(let i=0;i<h/4-1;i++)if(azar()<.63)ciudad.wall(x,h-2-i*4,z,12.1,.79,12.1,azar()<.4?0xffb373:0x8879a5,0,a)
+   // La balda se prolonga hasta la parrilla de miniaturas.
+   const balda=new Model(0);
+   balda.wall(5.303,2.386,2.094,.53,.038,1.24,0xc78558,.007);
+   balda.wall(5.04,2.379,2.094,.018,.018,1.24,0x955339);
+   for(let z of [1.54,2.45])balda.rod([5.56,2.115,z],[5.087,2.375,z],.02,.022,0xd1915b,6);
+   // Dos lápices a la altura de los coches, junto al ratón del escritorio.
+   for(const [z,c,giro] of [[2.343,0xeab33c,.12],[2.415,0x216d93,-.105]]){
+     const x=4.904,y=.899;
+     const puntoLapiz=t=>[x+t,y,z+giro*t];
+     for(const [a,b,r,s,color] of [[0,.013,.0007,.003,0x292234],[.013,.044,.003,.012,0xf1c197],[.044,.316,.012,.012,c],[.316,.34,.012,.012,0xb7afb5],[.34,.365,.011,.011,0xe6737a]])
+       balda.rod(puntoLapiz(a),puntoLapiz(b),r,s,color,6)
    }
-   ciudad.mesh(mundo);
+   // Elevar el sofá sobre cuatro pies crea el túnel de la última curva.
+   for(let x of [-1.71,-2.047])for(let z of [-.58,2.15])balda.cyl(x,.083,z,.055,.166,0x61352c,9);
+   balda.mesh(via).scale.setScalar(K);
    const coches=[[0x218edc,0xffcf18],[0xe7283f,blanco],[0xc1cfdf,0x00c5a6],[0xf17e22,noche],[0xa859f3,0xff95ba]].map(([c,b],i)=>{
-     const obj=coche(Model,c,b,!i).mesh(mundo);
+     const obj=coche(Model,c,b,!i).mesh(raiz);
      const sombra=new Model(2);
-     sombra.ball(0,.044,0,1.19,.012,2.34,0x24243a,16,4);
+     sombra.ball(0,.039,0,1.19,.012,2.34,0x24243a,16,4);
      sombra.mesh(obj);
      if(!i){
        const luz=new Model(2);
@@ -209,26 +245,90 @@ const Circuito=(()=>{
      }
      return obj
    });
-   function vista(p,w,h,freno){
-     const a=cam.aspect=w/h;
-     cam.fov=a<1?min(78,60+max(0,.5-a)*65):48;
-     cam.updateProjectionMatrix();
-     const curva=pista.giro(p.d,9);
-     for(let i=0;i<coches.length;i++){
-       const o=coches[i],r=i?p.rivales[i-1]:p,v=punto(r.d,r.l);
-       o.visible=!i||r.d>p.d-3.2;
-       o.position.set(v.x,0,v.z);
-       o.rotation.y=v.a-(i?0:p.vl*.009);
-       if(!i)o.freno.visible=!!freno
-     }
-     const v=punto(p.d,p.l*.84),ang=v.a+curva*2.15;
-     const distancia=a<1?9.08:8.8;
-     cam.position.set(v.x-distancia*sin(ang),(a<1?4.29:3.37)+p.v*.003,v.z-distancia*cos(ang));
-     cam.lookAt(v.x+sin(ang)*9,-.45,v.z+cos(ang)*9);
-     fondo.position.copy(cam.position);
+   const sombra=new Model(2).ball(0,0,0,.154,.002,.297,0x493634,26,4).mesh(raiz);
+   const salida=punto(-34,-2.2);
+   function gato(x,z,y,ang,escala,t,bajar,alzar,estirar,lado,mirar){
+     const base=platon.base;
+     base.position.set(x*K,y*K,z*K);base.rotation.y=ang;
+     base.scale.setScalar(K*escala);
+     sombra.position.set(x*K,(y+.003)*K,z*K);sombra.rotation.y=ang;sombra.scale.setScalar(K*escala);
+     platon.animate(t,0,0,0,false,0);
+     platon.atrapar(t,mirar,alzar,estirar,lado,bajar)
+   }
+   function enfocar(w,h,fov,desde,hacia){
+     cam.aspect=w/h;cam.fov=fov;
+     cam.position.copy(desde).multiplyScalar(1/K);
+     cam.lookAt(hacia.multiplyScalar(1/K));
+     cam.updateProjectionMatrix();cam.updateMatrixWorld();
      return {mundo,cam}
    }
-   return {vista,dispose(){mundo.traverse(o=>o.geometry?.dispose())}}
+   function vista(p,w,h,freno,reloj,parrilla=0,final=0){
+     const a=w/h,vertical=sat((1.36-a)/.76);
+     const post=final>1.17;
+     via.visible=!post;
+     if(post)return jugando(p,w,h,final-1.17,vertical);
+     const arrastre=12*(1-Math.exp(-4.3*final));
+     const d=p.d+arrastre;
+     for(let i=0;i<coches.length;i++){
+       const o=coches[i],r=i?p.rivales[i-1]:p;
+       o.visible=!i||r.d>p.d-3.3&&r.d<largo+18;
+       poner(o,r.d+arrastre,r.l,.035);
+       o.rotation.y-=i?0:p.vl*.009;
+       if(!i)o.freno.visible=!!freno
+     }
+     // La pata se mueve sólo después de la bandera. No modifica la simulación.
+     const acercar=ease(largo-114,largo,d);
+     const golpe=ease(.17,.41,final)-ease(.54,.91,final);
+     const alzar=ease(largo-46,largo,d)-ease(.18,.49,final);
+     const ajuste=p.l/K*acercar;
+     gato(.729+ajuste,-.329,.004,0,.841,reloj,.42+.48*acercar,alzar,1.08*golpe,-1,-.12);
+     platon.base.visible=sombra.visible=d>finTunel;
+     const curva=pista.giro(d,9),u=punto(d,p.l*.84);
+     const atras=punto(d-9.85,p.l*.83);
+     const sentido=u.a+curva*2.35,distancia=9.25+.83*vertical;
+     const alto=3.78+1.11*vertical+.002*p.v;
+     const ojo=vec(u.x-distancia*sin(sentido),atras.y+alto,u.z-distancia*cos(sentido));
+     const mirar=vec(u.x+sin(sentido)*8,u.y-.25+sin(-u.inclinacion)*8,u.z+cos(sentido)*8);
+     let fov=mix(51,64,vertical);
+     if(parrilla>0){
+       const k=ease(0,1,parrilla),cerca=sat(parrilla-1);
+       ojo.lerp(vec(salida.x-8.8+3.9*cerca,salida.y+5.68-4.19*cerca,salida.z+6.85-4.17*cerca),k);
+       mirar.lerp(vec(salida.x,salida.y-1.12+1.49*cerca,salida.z-.13),k);
+       fov=mix(fov,46+14*vertical-10*cerca,k)
+     }else if(final>0){
+       const f=ease(0,.84,final);
+       ojo.lerp(vec(u.x-5.8,u.y+2.3,u.z+6.6),f);
+       mirar.lerp(vec(u.x,u.y+1.12,u.z),f)
+     }
+     return enfocar(w,h,fov,ojo,mirar)
+   }
+   // Plano de salida. A partir del mismo Renault, abrimos hasta descubrir
+   // los cinco juguetes en la alfombra y a Platón empujándolos con la pata.
+   function jugando(p,w,h,t,vertical){
+     const abrir=ease(.05,2.38,t),jugar=ease(1.43,1.83,t)-ease(1.83,2.37,t);
+     const toque=ease(1.79,1.94,t),mover=1-Math.exp(-3.85*max(0,t-1.86));
+     const x=4.32,z=-1.116;
+     const modelos=[[x-.117-.109*mover,z+.046+.102*mover,-1.28-.49*mover],
+       [4.57,-1.023,.58],[4.12,-1.29,-1.9],[4.494,-1.14,2.39],[4.359,-.936,-2.9]];
+     for(const [i,o]of coches.entries()){
+       const [X,Z,a]=modelos[i];
+       o.visible=true;o.position.set(X*K,1.447,Z*K);o.rotation.set(0,a,0);
+       if(o.freno)o.freno.visible=false
+     }
+     platon.base.visible=sombra.visible=true;
+     gato(x,z-.311,.018,0,.81,t,.61+.24*toque,jugar,toque*ease(2.62,2.02,t),-1,-.34-.38*mover);
+     const centro=coches[0].position.clone();
+     const desde=centro.clone().add(vec(-4.6,2.45,6.41));
+     desde.lerp(vec(3.525*K,(.56+.217*vertical)*K,-.461*K),abrir);
+     centro.y+=.74;
+     centro.lerp(vec(4.324*K,.192*K,-1.323*K),abrir);
+     return enfocar(w,h,mix(48,38+14*vertical,abrir),desde,centro)
+   }
+   return {vista,dispose(){
+     mundo.remove(raiz);
+     raiz.traverse(o=>o.geometry?.dispose());
+     restaurar()
+   }}
  }
  return {coche,construir}
 })();

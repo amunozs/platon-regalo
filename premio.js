@@ -5,19 +5,20 @@ function premio(){
  const {min,max,PI}=Math;
  const ensayoCoches=test&&rehearsal==='coches';
  const verPremio=ensayoCoches&&new URLSearchParams(location.search).has('telemetria');
- const claveCarrera=clave+'-carrera';
+ const claveCarrera=clave+'-carrera-casa';
+ const probarParrilla=ensayoCoches&&new URLSearchParams(location.search).has('parrilla');
  // Las partidas anteriores guardaban el tiempo en "pole", que también
  // desactiva la entrada automática al acercarse de nuevo a los coches.
  if(g.pole){
    g.mejorTiempoGP=g.pole;
    delete g.pole
  }
- if(ensayoCoches&&!g.mejorTiempoGP){
+ if(ensayoCoches&&!g.mejorTiempoCasa){
    try{
-     g.mejorTiempoGP=Number(localStorage.getItem(claveCarrera))||undefined;
+     g.mejorTiempoCasa=Number(localStorage.getItem(claveCarrera))||undefined;
    }catch{}
  }
- const telemetriaDisponible=()=>!!g.mejorTiempoGP||g.ganoGP||verPremio;
+ const telemetriaDisponible=()=>!!g.mejorTiempoCasa||!!g.mejorTiempoGP||g.ganoGP||verPremio;
  const abort=new AbortController(),on=(n,e,f)=>n.addEventListener(e,f,{signal:abort.signal});
  const giro=(s)=>'<svg viewBox="0 0 42 32" width="42" height="32" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" style="transform:scaleX('+s+')"><path d="M37 16H5m13-12L5 16l13 12"/></svg>';
  play.innerHTML=`<section class="fill gp" data-fase="vuelo">
@@ -41,7 +42,7 @@ function premio(){
  const puesto=$('#puesto'),vuelta=$('#vuelta'),error=$('#gpError');
  g.juntoACoches=true;save();
  let fase='vuelo',motor,soporte,origen,cam,visor,circuito,pista,p,oscilador,volumen;
- let tiempo=0,resto=0,cuenta=0,luces=0,ultimo=0;
+ let tiempo=0,entrada=0,celebracion=0,resto=0,cuenta=0,luces=0,ultimo=0;
  const mando=new Map();
  function faseNueva(f){
    fase=root.dataset.fase=f;
@@ -49,7 +50,7 @@ function premio(){
    panel.hidden=!['previa','fin','telemetria'].includes(f);
    marcador.hidden=mandos.hidden=!['luces','carrera'].includes(f);
    error.textContent='';
-   solucionTemporal=f==='telemetria'?null:()=>{
+   solucionTemporal=f==='telemetria'||f==='victoria'?null:()=>{
      g.parrilla=true;g.ganoGP=true;save();
      if(volumen)volumen.gain.value=0;
      telemetria(true)
@@ -104,7 +105,8 @@ function premio(){
    origen=maqueta.position.clone();
    visor=new M.Scene();cam=new M.PerspectiveCamera(42,1,.005,15);
    faseNueva('vuelo');
-   if(telemetriaDisponible())telemetria();
+   if(probarParrilla)previa();
+   else if(telemetriaDisponible())telemetria();
    else if(g.parrilla)previa();
    else if(motion){tone(62,.64,.085,.38);tone(69,.8,.075,.63);tone(78,.93,.06,1.08)}
  }
@@ -170,15 +172,16 @@ function premio(){
  }
  function previa(){
    restaurar();
+   circuito?.dispose();
    pista=Parrilla.trazado(motor.M);circuito=Circuito.construir(motor,pista);
-   p=Parrilla.salida();faseNueva('previa');
-   panel.innerHTML=`<div class="gpCopa">${g.mejorTiempoGP?crown:''}<span class="kicker">${g.mejorTiempoGP?'Mejor tiempo · '+crono(g.mejorTiempoGP):'Fernando Alonso · 05'}</span>
+   p=Parrilla.salida();entrada=tiempo;celebracion=0;faseNueva('previa');
+   panel.innerHTML=`<div class="gpCopa">${g.mejorTiempoCasa?crown:''}<span class="kicker">${g.mejorTiempoCasa?'Mejor tiempo · '+crono(g.mejorTiempoCasa):'Fernando Alonso · 05'}</span>
      <h2>Gran Premio de Reyes</h2>
-     <button id="gpSalir" class="primary">${g.mejorTiempoGP?'Volver a correr':'Ir a la parrilla'}</button>
+     <button id="gpSalir" class="primary">${g.mejorTiempoCasa?'Volver a correr':'Ir a la parrilla'}</button>
    </div>`
  }
  function salida(){
-   p=Parrilla.salida();cuenta=0;luces=0;resto=0;ultimo=0;
+   p=Parrilla.salida();celebracion=0;cuenta=0;luces=0;resto=0;ultimo=0;
    panel.replaceChildren();faseNueva('luces');
    if(sound&&audio&&!oscilador){
      oscilador=audio.createOscillator();oscilador.type='triangle';volumen=audio.createGain();volumen.gain.value=0;
@@ -188,10 +191,14 @@ function premio(){
  function fin(){
    if(volumen)volumen.gain.value=0;
    if(p.puesto===1){
-     g.mejorTiempoGP=min(g.mejorTiempoGP||Infinity,p.t);
-     if(ensayoCoches)try{localStorage.setItem(claveCarrera,String(g.mejorTiempoGP))}catch{}
+     // Los tiempos del circuito anterior siguen desbloqueando la telemetría.
+     g.mejorTiempoCasa=min(g.mejorTiempoCasa||Infinity,p.t);g.ganoGP=true;
+     if(ensayoCoches)try{localStorage.setItem(claveCarrera,String(g.mejorTiempoCasa))}catch{}
      save();
-     telemetria(true);return
+     if(!motion){telemetria(true);return}
+     celebracion=0;faseNueva('victoria');
+     [62,66,69,74,78].forEach((n,j)=>tone(n,1.66,.102,.069*j));
+     return
    }
    faseNueva('fin');
    tone(50,.52,.11);
@@ -202,16 +209,16 @@ function premio(){
       ${telemetriaDisponible()?'<button class="text" id="gpConsultar">Ver telemetría</button>':btn('discWalk','Volver al estudio','text','back')}</div>`
  }
  function mapa(c,w,h){
-   const k=min(.264,w*.00057,h*.00041),x=w-24-k*310,y=h<=550?81:95;
-   c.save();c.translate(x,y);c.scale(k,k);c.translate(10,187);
+   const k=min(114,w*.237,h*.208)/7.6/pista.escala;
+   c.save();c.translate(w-19-k*1.6*pista.escala, (h<=550?72:85)+k*2.7*pista.escala);c.scale(k,k);
    c.beginPath();
-   for(let j=0;j<pista.largo;j+=4){
+   for(let j=0;j<pista.eje.length;j+=4){
      const a=pista.eje[j];c.lineTo(-a.x,-a.z)
    }
-   c.closePath();c.lineJoin='round';
+   c.lineCap=c.lineJoin='round';
    for(const [color,r] of [['#10182bce',6],['#fff4d8',2]]){c.lineWidth=r/k;c.strokeStyle=color;c.stroke()}
    for(const r of [...p.rivales,p]){
-     const a=pista.punto(r.d);
+     const a=pista.punto(min(pista.largo,r.d));
      c.beginPath();c.arc(-a.x,-a.z,(r===p?5.5:3.3)/k,0,2*PI);
      c.fillStyle=r===p?'#ffd03c':'#ff716c';c.strokeStyle='#10162a';c.lineWidth=1.6/k;c.stroke();c.fill()
    }
@@ -265,8 +272,20 @@ function premio(){
      }
      if(!p.meta)hud(c,w,h)
    }
+   if(fase==='victoria'){
+     const previo=celebracion;
+     celebracion+=dt;
+     if(previo<3.02&&celebracion>=3.02)Surco.play('miau',.83);
+     if(previo<3.08&&celebracion>=3.08)tone(70,.38,.1,0,'triangle');
+     if(celebracion>4.78)telemetria(true);
+     const corte=1-ease(.01,.21,Math.abs(celebracion-1.17));
+     c.fillStyle='rgba(12,15,28,'+max(corte,ease(4.41,4.78,celebracion))+')';c.fillRect(0,0,w,h)
+   }
    if(fase==='telemetria')return {mundo:visor,cam};
-   return circuito.vista(p,w,h,freno)
+   // Acercamiento al juguete y plano de salida sin corte entre ambos.
+   const detalle=1-ease(0,.92,tiempo-entrada);
+   const zoom=motion?(fase==='previa'?1+detalle:fase==='luces'?1+detalle-ease(0,1.39,cuenta):0):0;
+   return circuito.vista(p,w,h,freno,tiempo,zoom,celebracion)
  }
  function silencio(){if(volumen)volumen.gain.value=0}
  on(document,'visibilitychange',silencio);
