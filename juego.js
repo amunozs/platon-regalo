@@ -4,6 +4,7 @@ const T=Noche,test=location.hash==='#ensayo'||new URLSearchParams(location.searc
 const rehearsal=new URLSearchParams(location.search).get('escena');
 const ensayos={
  mascara:{x:-1.07,y:0,z:-3.86,yaw:Math.PI/2,angle:-Math.PI/2,pitch:.16},
+ camara:{x:-.97,y:0,z:-2.09,yaw:.05,angle:Math.PI+.05,pitch:.23},
  plano:T.estudio,coches:T.coches,globo:T.globo,cascabeles:true,
  entrada:{x:3.16,y:0,z:-2.42,yaw:3.26,angle:.118,pitch:.18},
  puerta:{x:2.44,y:0,z:-3.84,yaw:-Math.PI/2,angle:Math.PI/2,pitch:.155},
@@ -184,7 +185,8 @@ function explore(){
  const miaow='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 4 5 11 10Q16 8 21 10L28 5V16C32 31 0 31 4 16Z"/><path d="M9 16v2m14-2v2m-9 2 2 1 2-1M2 19l6 1m-6 4 6-2m22-3-6 1m6 4-6-2"/></svg>';
  nearStation=null;
  play.innerHTML=`<section class="motor fill"><div id="immersive"></div><div id="orbit"></div>
- <div class="topLeft"><button class="circle" id="over" aria-label="Ver la casa desde arriba">${ico('eye')}</button></div>
+ <div class="topLeft"><button class="circle" id="over" aria-label="Ver la casa desde arriba">${ico('eye')}</button>
+ <button id="autoCam" class="mini" aria-label="Cámara automática"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="M3 8V4h5m8 0h5v4m0 8v4h-5m-8 0H3v-4"/><circle cx="12" cy="12" r="3.7"/></svg>Auto</button></div>
  <div id="joy" role="application" aria-label="Mando para mover a Platón"><i></i><i></i><i></i><i></i><div id="knob">${ico('paw')}</div></div>
  <div class="moves"><button id="miaow">${miaow}<span>Miau</span><b hidden></b></button><button id="leap">${jump}<span>Salto</span></button></div>
 </section>`;

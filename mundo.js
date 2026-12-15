@@ -1133,6 +1133,8 @@ function cinema(dt){
 let listening=0,ringStage=0,guiding=null;
 function setMap(on){
  wide=on;
+ reiniciarSeguimiento();
+ mostrarCamara();
  const button=$('#over');
  button.classList.toggle('used',on);
  button.setAttribute('aria-label',on?'Volver a Platón':'Ver la casa desde arriba')
@@ -1334,9 +1336,10 @@ function movement(dt){
  if(userLook)effect=0;
  if(effect>0&&norm<.09){s.yaw=turn(s.yaw,scrollX,1-exp(-5.4*dt));effect-=dt}
  else if(effect>0&&norm>.09)effect=max(0,effect-dt*.24)
- if(keys.has('KeyQ'))s.yaw+=dt*2;
- if(keys.has('KeyE'))s.yaw-=dt*2;
- const cy=wide?1:cos(s.yaw),sy=wide?0:sin(s.yaw),rate=keys.has('ShiftLeft')?3.56:1.93;
+ if(!automatica&&keys.has('KeyQ'))s.yaw+=dt*2;
+ if(!automatica&&keys.has('KeyE'))s.yaw-=dt*2;
+ const referencia=referenciaMando(x,z);
+ const cy=cos(referencia),sy=sin(referencia),rate=keys.has('ShiftLeft')?3.56:1.93;
  let ax=(x*cy+z*sy)*rate,az=(z*cy-x*sy)*rate;
  if(focus){
   const f=focus;f.time-=dt;
@@ -1457,12 +1460,14 @@ const tabiques=[
  // Hoja abierta, armario y baldas altas del estudio.
  [2.28,2.69,-2.91,-1.92],[2.28,2.98,-1.562,Z],[3.65,5.6,-2.84,-2.59]
 ];
-function ajustarVista(s,p){
+function ajustarVista(s,p,anticipar=false){
  const dx=p.x-s.x,dz=p.z-s.z,d=hypot(dx,dz);
  if(d<.001)return 0;
  const ux=dx/d,uz=dz/d;
  // El margen crece gradualmente antes de rozar una esquina. Así al
  // girar junto al marco el brazo se recoge sin saltar de una pared a otra.
+ // En diagonal, dejar más margen antes de alcanzar la esquina.
+ const factor=anticipar?5:9;
  let largo=d;
  for(let i=1;i<=32;i++){
    const r=(d+.11)*i/32;
@@ -1470,7 +1475,10 @@ function ajustarVista(s,p){
    const x=s.x+r*ux,z=s.z+r*uz;
    for(const [x0,x1,z0,z1] of tabiques){
      const gap=max(x0-x,x-x1,z0-z,z-z1);
-     if(gap<.30)largo=min(largo,max(.015,r-.155+9*max(0,gap-.045)))
+     // Al recorrer el pasillo, dejar que la cámara se aleje de la pared del espejo.
+     const origen=max(x0-s.x,s.x-x1,z0-s.z,s.z-z1);
+     const salida=anticipar&&z1< -4.35&&origen>0?d*ease(0,.15,(gap-origen)/r):0;
+     if(anticipar||gap<.30)largo=min(largo,max(.015,r-.155+factor*max(0,gap-.045)+salida))
    }
  }
  // Para salvar un respaldo o una mesa, calcular el ángulo mínimo desde
@@ -1498,6 +1506,168 @@ function ajustarVista(s,p){
  if(pendiente>0)largo=min(largo,(p.y-lomo)/pendiente);
  p.x=s.x+ux*largo;p.z=s.z+uz*largo;
  return ease(1.75,.12,largo)
+}
+// El ángulo del mando y el de la cámara pueden cambiar por separado.
+// Mientras el dedo siga apuntando al mismo sitio, Platón mantiene su rumbo.
+let automatica=true;
+const seguimiento={
+ base:0, palanca:null, rumbo:0, marcha:0, reposo:0,
+ objeto:null, permanencia:0, giro:0, distancia:null, altura:null, inclinacion:null, apertura:null
+};
+const intereses={
+ found:[.48,1.82,-2.87], vision:[2.08,2.06,.41], balcon:[-.19,1.26,2.82],
+ mascara:[-2.08,1.58,-3.74], vinyl:[4.04,1.48,-2.55],
+ globo:[5.185,.9,-.387], premio:[5.46,2.35,1.75],
+ M:sites.M, R:sites.R
+};
+function reiniciarSeguimiento(){
+ const f=seguimiento;
+ f.palanca=null;
+ f.rumbo=state.yaw;
+ f.marcha=f.reposo=f.permanencia=f.giro=0;
+ f.objeto=f.distancia=f.altura=f.inclinacion=f.apertura=null
+}
+function mostrarCamara(){
+ const boton=$('#autoCam');
+ boton.setAttribute('aria-pressed',String(automatica&&!wide));
+ boton.setAttribute('aria-label',automatica&&!wide?'Pasar a cámara libre':'Activar cámara automática');
+ $('#orbit').classList.toggle('sinGiro',automatica||wide)
+}
+function cambiarCamara(){
+ if(listening||guiding||advancing)return;
+ automatica=wide||!automatica;
+ setMap(false);
+ effect=0;
+ try{localStorage.setItem(clave+'-camara',automatica?'auto':'libre')}catch{}
+}
+function referenciaMando(x,z){
+ if(wide)return 0;
+ if(!automatica)return state.yaw;
+ const f=seguimiento;
+ if(hypot(x,z)<.09){
+   f.palanca=null;
+   return state.yaw
+ }
+ const angulo=atan2(x,-z);
+ if(f.palanca===null){
+   f.base=state.yaw;
+   f.palanca=angulo
+ }else{
+   // Filtrar pequeñas oscilaciones del pulgar y adaptar el rumbo al girar.
+   const cambio=turn(f.palanca,angulo,1)-f.palanca;
+   if(abs(cambio)>.18){
+     const paso=abs(cambio)-.18;
+     const diferencia=turn(f.base,state.yaw,1)-f.base;
+     f.base+=sat(diferencia,-paso,paso);
+     f.palanca+=Math.sign(cambio)*paso
+   }
+ }
+ return f.base
+}
+function seguirRumbo(dt){
+ const s=state,f=seguimiento;
+ if(wide||guiding||listening||effect>0){
+   f.rumbo=s.yaw;
+   f.giro=0;
+   return null
+ }
+ const velocidad=hypot(s.vx,s.vz);
+ const andando=velocidad>.17;
+ f.marcha=andando?f.marcha+dt:0;
+ f.reposo=andando?0:f.reposo+dt;
+ const objeto=roaming?nearStation:null;
+ if(objeto!==f.objeto){
+   f.objeto=objeto;
+   f.permanencia=0
+ }
+ f.permanencia+=dt;
+ // Los toques breves sirven para colocar a Platón sin provocar un giro completo.
+ if(f.marcha>.12&&!focus)f.rumbo=atan2(-s.vx,-s.vz);
+ const punto=intereses[objeto];
+ // Junto a la pared del pasillo, mirar a lo largo del corredor.
+ const lateral=sin(f.rumbo);
+ const corredor=ease(3.49,3.8,-s.z)*ease(.55,.82,abs(lateral));
+ const paralelo=atan2(Math.sign(lateral),(-3.9-s.z)*.42);
+ let objetivo=turn(f.rumbo,paralelo,corredor);
+ if(punto&&f.permanencia>.32){
+   const dx=s.x-punto[0],dz=s.z-punto[2];
+   const hacia=atan2(dx,dz);
+   const frontal=cos(hacia-f.rumbo);
+   if(hypot(dx,dz)>.16&&frontal>-.45){
+     // Al pasar de largo pesa la dirección del paseo. Al parar, el objeto.
+     const peso=max(.28*ease(.62,.95,frontal),ease(.16,.54,f.reposo));
+     objetivo=turn(objetivo,hacia,peso*ease(.32,.68,f.permanencia))
+   }
+ }
+ const giro=turn(s.yaw,objetivo,1)-s.yaw;
+ const limite=andando?2.65:2.1;
+ const velocidadObjetivo=sat(giro*4.5,-limite,limite);
+ f.giro=damp(f.giro,velocidadObjetivo,16,dt);
+ s.yaw+=f.giro*dt;
+ return punto&&f.permanencia>.32?punto:null
+}
+function camaraAutomatica(dt,small){
+ const s=state,f=seguimiento;
+ const punto=seguirRumbo(dt);
+ const sx=sin(s.yaw),sz=cos(s.yaw);
+ const pasillo=ease(2.58,3.54,-s.z);
+ const largo=mix(small?2.22:2.48,1.94,pasillo);
+ const ojo=cam.position;
+ ojo.set(s.x+sx*largo,chaseY+1.93-pasillo*.34,s.z+sz*largo);
+ ajustarVista(s,ojo,true);
+ // Recoger el brazo al encontrar una pared y extenderlo gradualmente al salir.
+ const limite=hypot(ojo.x-s.x,ojo.z-s.z);
+ let libre=limite;
+ // Anticipar el cruce del marco para acercarse antes de doblar la esquina.
+ if(!wide&&abs(f.giro)>.1){
+   for(const t of [.09,.18]){
+     const futuro={x:s.x+s.vx*t,y:s.y,z:s.z+s.vz*t};
+     const yaw=s.yaw+f.giro*t;
+     const prueba=vec(futuro.x+largo*sin(yaw),ojo.y,futuro.z+largo*cos(yaw));
+     ajustarVista(futuro,prueba,true);
+     const espacio=hypot(prueba.x-futuro.x,prueba.z-futuro.z);
+     libre=min(libre,espacio+3*t)
+   }
+ }
+ const rapidez=libre<f.distancia?15:5.6;
+ f.distancia=min(limite,damp(f.distancia??libre,libre,rapidez,dt));
+ f.altura=max(ojo.y,damp(f.altura??ojo.y, ojo.y,7,dt));
+ ojo.set(s.x+sx*f.distancia,f.altura,s.z+sz*f.distancia);
+ const cerca=ease(1.7,.15,f.distancia);
+ const alGato=atan2(ojo.y-chaseY-.35,f.distancia);
+ let margen=small?.216:.155;
+ let apertura=(small?70:60)+cerca*13;
+ if(punto){
+   const dx=ojo.x-punto[0],dz=ojo.z-punto[2];
+   const frente=dx*sx+dz*sz;
+   const lateral=abs(dx*sz-dz*sx);
+   const visible=ease(.55,.14,lateral/max(.1,frente))*ease(.32,.73,f.permanencia);
+   const alObjeto=atan2(ojo.y-punto[1],frente);
+   // En una repisa alta, abrir el campo antes de perder de vista las patas.
+   const amplitud=max(0,alGato-alObjeto);
+   const necesaria=min(108,amplitud*180/PI+32);
+   apertura=mix(apertura,max(apertura,necesaria),visible);
+   margen=mix(margen,sat(amplitud*.49,.13,.68),visible)
+ }
+ f.inclinacion=damp(f.inclinacion??margen,margen,6,dt);
+ const inclinacion=alGato-f.inclinacion;
+ const vista=vec(ojo.x-sx*cos(inclinacion)*2,ojo.y-sin(inclinacion)*2,ojo.z-sz*cos(inclinacion)*2);
+ f.apertura=damp(f.apertura??apertura,apertura,7,dt);
+ proyectarCasa(vista,f.apertura)
+}
+
+function proyectarCasa(vista,apertura,encuadre=0){
+    // El ojo permite caminar por las dos estancias y ver el trayecto.
+    const plano=roaming?vec(1.72,0,-.8):vec(0,0,.01);
+    const alt=roaming?max(9.4,8.35/cam.aspect):max(6.72,4.52/cam.aspect);
+    cam.far=max(30,alt+5);
+    // Al abrir el plano, salir por encima del techo antes de desplazarse.
+    cam.position.y=mix(cam.position.y,alt,zoom);
+    const desplazar=ease(3.2,alt,cam.position.y);
+    cam.position.x=mix(cam.position.x,plano.x,desplazar);
+    cam.position.z=mix(cam.position.z,plano.z+.53,desplazar);
+    cam.lookAt(vista.lerp(plano,zoom));
+    cam.fov=mix(mix(apertura,60,zoom)+magicT*.94,W/H<.81?82:75,encuadre)
 }
 function positionCamera(dt){
  const s=state,small=W/H<.81;
@@ -1581,6 +1751,9 @@ function positionCamera(dt){
       aim.lerp(vec(s.x,s.y+.563,s.z-.295),blend)
     }
     cam.position.copy(eye);cam.lookAt(aim);cam.fov=hero?50:small?51:45
+ }else if(mode==='play'&&automatica){
+    chaseY=damp(chaseY,s.y,6,dt);
+    camaraAutomatica(dt,small)
  }else{
     chaseY=damp(chaseY,s.y,6,dt);
     const fuera=roaming?max(ease(2.12,2.95,s.x),ease(2.26,3.54,-s.z)):0;
@@ -1635,21 +1808,12 @@ function positionCamera(dt){
     // Reservar sitio en pantalla para las patas si la cámara está cerca.
     vista.lerp(tgt.clone().add(vec(-sy*.23,.17,-cy*.23)),cerca*(1-encuadre)*(1-focoDisco)*.52);
     if(small)vista.y-=.065*fuera*(1-focoDisco);
-    // El ojo permite caminar por las dos estancias y ver el trayecto.
-    const plano=roaming?vec(1.72,0,-.8):vec(0,0,.01);
-    const alt=roaming?max(9.4,8.35/cam.aspect):max(6.72,4.52/cam.aspect);
-    cam.far=max(30,alt+5);
-    // Al abrir el plano, salir por encima del techo antes de desplazarse.
-    cam.position.y=mix(cam.position.y,alt,zoom);
-    const desplazar=ease(3.2,alt,cam.position.y);
-    cam.position.x=mix(cam.position.x,plano.x,desplazar);
-    cam.position.z=mix(cam.position.z,plano.z+.53,desplazar);
-    cam.lookAt(vista.lerp(plano,zoom));
-    cam.fov=mix(mix((small?61:56)+fuera*(small?12:7)+cerca*19,60,zoom)+magicT*.94,small?82:75,encuadre)
+    const apertura=(small?61:56)+fuera*(small?12:7)+cerca*19;
+    proyectarCasa(vista,apertura,encuadre)
  }
  function hip(){return vec(.34,0,1.707)}
  cam.zoom=1;
- let offsetX=0,offsetY=mode==='play'&&W<H?-.233*focoDisco*(1-zoom)*ease(-.05,.5,cos(s.yaw)):0;
+ let offsetX=0,offsetY=mode==='play'&&!automatica&&W<H?-.233*focoDisco*(1-zoom)*ease(-.05,.5,cos(s.yaw)):0;
  if(mode==='folio')offsetY=tomeCamera(fastBook?6:elapsed);
  if(mode==='found'){
    const k=panelBlend(elapsed);
@@ -1909,19 +2073,20 @@ function controls(){
    if(hypot(axes.x,axes.y)<.115)axes.x=axes.y=0;
    knob.style.transform=`translate(${dx/m}px,${dy/m}px)`
  }
- function clearPad(){drive=null;axes.x=axes.y=0;knob.style.transform=''}
+ function clearPad(){seguimiento.palanca=null;drive=null;axes.x=axes.y=0;knob.style.transform=''}
  on(pad,'pointerdown',e=>{e.preventDefault();drive=e.pointerId;pad.setPointerCapture(drive);moveStick(e);init()});
  on(pad,'pointermove',moveStick);
  for(let n of ['pointerup','pointercancel','lostpointercapture'])on(pad,n,e=>{if(e.pointerId===drive)clearPad()});
- on(view,'pointerdown',e=>{if(look!==null)return;px=e.clientX;py=e.clientY;userLook=true;look=e.pointerId;view.setPointerCapture(look);init()});
+ on(view,'pointerdown',e=>{if(automatica||wide||look!==null)return;px=e.clientX;py=e.clientY;userLook=true;look=e.pointerId;view.setPointerCapture(look);init()});
  on(view,'pointermove',e=>{
-   if(e.pointerId!==look||wide||listening)return;
+   if(e.pointerId!==look||automatica||wide||listening)return;
    state.yaw-=(e.clientX-px)*4.4/min(780,W);
    state.pitch=sat(state.pitch+(e.clientY-py)*2.5/H,-.08,.996);
    px=e.clientX;py=e.clientY
  });
  on(view,'lostpointercapture',()=>{look=null;userLook=false});
  function map(){if(listening||guiding||advancing)return;setMap(!wide)}
+ on($('#autoCam'),'click',cambiarCamara);
  for(const [id,act] of [['#over',map],['#miaow',meow],['#leap',jump]]){
   const k=$(id);
   // Cambiar de escena al soltar para que el mismo toque no pulse otro botón.
@@ -1977,6 +2142,7 @@ function start(kind,num=0,desdeArriba=false){
      if(state.z>1.26&&state.x>2.28&&state.x<3.07)state.x=3.12;
      state.y=floorAt(state.x,state.y,state.z,.06);
    }else{state.yaw=.59;state.angle=state.yaw+PI}
+   try{automatica=localStorage.getItem(clave+'-camara')!=='libre'}catch{}
    setMap(desdeArriba);zoom=wide?1:0;
    focoMascara=Noche.station(state.x,state.z)==='mascara'&&roaming?ease(.69,.975,sin(state.yaw)):0;
    focoDisco=Noche.station(state.x,state.z)==='vinyl'&&roaming?ease(.54,.91,cos(state.yaw))*ease(4.79,4.35,state.x):0;

@@ -82,9 +82,12 @@ h2{font-size:clamp(2rem,4.6vw,3rem)}p{text-wrap:pretty}strong{font-weight:400;co
 .end .actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
 #orbit{cursor:grab;background:linear-gradient(180deg,#071324ac,transparent 23%,transparent 73%,#17142570)}
 #orbit:active{cursor:grabbing}
+#orbit.sinGiro{cursor:default}
+#autoCam{padding-inline:12px;gap:6px}
+#autoCam[aria-pressed=true]{border-color:#ffdf92}
 .motor button{touch-action:none}
 .topLeft{display:flex;position:absolute;left:var(--edge);top:var(--top);gap:8px}
-.topLeft .circle.used{background:#ffdf92;color:#3b2013}
+.topLeft .circle.used,#autoCam[aria-pressed=true]{background:#ffdf92;color:#3b2013}
 #runHelp{font-size:21px}
 #quest{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 260px);text-align:center;pointer-events:none;filter:drop-shadow(0 1px 5px #0e0a1c);text-shadow:0 2px 6px #0a0c1e}
 #quest span{display:block;color:#ffda8b;font-size:.81rem;letter-spacing:.13em;text-transform:uppercase}
