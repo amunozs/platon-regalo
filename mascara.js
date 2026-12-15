@@ -144,105 +144,35 @@ function retratoMiedoso(canvas){
 function mascara(){
   registerExit();
   Surco.play('miau',.8);
-  play.innerHTML=`<section class="scene fill miedo">
-    ${exitNav()}
+  const frases=Disco.sonando
+    ? ['No estoy a salvo.', 'Él lo juzga todo.', 'En los Arcanos está la clave del Juicio.']
+    : ['No podemos hablar aquí.', 'Él nos está escuchando.', 'Haz algo de ruido y vuelve.'];
+  play.innerHTML=`<section class="scene fill miedo">${exitNav()}
     <div class="encuentro">
       <div class="aparicion">
-        <canvas width="760" height="880" role="img" aria-label="La Máscara del Miedo mira de un lado a otro y da un paso atrás"></canvas>
+        <canvas width="760" height="880" role="img" aria-label="El Huidizo mira de un lado a otro y da un paso atrás"></canvas>
       </div>
-      <div class="visor" hidden>
-        <video playsinline muted></video>
-        <img class="alas" src="prueba-camara/marco.webp" alt="">
-        <div class="revelacion" hidden>
-          <div class="escena">
-            <video id="destello" src="prueba-camara/destello.mp4" preload="auto" playsinline aria-hidden="true"></video>
-            <img id="fotograma" src="prueba-camara/destello.webp" alt="" hidden>
-            <strong id="codigo" hidden>${clavesCuadros[1]}</strong>
-          </div>
-        </div>
-      </div>
-      <div class="confesion">
-        <div class="frases">
-          <p>Él siempre me observa.</p>
-          <p>Él siempre me juzga.</p>
-          <p>Solo los Arcanos saben mi destino.</p>
-        </div>
-        <div class="respuesta">
-          <p id="aviso" role="status"></p>
-          <button type="button" class="mini" id="activar" hidden>Activar cámara</button>
-          <button type="button" class="mini" id="cerrar" hidden>Cerrar cámara</button>
-        </div>
-      </div>
+      <div class="confesion"><div class="frases">${frases.map(f=>`<p>${f}</p>`).join('')}</div></div>
     </div>
   </section>`;
-  const root=$('.miedo');
-  const lineas=root.querySelectorAll('.frases p');
-  const aparicion=root.querySelector('.aparicion');
-  const visor=root.querySelector('.visor');
-  const tiempos=motion?[.42,1.7,3.04]:[0,0,0];
-
-  let frame,anterior=performance.now(),t=0,frase=0,desmontar;
-  cleanup=()=>{
-    cancelAnimationFrame(frame);
-    desmontar?.();
-    unregisterExit();
-  };
-  function recordar(){
-    g.juicioVisto=true;
-    save();
-    solucionTemporal=null;
-  }
-  function mostrarCodigo(){
-    recordar();
-    cancelAnimationFrame(frame);
-    desmontar?.();desmontar=null;
-    aparicion.hidden=true;
-    visor.hidden=false;
-    root.classList.add('revelado');
-    root.querySelector('.revelacion').hidden=false;
-    root.querySelector('#destello').hidden=true;
-    root.querySelector('#fotograma').hidden=false;
-    root.querySelector('#codigo').hidden=false;
-    root.querySelector('#activar').hidden=true;
-    root.querySelector('#aviso').textContent='';
-  }
-  if(g.juicioVisto){mostrarCodigo();return}
-  solucionTemporal=mostrarCodigo;
-  const pintar=retratoMiedoso(root.querySelector('canvas'));
-  const lector=import('./prueba-camara/escaner.mjs?v=31').catch(()=>null);
-  async function escanear(){
-    const modulo=await lector;
-    if(!root.isConnected||g.juicioVisto)return;
-    if(!modulo){
-      $('#aviso').textContent='No se ha podido cargar la cámara. Vuelve a maullar en el pasillo.';
-      return;
-    }
-    aparicion.hidden=true;
-    visor.hidden=false;
-    desmontar=modulo.montarEscaner(root,{juego:true,sonido:()=>sound,reconocido:recordar});
-  }
+  const lineas=document.querySelectorAll('.miedo .frases p');
+  const pintar=retratoMiedoso($('.miedo canvas'));
+  const tiempos=motion?[.42,1.95,3.55]:[0,0,0];
+  let frame,anterior=performance.now(),t=0,frase=0;
   function animar(ahora){
-    const paso=(ahora-anterior)/1000;
-    if(paso<.028){
-      frame=requestAnimationFrame(animar);
-      return;
-    }
-    anterior=ahora;
-    if(!document.hidden&&!dialog.open){
-      t+=Math.min(paso,.12);
-      if(motion||!frase)pintar(t);
-      while(frase<lineas.length&&t>=tiempos[frase]){
-        lineas[frase].classList.add('dicha');
-        tone([62,59,54][frase],1.2,.073);
-        frase++;
-      }
-      if(t>=(motion?5.4:2.6)){
-        escanear();
-        return;
-      }
-    }
     frame=requestAnimationFrame(animar);
+    const paso=(ahora-anterior)/1000;
+    if(paso<.028)return;
+    anterior=ahora;
+    if(document.hidden||dialog.open)return;
+    t+=Math.min(paso,.12);
+    if(motion||!frase)pintar(t);
+    while(frase<lineas.length&&t>=tiempos[frase]){
+      lineas[frase].classList.add('dicha');
+      tone([62,59,54][frase],1.2,.073);
+      frase++;
+    }
   }
   frame=requestAnimationFrame(animar);
-
+  cleanup=()=>{cancelAnimationFrame(frame);unregisterExit()};
 }

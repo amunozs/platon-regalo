@@ -328,7 +328,7 @@ const Aparicion=(()=>{
  return {construir,marcos}
 })();
 
-const clavesCuadros=['33','4762'];
+const claveCristo='33';
 function vision(){
  const nombres=['El Cristo de las derivadas','El robot juzgón'],pintar=Aparicion.construir();
  const candado='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 10V7a5 5 0 0 1 10 0v3"/><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M12 15v2"/></svg>';
@@ -336,10 +336,13 @@ function vision(){
  play.innerHTML=`<section class="scene fill vision">
    <div id="immersive"></div><div class="resplandor"></div>${exitNav()}
    <div class="sellos" hidden>${nombres.map((name,i)=>`<form autocomplete="off">
+    ${i===1?`<label for="mostrarJuicio">${name}</label>
+    <div class="cerrojo consulta"><p>Muéstrame cómo ha de ser.</p>
+    <button id="mostrarJuicio" aria-label="Mostrar" type="button">Mostrar</button></div>`:`
     <label for="clave${i}">${name}</label>
     <div class="cerrojo">${candado}<input id="clave${i}" placeholder="Código" aria-label="Código de ${name}" spellcheck="false"
       inputmode="numeric" maxlength="6" enterkeyhint="go" required>
-    <button aria-label="Probar código de ${name}">${flecha}</button></div>
+    <button aria-label="Probar código de ${name}">${flecha}</button></div>`}
     <span role="status"></span></form>`).join('')}</div>
    <div class="mensajeSellos" hidden><p>Cerca estás de encontrar tu regalo, pero aún no te será desvelado. <strong>Eso sí, debes guardar estas fechas.</strong></p></div>
    <div class="verFechas" hidden>${btn('verCalendario','Ver las fechas','mini')}</div>
@@ -347,6 +350,7 @@ function vision(){
  const ui=$('.vision'),luz=$('.resplandor'),panel=$('.sellos');
  const forms=[...panel.querySelectorAll('form')];
  const sellos=g.sellos??[false,false];
+ if(g.juicioVisto&&!sellos[1]){sellos[1]=true;g.sellos=sellos;save()}
  const mensaje=$('.mensajeSellos'),verFechas=$('.verFechas');
  let ahora=0,anterior=0,union=sellos.every(Boolean)&&g.calendarioVisto?-10:Infinity;
  let saliendo=false;
@@ -363,11 +367,11 @@ function vision(){
    const f=forms[i];
    f.classList.add('abierto');f.querySelector('.cerrojo').remove();
    f.querySelector('span').innerHTML='<svg viewBox="0 0 64 32" width="64" height="32" fill="none" stroke="currentColor"><path d="M0 16h18l14-14 14 14h18M18 16l14 14 14-14M26 16l4 4 8-9" /></svg>';
-   f.querySelector('span').setAttribute('aria-label',nombres[i]+', código aceptado')
+   f.querySelector('span').setAttribute('aria-label',nombres[i]+', resuelto')
  }
  function aceptar(i){
    if(sellos[i])return;
-   forms[i].querySelector('input').blur();
+   forms[i].querySelector('input')?.blur();
    fechas[i]=ahora;sellos[i]=true;g.sellos=sellos;save();
    marcar(i);sonar(i?[50,69,76]:[45,64,69],2.42,.145);
    if(sellos.every(Boolean)){
@@ -376,15 +380,67 @@ function vision(){
      solucionTemporal=null
    }
  }
+ let cerrarLector=null;
+ async function mostrarCarta(){
+   if(cerrarLector||sellos[1])return;
+   const root=document.createElement('div');
+   root.className='miedo juicioRobot';
+   root.innerHTML=`<div class="encuentro">
+     <div class="visor">
+       <video playsinline muted></video><img class="alas" src="prueba-camara/marco.webp" alt="">
+       <div class="revelacion" hidden><div class="escena">
+         <video id="destello" src="prueba-camara/destello.mp4" preload="auto" playsinline></video>
+         <img id="fotograma" src="prueba-camara/destello.webp" alt="" hidden>
+       </div></div>
+     </div>
+     <div class="respuesta">
+       <p id="aviso" role="status">Abriendo la cámara…</p>
+       <button class="mini" id="activar" hidden>Activar cámara</button>
+       <button id="cerrar" hidden></button>
+       <button class="text cancelar">Volver a los cuadros</button>
+     </div></div>`;
+   ui.append(root);
+   panel.inert=true;
+   let desmontar,timer;
+   function cerrar(){
+     if(!root.isConnected)return;
+     clearTimeout(timer);
+     desmontar?.();
+     root.remove();
+     cerrarLector=null;
+     panel.inert=false;
+     if(g.juicioVisto)aceptar(1);
+   }
+   cerrarLector=cerrar;
+   root.querySelector('.cancelar').onclick=cerrar;
+   try{
+     const modulo=await import('./prueba-camara/escaner.mjs?v=40');
+     if(!root.isConnected)return;
+     desmontar=modulo.montarEscaner(root,{
+       juego:true,sonido:()=>sound,
+       reconocido(){
+         g.juicioVisto=true;save();
+         root.querySelector('.cancelar').hidden=true;
+       },
+       terminado(){timer=setTimeout(cerrar,700)}
+     });
+   }catch{
+     if(root.isConnected)root.querySelector('#aviso').textContent='No se pudo cargar el lector. Vuelve a probar.';
+   }
+ }
  forms.forEach((f,i)=>{
    if(sellos[i]){marcar(i);return}
+   if(i===1){
+     f.querySelector('button').onclick=mostrarCarta;
+     return;
+   }
    const campo=f.querySelector('input');
    campo.oninput=()=>{f.classList.remove('errado');campo.removeAttribute('aria-invalid')};
    f.onsubmit=e=>{
      e.preventDefault();
      if(sellos[i]||dialog.open)return;
      init();
-     if(campo.value.trim()!==clavesCuadros[i]){
+     if(campo.value.trim()!==claveCristo){
        campo.setAttribute('aria-invalid','true');campo.select();
        f.classList.remove('errado');void f.offsetWidth;f.classList.add('errado');
        tone(42,.56,.14);return
@@ -392,7 +448,7 @@ function vision(){
      aceptar(i)
    }
  });
- if(!sellos.every(Boolean))solucionTemporal=()=>forms.forEach((_,i)=>aceptar(i));
+ if(!sellos.every(Boolean))solucionTemporal=()=>{cerrarLector?.();forms.forEach((_,i)=>aceptar(i))};
  function frame(c,W,H,elapsed,clock){
    ahora=elapsed;
    const t=motion?elapsed:elapsed+5.25;
@@ -432,6 +488,7 @@ function vision(){
  const stop=Casa.start('vision',{frame});
  Surco.play('miau',.8);
  cleanup=destino=>{
+   cerrarLector?.();
    viewport?.removeEventListener('resize',ajustar);
    viewport?.removeEventListener('scroll',ajustar);
    stop();if(destino!=='calendario')unregisterExit()

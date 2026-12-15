@@ -34,3 +34,13 @@
 .calendario .vueltaCalendario{position:absolute;bottom:var(--bot);left:50%;transform:translateX(-50%)}
 .srCalendario{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.vision .mensajeSellos{animation:none}}
+.vision .consulta{flex-direction:column;height:auto;gap:6px;padding:8px 4px 5px}
+.vision .consulta p{font:clamp(16px,2.4dvh,21px)/1.1 Ital,serif;text-wrap:balance;color:#e3fcff}
+.vision .consulta button{width:94%;height:40px;border-radius:6px;background:#a6f5ee;color:#082534}
+.vision .sellos{align-items:flex-start}
+.vision .juicioRobot{position:absolute;inset:0;z-index:7}
+@media(max-height:560px){
+ .vision .consulta{padding-top:5px;gap:3px}
+ .vision .consulta button{height:36px}
+ .vision .sellos{bottom:max(9%,calc(var(--teclado,0px) + 5px))}
+}

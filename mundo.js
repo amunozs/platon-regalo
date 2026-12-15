@@ -1317,6 +1317,7 @@ function stash(){
  save()
 }
 function movement(dt){
+ Disco.distancia(state.x,state.z);
  if(guiding){guideStep(dt);return}
  const s=state;
  const key=(a,b)=>+(keys.has(a)||keys.has(b));
@@ -1762,6 +1763,10 @@ function drawEffects(){
      let [x,y,r]=project(vec(ringCenter.x+sin(a)*rad,ringCenter.y+.075+.34*magicAge+.074*sin(a*7),ringCenter.z+cos(a)*rad));
      c.fillStyle=i%2?'#ffcd7a':'#abedff';if(r)star(x,y,min(11,.033*r))
     }
+   }
+   if(Disco.sonando&&lugar==='El estudio'&&!wide&&cam.position.z> -2.86){
+     const [x,y,r]=project(vec(4.017,1.51,-2.574));
+     if(r>0)ruidoPunk(c,x,y,sat(r*.58,70,260),clock);
    }
    trailOverlay(c,project)
  }

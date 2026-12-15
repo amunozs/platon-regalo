@@ -411,13 +411,21 @@ const Ampliacion=(()=>{
    bola(lp,px,1.294,-2.302,.023,laton);
    for(let s of [-1,1])lp.cyl(px+s*.242,1.375,pz+.183,.043,.009,tinta,16);
    lp.cyl(px-.023,1.393,pz-.024,.201,.039,0x3c3841,48);
-   for(let k=0;k<8;k++)lp.cyl(px-.023,1.414+k*.001,pz-.024,.194-k*.016,k?.0018:.008,k%2?0x272436:0x15141d,48);
-   lp.cyl(px-.023,1.426,pz-.024,.064,.007,0xf09832,32);
-   lp.cyl(px-.023,1.434,pz-.024,.009,.014,oro,12);
+   lp.cyl(px-.023,1.416,pz-.024,.193,.008,0x645c55,48);
+   lp.cyl(px-.023,1.434,pz-.024,.009,.023,oro,12);
    lp.cyl(px+.223,1.416,pz-.142,.033,.081,negro,12);
-   palo(lp,[px+.223,1.457,pz-.142],[px+.197,1.457,pz+.092],.009,0xe4ddca);
-   palo(lp,[px+.197,1.457,pz+.092],[px+.126,1.44,pz+.118],.011,crema);
-   lp.wall(px+.13,1.44,pz+.117,.048,.025,.032,tinta,.007,-.37);
+   const surcos=new Model(),aguja=new Model();
+   surcos.cyl(0,0,0,.194,.008,0x121320,56);
+   surcos.cyl(0,.005,0,.082,.004,crema,32);
+   surcos.cyl(0,.008,0,.076,.003,tinta,32);
+   surcos.wall(0,.011,-.038,.098,.003,.026,0xf32932);
+   for(let i=0;i<4;i++)surcos.wall(.044-.022*i,.011,.035,.015,.003,.018,crema);
+   for(let i=0;i<3;i++)surcos.wall(.133,.005,i*.009,.091,.002,.004,0x5d5862);
+   const vinilo=surcos.mesh(discos,px-.023,1.425,pz-.024);
+   palo(aguja,[0,0,0],[0,0,.222],.009,0xe4ddca);
+   palo(aguja,[0,0,.222],[-.018,-.015,.248],.011,crema);
+   aguja.wall(-.018,-.015,.248,.028,.021,.043,tinta,.005,-.37);
+   const brazo=aguja.mesh(discos,px+.223,1.457,pz-.142);
    registrar(lp.mesh(discos),px,pz,.696,.729,1.48);mueble(px,pz,.686,.652,1.434);
    // Mesa de marquetería despejada.
    const mesa=new Model(),mx2=4.985;
@@ -611,6 +619,9 @@ const Ampliacion=(()=>{
    }
    const ventilador=aspa.mesh(estudio,4.27,2.732,centroZ+.15);
    function mostrar(cam,s,mapa,tiempo,interior){
+     vinilo.visible=!!g.vinilo;
+     if(Disco.sonando&&motion)vinilo.rotation.y=-tiempo*TAU*33/60;
+     brazo.rotation.y=g.vinilo?-.28-.08*(Disco.pista+Disco.avance):0;
      const p=cam.position;
      // El tabique común sólo permite descartar la habitación opuesta si
      // tanto Platón como el objetivo están dentro de la misma estancia.

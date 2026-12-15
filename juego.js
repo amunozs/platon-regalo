@@ -37,7 +37,6 @@ const claveBalcon=clave+'-balcon';
 function save(){
   if(scenePreview){
     if(rehearsal==='balcon'&&g.mensajera)try{localStorage.setItem(claveBalcon,'1')}catch{}
-    if(rehearsal==='mascara'&&g.juicioVisto)try{localStorage.setItem(clave+'-juicio','1')}catch{}
     return
   }
   hasSave=true;try{localStorage.setItem(clave,JSON.stringify(g))}catch{}
@@ -94,12 +93,12 @@ function purr(){
 }
 function chord(full=false){(full?[48,55,60,64,67,72,76,79,84]:[64,69,71,76]).forEach((n,j)=>tone(n,2.4,.15,j*(full?.21:.12)))}
 setInterval(()=>{
- if(scene==='viaje')return;
- if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['carta','pads','found','vinyl','author','folio','vision','premio','mascara','calendario'].includes(scene)||performance.now()<quietUntil||scene==='intro')return;
+ if(scene==='viaje'||Disco.sonando)return;
+ if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['carta','pads','found','vinyl','folio','vision','premio','mascara','calendario'].includes(scene)||performance.now()<quietUntil||scene==='intro')return;
  const bars=[[50,57,62,64,69,66,64,57],[47,54,59,62,66,69,62,54],[43,50,59,62,69,71,66,62],[45,52,59,61,64,69,61,52]];
  const note=bars[Math.floor(tick/8)%4][tick%8];if(tick%8!==7)tone(note,2.45,tick%8===0?.066:.044);tick++;
 },630);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)sampler?.halt();if(audio&&document.hidden)audio.suspend().catch(()=>{});else if(audio)init()});
+document.addEventListener('visibilitychange',()=>{Disco.visibilidad();if(audio&&document.hidden)audio.suspend().catch(()=>{});else if(audio)init()});
 
 // Polvo dorado, destellos y respuesta táctil
 const dust=$('#dust'),ctx=dust.getContext('2d');let motes=[],w,h,prev=0;
@@ -124,7 +123,6 @@ function draw(t){
 if(motion)requestAnimationFrame(draw);
 function toast(t,ms=3200){let l=$('#live');clearTimeout(timer);l.textContent=t;l.className='show';timer=setTimeout(()=>l.className='',ms)}
 function modal(title,content,items=btn('close','Seguir')){
-  sampler?.halt();
   dialog.innerHTML=`<button class="close" data-a="close" aria-label="Cerrar">${ico('close')}</button><h2 id="modalHeading">${title}</h2>${content}<div class="actions">${items}</div>`;
   if(!dialog.open)dialog.showModal();dialog.scrollTop=0
 }
@@ -132,10 +130,11 @@ function toolBar(){
  tools.innerHTML=circle('audio',sound?'sound':'mute',sound?'Silenciar':'Activar sonido')+(scene==='cover'&&document.documentElement.requestFullscreen?circle('full','full',document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'):scene!=='cover'&&scene!=='room'&&scene!=='carta'?circle('menu','menu','Menú de la partida'):'')
 }
 function go(name){
+ if(name==='author')name='vinyl'; // Partidas anteriores al lector QR.
+ Disco.escena(name);
  Surco.stop();
  if(name!=='cover'&&name!=='room'&&name!=='carta')Surco.warm();
- if(g.stage==='found'&&['explore','vinyl','author','found','folio','balcon','vision','calendario'].includes(name))T.prepare(g);
- if(name==='author')g.dante=true;
+ if(g.stage==='found'&&['explore','vinyl','found','folio','balcon','vision','calendario'].includes(name))T.prepare(g);
  clearTimeout(delay);if(cleanup)cleanup(name);cleanup=resizeWorld=solucionTemporal=null;advancing=false;
  if(dialog.open)dialog.close();$('#live').className='';
  scene=name;
@@ -146,7 +145,7 @@ function go(name){
    g.completed=g.page==='ending';save()
  }
  toolBar();
- const screens={carta,cover,intro,explore,premio,balcon,vision,mascara,calendario,found,vinyl,author,folio,tray,pads,viaje,ending,room};
+ const screens={carta,cover,intro,explore,premio,balcon,vision,mascara,calendario,found,vinyl,folio,tray,pads,viaje,ending,room};
  screens[name]();
 }
 
@@ -211,7 +210,7 @@ function introStep(dt){
 }
 const nombresMiau={
  listen:'Cascabeles',M:'Sobre',R:'Rascador',found:'Estantería',balcon:'Balcón',
- vision:'Cuadros',mascara:'Máscara',premio:'Coches de F1',vinyl:'Tocadiscos'
+ vision:'Cuadros',mascara:'El Huidizo',premio:'Coches de F1',vinyl:'Tocadiscos'
 };
 function drawHUD(){
  const target=g.roam?nearStation:g.stage==='listen'?'listen':null;
@@ -335,11 +334,10 @@ function menu(){
  if(scene==='explore')Casa.stash();
  modal(test?'Partida de ensayo':'El teorema de Platón','',
  btn('close','Seguir')+(solucionTemporal?textbtn('resolver','Resolver al instante'):'')+
- (scene==='author'?textbtn('replayDisc','Volver a escuchar el disco'):'')+
  textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
 }
 function askRestart(){modal('¿Volver al principio?','<p>Se borrará el progreso de esta partida en este dispositivo.</p>',btn('new','Empezar de nuevo')+textbtn('close','Cancelar'))}
-function restart(){g=fresh();wrong=false;destinoCarta='intro';go('carta')}
+function restart(){Disco.reiniciar();g=fresh();wrong=false;destinoCarta='intro';go('carta')}
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b||advancing)return;
  const a=b.dataset.a;
@@ -348,16 +346,13 @@ document.addEventListener('click',e=>{
  const actions={
   leerCarta:()=>go('carta'),
   skipFilm(){if(scene==='found')shortFilm=true},
-  replayDisc(){g.order=[];g.seenDante=false;go('vinyl')},
-  verEncarte,
   discWalk:leavePuzzle,skipBook(){fastBook=true},
   resolver(){dialog.close();solucionTemporal?.()},
-  audio(){sound=!sound;init();if(scene==='mascara')$('#destello').muted=!sound;sampler?.mute();if(sound)Surco.warm();if(master)master.gain.value=sound?.5:0;if(sound)tone(72);try{localStorage.setItem('platonaudio',sound?'1':'0')}catch(e){}toolBar()},
+  audio(){sound=!sound;init();if($('#destello'))$('#destello').muted=!sound;Disco.silenciar();if(sound)Surco.warm();if(master)master.gain.value=sound?.5:0;if(sound)tone(72);try{localStorage.setItem('platonaudio',sound?'1':'0')}catch(e){}toolBar()},
   full(){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('La pantalla completa no está disponible en este navegador.'))},
   start(){if(scenePreview&&!ensayoCarta){
     if(rehearsal==='florencia'){go('viaje');return}
-    g=fresh();T.prepare(g);
-    if(rehearsal==='mascara')try{g.juicioVisto=localStorage.getItem(clave+'-juicio')==='1'}catch{}
+    Disco.reiniciar();g=fresh();T.prepare(g);
     if(rehearsal==='balcon')try{g.mensajera=localStorage.getItem(claveBalcon)==='1'}catch{}
     if(rehearsal==='mirada'){
       g.avatar={...Palomar.punto};g.mensajera=true;go('balcon');return

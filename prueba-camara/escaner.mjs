@@ -1,5 +1,5 @@
 // Cada visita al cuadro tiene su propia cámara y su propio lector.
-export function montarEscaner(root, {sonido=()=>true, juego=false, reconocido}={}) {
+export function montarEscaner(root, {sonido=()=>true, juego=false, reconocido, terminado}={}) {
   const video = root.querySelector('.visor > video');
   const startButton = root.querySelector('#activar');
   const stopButton = root.querySelector('#cerrar');
@@ -71,7 +71,8 @@ export function montarEscaner(root, {sonido=()=>true, juego=false, reconocido}={
     clip.pause();
     clip.hidden=true;
     finalFrame.hidden=false;
-    code.hidden=false;
+    if(code)code.hidden=false;
+    terminado?.();
     startButton.textContent=juego?'Volver a mirar':'Probar otra vez';
     startButton.hidden=juego;
     status(juego?'':'Código de prueba');
@@ -136,7 +137,7 @@ export function montarEscaner(root, {sonido=()=>true, juego=false, reconocido}={
     root.classList.remove('revelado');
     reveal.hidden=true;
     finalFrame.hidden=true;
-    code.hidden=true;
+    if(code)code.hidden=true;
     startButton.textContent='Activar cámara';
     startButton.hidden=false;
     if (!navigator.mediaDevices?.getUserMedia) {
