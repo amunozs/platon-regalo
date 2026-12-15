@@ -38,6 +38,11 @@
   transition:opacity .56s ease, transform .6s ease-out;
   text-wrap:balance;
 }
+.miedo .frases .preludio {
+  max-width:32ch;
+  margin:0 auto .65em;
+  font-size:.84em;
+}
 .miedo .frases .dicha {opacity:1;transform:none}
 .miedo .frases p:last-child {color:#ffd693;margin-top:.18em}
 .miedo .respuesta {

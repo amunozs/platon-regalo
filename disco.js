@@ -51,7 +51,7 @@ const Disco=(()=>{
   const tiempo=()=>grabacion().src?media.currentTime:segundos+(activo&&!document.hidden?(performance.now()-inicio)/1000:0);
   const duracion=()=>grabacion().src?media.duration:180;
   function volumenActual(){
-    media.muted=!sound;
+    media.muted=!sound||volumen===0;
     if(ganancia)ganancia.gain.setTargetAtTime(volumen,audio.currentTime,.12);
     else media.volume=volumen;
   }
@@ -104,7 +104,7 @@ const Disco=(()=>{
   media.onerror=()=>{if(activo&&media.error&&grabacion().src)fallo()};
   function escena(nombre){
     if(['cover','intro','carta','viaje','ending','room'].includes(nombre))pausa();
-    volumen=nombre==='vinyl'?.85:nombre==='mascara'?.21:nombre==='explore'?.5:.09;
+    volumen=nombre==='vision'?0:nombre==='vinyl'?.85:nombre==='mascara'?.21:nombre==='explore'?.5:.09;
     volumenActual();
   }
   function distancia(x,z){

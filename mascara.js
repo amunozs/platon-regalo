@@ -144,20 +144,23 @@ function retratoMiedoso(canvas){
 function mascara(){
   registerExit();
   Surco.play('miau',.8);
-  const frases=Disco.sonando
-    ? ['No estoy a salvo.', 'Él lo juzga todo.', 'En los Arcanos está la clave del Juicio.']
+  const musica=Disco.sonando;
+  const frases=musica
+    ? ['¡Muy bien! No sé de dónde has sacado este ruido infernal, pero puede que así no nos escuche.',
+       'No estoy a salvo.', 'Él lo juzga todo.', 'En los Arcanos está la clave del Juicio.']
     : ['No podemos hablar aquí.', 'Él nos está escuchando.', 'Haz algo de ruido y vuelve.'];
   play.innerHTML=`<section class="scene fill miedo">${exitNav()}
     <div class="encuentro">
       <div class="aparicion">
         <canvas width="760" height="880" role="img" aria-label="El Huidizo mira de un lado a otro y da un paso atrás"></canvas>
       </div>
-      <div class="confesion"><div class="frases">${frases.map(f=>`<p>${f}</p>`).join('')}</div></div>
+      <div class="confesion"><div class="frases">${frases.map((f,i)=>`<p${musica&&i===0?' class="preludio"':''}>${f}</p>`).join('')}</div></div>
     </div>
   </section>`;
   const lineas=document.querySelectorAll('.miedo .frases p');
   const pintar=retratoMiedoso($('.miedo canvas'));
-  const tiempos=motion?[.42,1.95,3.55]:[0,0,0];
+  const tiempos=musica?[.42,4.7,6.1,7.7]:[.42,1.95,3.55];
+  const notas=musica?[65,62,59,54]:[62,59,54];
   let frame,anterior=performance.now(),t=0,frase=0;
   function animar(ahora){
     frame=requestAnimationFrame(animar);
@@ -167,9 +170,9 @@ function mascara(){
     if(document.hidden||dialog.open)return;
     t+=Math.min(paso,.12);
     if(motion||!frase)pintar(t);
-    while(frase<lineas.length&&t>=tiempos[frase]){
+    while(frase<lineas.length&&(!motion||t>=tiempos[frase])){
       lineas[frase].classList.add('dicha');
-      tone([62,59,54][frase],1.2,.073);
+      tone(notas[frase],1.2,.073);
       frase++;
     }
   }
