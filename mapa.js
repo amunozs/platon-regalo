@@ -37,7 +37,12 @@ const Cartografo=(()=>{
   [[-70,-53],[-72,-38],[-69,-26],[-70,-15],[-76,-10],[-78,0],[-74,6]],[[-108,32],[-106,39],[-111,44],[-115,51],[-128,59],[-143,62]],
   [[39,10],[36,0],[34,-8]],[[57,53],[60,60],[64,67]],[[147,-37],[150,-31],[147,-20]]
  ];
- const lienzo=(w,h)=>{const a=document.createElement('canvas');a.width=w;a.height=h;return a};
+ const hilo=typeof document==='undefined';
+ const url=hilo?null:document.currentScript?.src;
+ const lienzo=(w,h)=>{
+   if(hilo)return new OffscreenCanvas(w,h);
+   const a=document.createElement('canvas');a.width=w;a.height=h;return a
+ };
  // Grabado de relieve. La trama se calcula una sola vez. Las cordilleras se
  // trazan a mano sobre él y la costa recorta el sombreado por composición.
  function papel(){
@@ -118,10 +123,38 @@ const Cartografo=(()=>{
    c.fillStyle=mar;c.fillRect(0,0,ancho,alto);
    return {lat,lon,sx,sy,dx,dy,nivel,ancho,alto,pix:new Uint32Array(c.getImageData(0,0,ancho,alto).data.buffer)}
  }
- function crear(canvas,listo=false){
+ // El mismo script prepara los niveles de detalle fuera del hilo de la interfaz.
+ // Se transfiere el búfer de cada carta sin copiar los píxeles.
+ if(hilo){
+   importScripts('costas.js?v=49');
+   self.onmessage=({data})=>{
+     const f=carta(...data);
+     self.postMessage(f,[f.pix.buffer])
+   };
+   return
+ }
+ function crear(canvas,listo=false,repintar=()=>{}){
    const ctx=canvas.getContext('2d',{alpha:true});
    const raster=lienzo(1,1),lapiz=raster.getContext('2d');
-   let base,local,imagen,salida;
+   let base,imagen,salida,obrero,ocupado=false;
+   const cartas=new Map();
+   function cerrar(){
+     obrero?.terminate();obrero=null;ocupado=false;cartas.clear()
+   }
+   function recordar(f){
+     cartas.delete(f.nivel);
+     cartas.set(f.nivel,f);
+     if(cartas.size>3)cartas.delete(cartas.keys().next().value)
+   }
+   if(url&&window.Worker&&window.OffscreenCanvas){
+     try{
+       obrero=new Worker(url);
+       obrero.onmessage=({data})=>{
+         ocupado=false;recordar(data);repintar()
+       };
+       obrero.onerror=()=>{cerrar();repintar()}
+     }catch{cerrar()}
+   }
    let cx,cy,w,h,R,lat,lon,u,v,zoom;
    function punto(x,y){
      const a=y*rad,b=(x-lon)*rad,k=cos(a),z=k*cos(b);
@@ -138,24 +171,65 @@ const Cartografo=(()=>{
    }
    function proyeccion(rapido){
      const margen=180/PI*Math.asin(min(1,hypot(cx,cy)/R));
-     // Dejar un margen de desplazamiento incluso en pantallas panorámicas.
-     const nivel=max(0,floor(Math.log(93/margen)/Math.log(3)));
-     if(!nivel)base??=carta(0,0,0);
-     else if(!local||local.nivel!==nivel||abs(lat-local.lat)+margen>local.dy||
-       local.dx<180&&abs(vuelta(lon-local.lon))+margen/max(.01,v)>local.dx){
-       local=carta(lat,lon,nivel)
+     const escalaMapa=Math.log(93/margen)/Math.log(3),nivel=floor(escalaMapa);
+     const parte=escalaMapa-nivel;
+     base??=carta(0,0,0);
+     const cubre=(f,r)=>f&&abs(lat-f.lat)+r<=f.dy&&
+       (f.dx===180||abs(vuelta(lon-f.lon))+r/max(.015,v)<=f.dx);
+     const buscar=n=>n===0?base:cartas.get(n);
+     // Adelantar la próxima carta al acercarnos y conservar la anterior al
+     // alejarnos. Mientras llega, seguimos proyectando la mejor disponible.
+     function preparar(n,r){
+       if(n<1||ocupado||cubre(buscar(n),r))return;
+       if(obrero){ocupado=true;obrero.postMessage([lat,lon,n])}
+       else recordar(carta(lat,lon,n))
      }
-     const f=nivel?local:base;
+     preparar(nivel,margen);
+     if(nivel>1&&parte<.47)preparar(nivel-1,margen);
+     if(obrero&&parte>.48)preparar(nivel+1,93/3**(nivel+1));
+     let f=buscar(nivel),anterior=base;
+     for(let i=nivel-1;i>0;i--){
+       if(cubre(buscar(i),margen)){anterior=buscar(i);break}
+     }
+     if(!cubre(f,margen))f=anterior;
+     const t=lim(parte/.32,0,1);
+     const mezcla=f===anterior||!nivel?1:t*t*(3-2*t);
      const escala=min(rapido?.99:2,sqrt((rapido?105000:655000)/(w*h)));
      const a=round(w*escala),b=round(h*escala);
      if(raster.width!==a||raster.height!==b){
        raster.width=a;raster.height=b;
        imagen=lapiz.createImageData(a,b);salida=new Uint32Array(imagen.data.buffer)
      }
-     const kx=1/(escala*R),ref=f.ancho/2+(lon-f.lon)*f.sx,fy=f.alto/2+f.lat*f.sy;
+     if(mezcla<1)capa(anterior,a,b,escala,margen);
+     if(mezcla>0){
+       ctx.globalAlpha=mezcla;
+       capa(f,a,b,escala,margen);
+       ctx.globalAlpha=1
+     }
+   }
+   function capa(f,a,b,escala,margen){
+     const kx=1/(escala*R),ref=f.ancho/2+vuelta(lon-f.lon)*f.sx,fy=f.alto/2+f.lat*f.sy;
      const mx=f.sx/rad,my=f.sy/rad,periodo=360*f.sx;
+     // En el interior de la esfera la proyección cambia muy poco en unos
+     // pocos píxeles. Interpolar por tramos evita miles de asin y atan2.
+     const tramo=margen<38&&abs(lat)+margen<76?(margen<12?16:6):1;
      for(let j=0,k=0;j<b;j++){
        const y=(b/2-j-.5)*kx,yy=1-y*y;
+       if(tramo>1){
+         const x=(.5-a/2)*kx,z=sqrt(yy-x*x);
+         let px=ref+atan2(x,z*v-y*u)*mx,py=fy-asin(y*v+z*u)*my;
+         for(let i=0;i<a;i+=tramo){
+           const n=min(tramo,a-i),x2=x+(i+n)*kx,z2=sqrt(yy-x2*x2);
+           const xFin=ref+atan2(x2,z2*v-y*u)*mx,yFin=fy-asin(y*v+z2*u)*my;
+           const dx=(xFin-px)/n,dy=(yFin-py)/n;
+           for(let l=0;l<n;l++,px+=dx,py+=dy){
+             const X=floor(px<0?px+periodo:px>=f.ancho?px-periodo:px);
+             salida[k++]=f.pix[lim(floor(py),0,f.alto-1)*f.ancho+lim(X,0,f.ancho-1)]
+           }
+           px=xFin;py=yFin
+         }
+         continue
+       }
        for(let i=0;i<a;i++,k++){
          const x=(i+.5-a/2)*kx,r=yy-x*x;
          if(r<=0){salida[k]=0;continue}
@@ -168,12 +242,20 @@ const Cartografo=(()=>{
      lapiz.putImageData(imagen,0,0);ctx.drawImage(raster,0,0,w,h)
    }
    function cuadricula(){
-     const intervalo=[30,15,10,5,2,1,.5,.25,.1,.05,1/60,.01].find(n=>n*rad*R<108)||.01;
+     const pasos=[30,15,10,5,2,1,.5,.25,.1,.05,1/60,.01];
+     const i=pasos.findIndex(n=>n*rad*R<108);
+     const t=i<0||i===pasos.length-1?0:lim((pasos[i]*rad*R-82)/26,0,1);
+     ctx.globalAlpha=1-t;
+     trazarRed(pasos[i]||.01);
+     if(t>0){ctx.globalAlpha=t;trazarRed(pasos[i+1]);ctx.globalAlpha=1}
+   }
+   function trazarRed(intervalo){
      const rango=asin(min(1,hypot(cx,cy)/R))/rad;
      const ancho=abs(lat)+rango>=90?180:asin(min(1,sin(rango*rad)/v))/rad;
      const dy=max(-90,lat-rango),hy=min(90,lat+rango);
      const meridiano=intervalo*min(48,2**floor(Math.log2(1/max(.01,v))));
-     const color=zoom>5?'rgba(75,48,31,.27)':'rgba(255,230,167,.33)';
+     const t=lim((zoom-4)/2,0,1);
+     const color='rgba('+round(255-180*t)+','+round(230-182*t)+','+round(167-136*t)+','+(.33-.06*t)+')';
      for(let x=Math.ceil((lon-ancho)/meridiano)*meridiano;x<=lon+ancho;x+=meridiano){
        const l=[];
        for(let j=0;j<=60;j++)l.push([x,dy+(hy-dy)*j/60]);
@@ -201,9 +283,10 @@ const Cartografo=(()=>{
      if(zoom>92){
        const centro=punto(11.255,43.774);
        if(centro){
-         ctx.save();ctx.translate(...centro);ctx.rotate(-.27);
+         ctx.save();ctx.globalAlpha*=lim((zoom-92)/40,0,1);
+         ctx.translate(...centro);ctx.rotate(-.27);
          const d=rad*R*.00120;
-         ctx.fillStyle='#9f4f3d57';ctx.strokeStyle='#ffedb372';ctx.lineWidth=.85;
+         ctx.fillStyle='#9f4f3d57';ctx.strokeStyle='rgba(255,237,179,'+(.447*lim((zoom-550)/120,0,1))+')';ctx.lineWidth=.85;
          for(let j=-22;j<=22;j++)for(let i=-34;i<=34;i++){
            if(i*i+j*j*2>625+135*sin(j*13+i*81))continue;
            const x=i*d,y=j*d;
@@ -226,7 +309,9 @@ const Cartografo=(()=>{
          [[11.193,43.789],[11.219,43.785],[11.232,43.779],[11.25,43.775]],
          [[11.257,43.759],[11.269,43.755],[11.29,43.753],[11.323,43.751]]
        ];
+       ctx.globalAlpha=lim((zoom-215)/73,0,1);
        for(const camino of ejes)linea(camino,'#fff0bb',1.45);
+       ctx.globalAlpha=1;
        // Registrar las mismas polilíneas que quedarán iluminadas en el acierto.
        if(zoom>800)pintar.calles=[...ejes,...trama,arno].map(camino=>camino.map(([x,y])=>{
          const [a,b]=punto(x,y);
@@ -247,6 +332,7 @@ const Cartografo=(()=>{
        }
      }
    }
+   let ladoFlorencia=-1;
    function rotulos(){
      const cajas=[[cx-21,cy-21,cx+21,cy+21]];
      const candidatos=lista=>lista.filter(o=>zoom>=o.desde&&zoom<=o.hasta).map(o=>{
@@ -256,15 +342,23 @@ const Cartografo=(()=>{
      }).filter(Boolean).sort((a,b)=>a.r-b.r);
      function etiqueta(o,tipo){
        const {nombre,x,y,r}=o,ciudad=tipo===0,mar=tipo===2;
-       const cerca=ciudad&&r<max(33,min(w,h)*.109);
-       const size=ciudad?(cerca?18:zoom>7?14:12):mar?14:12;
+       const cerca=ciudad?lim((max(33,min(w,h)*.109)+12-r)/24,0,1):0;
+       const normal=12+2*lim((zoom-6)/2,0,1);
+       const size=ciudad?round((normal+(18-normal)*cerca)*2)/2:mar?14:12;
        ctx.font=size+'px '+(mar?'Ital':ciudad?'Fra':'Nun')+',Georgia,serif';
        ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
        const t=tipo===1?[...nombre].join('\u200a'):nombre;
        const a=ctx.measureText(t).width*.5+4,b=size*.58+3;
        if(ciudad&&cajas.slice(1).some(([l,t,r,b])=>x>l-4&&x<r+4&&y>t-4&&y<b+4))return;
-       const eje=abs(cx-x)<a+23&&abs(cy-y)<21?39:16;
-       const puntos=ciudad?[[0,y<=cy?-eje:eje],[0,y<=cy?eje:-eje],[a+5,0],[-a-5,0],[0,-16],[0,16]]:[[0,0]];
+       let lado=y<=cy?-1:1;
+       if(listo&&nombre==='Florencia'){
+         // La curvatura desplaza el punto unas décimas al ajustar la longitud.
+         // El rótulo conserva su lado al llegar al centro de la mirilla.
+         if(abs(y-cy)>5)ladoFlorencia=lado;
+         lado=ladoFlorencia
+       }
+       const eje=lado*(16+max(0,23-lado*(y-cy))*lim((a+43-abs(cx-x))/20,0,1));
+       const puntos=ciudad?[[0,eje],[0,-eje],[a+5,0],[-a-5,0],[0,-16],[0,16]]:[[0,0]];
        for(const [dx,dy]of puntos){
          const X=lim(x+dx,a+4,w-a-4),Y=y+dy;
          if(ciudad&&abs(Y-y)<10&&abs(X-x)<a+3)continue;
@@ -277,7 +371,7 @@ const Cartografo=(()=>{
              ctx.moveTo(x,y);ctx.lineTo(X,Y-Math.sign(dy)*b);ctx.stroke()
            }
            ctx.fillStyle='#562e20';ctx.strokeStyle='#ffecb8';ctx.lineWidth=1.6;
-           ctx.beginPath();ctx.arc(x,y,cerca?3.9:2.9,0,2*PI);ctx.fill();ctx.stroke();
+           ctx.beginPath();ctx.arc(x,y,2.9+cerca,0,2*PI);ctx.fill();ctx.stroke();
            cajas.push([x-4,y-4,x+4,y+4])
          }
          ctx.lineWidth=mar?3:ciudad?3.5:2.8;
@@ -296,7 +390,8 @@ const Cartografo=(()=>{
      for(const o of p)if(o.r>=60)etiqueta(o,0);
      for(const o of candidatos(mares))etiqueta(o,2);
      if(listo&&zoom>70){
-       const p=zoom>780?punto(11.219,43.781):punto(11.195,43.787);
+       const t=lim((zoom-550)/380,0,1);
+       const p=punto(11.195+.024*t,43.787-.006*t);
        if(p)etiqueta({nombre:'Arno',x:p[0],y:p[1]+11},2)
      }
    }
@@ -331,6 +426,7 @@ const Cartografo=(()=>{
        ctx.strokeStyle='#ffdb90';ctx.lineWidth=1;ctx.stroke()
      }
    }
+   pintar.cerrar=cerrar;
    return pintar
  }
  return {crear}

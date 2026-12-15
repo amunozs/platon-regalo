@@ -45,13 +45,46 @@ const Atlas=(()=>{
      '<div class="geoZoom"><button aria-label="Alejar">−</button><button aria-label="Restablecer zoom"></button><button aria-label="Acercar">+</button></div></div>'+
      '<div class="geoDatos">'+mandos('Latitud',0)+mandos('Longitud',1)+'</div></div></section>';
    registerExit();
-   const atlas=$('.atlas'),canvas=$('.geoEsfera canvas'),dibujar=Cartografo.crear(canvas,listo);
+   const atlas=$('.atlas'),canvas=$('.geoEsfera canvas'),dibujar=Cartografo.crear(canvas,listo,pedir);
    const cifras=[...atlas.querySelectorAll('.geoEje b')],zoomBotones=atlas.querySelectorAll('.geoZoom button');
    const pos=g.atlas?.slice()||[21*60,-32*60],dedos=new Map(),eventos=new AbortController();
    let raf=0,espera,repite,pulsado,ultimo=0,fin,preciso=false,cerrado=false;
    const signo=n=>n<0||Object.is(n,-0)?-1:1;
    const limitar=(x,a,b)=>Math.max(a,Math.min(x,b));
    let deseado=listo?escala(pos):1,z=1,manual=false,fraccion=pos.slice(),pinza;
+   // Las ruedas y el guardado usan minutos enteros. Sólo la cámara recorre
+   // los valores intermedios, manteniendo su velocidad entre pulsaciones.
+   const vista=[...pos,1],guia=vista.slice();
+   function seguir(camara,objetivo,paso,tope){
+     const salto=Math.log(objetivo[2]/camara[2]);
+     const avance=limitar(salto*paso,-tope,tope);
+     // Al alejarse, desplazar el centro sobre todo cuando se ve más terreno.
+     // Al acercarse hacer el recorrido inverso, con la misma velocidad visual.
+     const t=Math.abs(salto)<1e-6?paso:Math.expm1(-avance)/Math.expm1(-salto);
+     camara[0]+=(objetivo[0]-camara[0])*t;
+     const dl=objetivo[1]-camara[1];
+     camara[1]+=(dl>10800?dl-21600:dl< -10800?dl+21600:dl)*t;
+     if(camara[1]>10800)camara[1]-=21600;
+     if(camara[1]< -10800)camara[1]+=21600;
+     camara[2]*=Math.exp(avance)
+   }
+   function moverCamara(dt){
+     const arrastre=dedos.size===1;
+     const [lat,lon]=arrastre?fraccion:pos;
+     const objetivo=[lat,lon,arrastre&&listo&&!manual?escala(fraccion):deseado];
+     if(motion){
+       const k=dedos.size?38:13;
+       const medio=-Math.expm1(-k*dt/2);
+       seguir(vista,guia,medio,Infinity);
+       seguir(guia,objetivo,-Math.expm1(-k*dt),dt*(dedos.size?6:3.1));
+       seguir(vista,guia,medio,Infinity);
+       const dl=Math.abs(vista[1]-lon);
+       const distancia=Math.hypot(vista[0]-lat,Math.min(dl,21600-dl));
+       if(Math.abs(Math.log(vista[2]/objetivo[2]))>.00065||distancia*vista[2]>.85)return true
+     }
+     for(let i=0;i<3;i++)vista[i]=guia[i]=objetivo[i];
+     return false
+   }
    function guardar(){g.atlas=pos.slice();save()}
    const acierto=()=>listo&&pos.every((v,i)=>v===meta[i]);
    function revelar(){
@@ -74,17 +107,17 @@ const Atlas=(()=>{
    }
    function frame(ahora){
      raf=0;
-     const dt=ultimo?limitar((ahora-ultimo)/1000,.003,.075):.017;
-     ultimo=ahora;
-     const delta=Math.log(deseado/z);
-     if(!motion||Math.abs(delta)<.004)z=deseado;
-     else z*=Math.exp(limitar(delta*(1-Math.exp(-7.3*dt)),-dt*3.5,dt*3.5));
-     const moviendo=!!(dedos.size||pulsado||z!==deseado);
-     dibujar(pos,z,moviendo);
-     zoomBotones[1].textContent=(z<10?Number(z.toFixed(1)).toLocaleString('es-ES'):Math.round(z))+'×';
+     const dt=ultimo?limitar((ahora-ultimo)/1000,.003,.032):1/60;
+     const enCurso=moverCamara(dt);
+     ultimo=enCurso?ahora:0;
+     z=vista[2];
+     const moviendo=!!(dedos.size||pulsado||enCurso);
+     dibujar(vista,z,moviendo);
+     const texto=(z<10?Number(z.toFixed(1)).toLocaleString('es-ES'):Math.round(z))+'×';
+     if(zoomBotones[1].textContent!==texto)zoomBotones[1].textContent=texto;
      zoomBotones[0].disabled=deseado<=1;
      zoomBotones[2].disabled=deseado>=1600;
-     if(z!==deseado)pedir();
+     if(enCurso)pedir();
      if(!moviendo&&acierto()&&!preciso&&!document.hidden){
        preciso=true;fin=setTimeout(()=>{preciso=false;revelar()},motion?290:0)
      }
@@ -102,7 +135,7 @@ const Atlas=(()=>{
      fraccion=[limitar(lat,-5400,5400),lon];
      if(lon>10800||lon< -10800)fraccion[1]=((lon+10800)%21600+21600)%21600-10800;
      const p=fraccion.map(Math.round);
-     if(p[0]===pos[0]&&p[1]===pos[1])return;
+     if(p[0]===pos[0]&&p[1]===pos[1]){pedir();return}
      pos[0]=p[0];pos[1]=p[1];manual=false;actualizar()
    }
    function ampliar(valor){
@@ -118,6 +151,7 @@ const Atlas=(()=>{
    }
    canvas.onpointerdown=e=>{
      if(advancing||pulsado||e.button!==0||dedos.size>=2)return;
+     clearTimeout(fin);preciso=false;
      init();canvas.setPointerCapture(e.pointerId);
      dedos.set(e.pointerId,{x:e.clientX,y:e.clientY});
      if(dedos.size===2)pinza={d:distancia(),z};
@@ -198,7 +232,7 @@ const Atlas=(()=>{
    actualizar();
    cleanup=()=>{
      cerrado=true;eventos.abort();clearTimeout(pendiente);clearTimeout(fin);clearTimeout(espera);clearInterval(repite);
-     cancelAnimationFrame(raf);unregisterExit()
+     cancelAnimationFrame(raf);dibujar.cerrar?.();unregisterExit()
    }
  }
  return {destino,pista,iniciar,recoger}
