@@ -233,6 +233,19 @@ function vinyl(){
     mueble.classList.remove('activo','cargado');
     mandos.innerHTML=`<button class="primary" id="poner">${ico('disc')}Poner un disco</button>`;
     $('#poner').onclick=escanear;
+
+    // Solo para pruebas. Eliminar este bloque antes del día de Reyes.
+    if(scenePreview&&rehearsal==='disco'){
+      const saltar=document.createElement('button');
+      saltar.type='button';
+      saltar.className='text';
+      saltar.textContent='Saltar QR';
+      saltar.onclick=()=>{
+        Disco.preparar();
+        insertar();
+      };
+      mandos.append(saltar);
+    }
   }
   function escanear(){
     Disco.preparar();
