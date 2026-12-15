@@ -259,6 +259,21 @@ const Ampliacion=(()=>{
    pared(cierre,3.87,-3.9,1.26,-PI/2);
    puerta(cierre,3.835,-3.89,1.026,-PI/2);
    cierre.mesh(final);
+   // Continuar los laterales fuera de plano cuando la cámara rebasa una esquina.
+   // Cada prolongación depende de la pared que queda a la vista.
+   const margen=group(corredor),remate=new Model();
+   pared(remate,.88,-5.94,8.8,0);
+   pared(remate,-3.52,-4.62,2.64,PI/2);
+   pared(remate,5.28,-4.62,2.64,-PI/2);
+   plano(remate,[.88,3.13,-4.62],[8.8,0,0],[0,0,2.64],yeso,12,4);
+   remate.mesh(margen);
+   const prolongar=(grupo,x,z,ang)=>{
+     const m=new Model();
+     pared(m,x,z,1.42,ang);
+     return m.mesh(grupo)
+   };
+   const extremos=[prolongar(norte,-2.91,-4.52,0),prolongar(norte,4.58,-4.52,0)];
+   const laterales=[prolongar(fondo,-2.2,-5.23,PI/2),prolongar(final,3.87,-5.24,-PI/2)];
    const luzTecho=new Model(2);
    for(const x of [-.98,.93,2.84]){
      luzTecho.cyl(x,3.074,-3.89,.095,.044,0xb98551);
@@ -618,11 +633,19 @@ const Ampliacion=(()=>{
      aspa.wall(.478*sin(a),.018,.478*cos(a),.134,.025,.767,0x50464a,.012,a,.02,-.147)
    }
    const ventilador=aspa.mesh(estudio,4.27,2.732,centroZ+.15);
-   function mostrar(cam,s,mapa,tiempo,interior){
+   function mostrar(cam,s,mapa,tiempo,interior,autoPasillo=false){
      vinilo.visible=!!g.vinilo;
      if(Disco.sonando&&motion)vinilo.rotation.y=-tiempo*TAU*33/60;
      brazo.rotation.y=g.vinilo?-.28-.08*(Disco.pista+Disco.avance):0;
      const p=cam.position;
+     // Abrir solo el lado que queda entre la cámara y Platón al retroceder.
+     norte.visible=!autoPasillo||p.z> -4.27;
+     fondo.visible=!autoPasillo||p.x> -2.04;
+     final.visible=!autoPasillo||p.x<3.69;
+     extremos[0].visible=!fondo.visible;
+     extremos[1].visible=!final.visible;
+     laterales[0].visible=laterales[1].visible=!norte.visible;
+     margen.visible=!norte.visible||!fondo.visible||!final.visible;
      // El tabique común sólo permite descartar la habitación opuesta si
      // tanto Platón como el objetivo están dentro de la misma estancia.
      const dentro=interior&&!mapa&&s.z> -2.79&&p.z> -2.79;
@@ -632,8 +655,8 @@ const Ampliacion=(()=>{
      ventilador.visible=p.y<2.53;ventilador.rotation.y=tiempo*.14;
      return !(dentro&&s.x>2.28&&p.x>2.28)
    }
-   const interiores=[corredor,techo,estudio,suelo,ventilador];
-   return {suelo,mostrar,corredor,interiores,maqueta}
+   const interiores=[corredor,norte,fondo,final,techo,estudio,suelo,ventilador];
+   return {suelo,mostrar,corredor,margen,interiores,maqueta}
  }
  return {crear,luz,salientes}
 })();

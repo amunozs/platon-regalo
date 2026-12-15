@@ -436,10 +436,8 @@ function floor(){
   }f.face(k,k+1,k+2,k+3)
  }
  // El parqué del salón sigue hasta el recibidor, con la misma fase.
- for(const tramo of [false,true]){
- for(let i=-10;i<(tramo?18:10);i++)for(let j=tramo?-21:-13;j<(tramo?-13:14);j++){
+ function baldosa(i,j){
   const x=i*step,z=j*step;
-  if(i>=10&&j>=-13||i>=10&&j>=-15&&x<2.42)continue;
   tile(x+5*unit,z+5*unit,3*unit,3*unit,0x382025,rnd()*.075,0);
   for(let t=0;t<3;t++){
    const h=5*unit/3,k=h*t,r=8*unit;
@@ -447,6 +445,11 @@ function floor(){
    piece(5*unit,k,0);piece(0,8*unit+k,0);
    piece(k,0,1);piece(8*unit+k,5*unit,1)
   }
+ }
+ for(const tramo of [false,true]){
+ for(let i=-10;i<(tramo?18:10);i++)for(let j=tramo?-21:-13;j<(tramo?-13:14);j++){
+  if(i>=10&&j>=-13||i>=10&&j>=-15&&i*step<2.42)continue;
+  baldosa(i,j)
  }
  acabar(tramo?anexo.corredor:salon);
  f=new Model(2);grain=[]
@@ -467,6 +470,14 @@ function floor(){
    for(let k=0;k<2;k++)pieza(3+k,3,2,1)
  }
  acabar(anexo.suelo);
+ // Continuar el parqué hasta los márgenes de los giros en formato apaisado.
+ const semilla=seed;
+ f=new Model(2);grain=[];
+ for(let i=-16;i<24;i++)for(let j=-27;j< -15;j++){
+   if(j< -21||i< -10||i>=18)baldosa(i,j)
+ }
+ acabar(anexo.margen);
+ seed=semilla;
  function acabar(root){
  const planks=f.mesh(root);
  if(gpu&&(gpu.capabilities.isWebGL2||gpu.extensions.has("OES_standard_derivatives"))){
@@ -1450,17 +1461,17 @@ let focoMascara=0,focoDisco=0,focoArte=0,chaseY=0,lastPosition=vec(),introYaw=0;
 // Límites interiores (x mín., x máx., z mín., z máx.). Los dos huecos
 // son transitables también para la cámara, incluso al mirar hacia atrás.
 const tabiques=[
- [-3,-2.14,-5,4],[2.12,2.34,-2.91,3],[5.53,6,-3,3],
+ [-3,-2.14,-5,4,'oeste'],[2.12,2.34,-2.91,3],[5.53,6,-3,3],
  [-3,5.8,Z-.11,Z+.6],[3.58,5.67,Z-.23,Z],
- [-3,4,-5,-4.41],[3.78,4.2,-4.61,-3.27],
+ [-3,4,-5,-4.41,'norte'],[3.78,4.2,-4.61,-3.27,'este'],
  [-2.3,-1.85,-3.36,-2.79],[-.35,2.68,-3.36,-2.79],[3.53,5.7,-3.36,-2.78],
  // Estantes, lámparas y bandeja del espejo.
- [-2.25,-1.99,-.06,1.59],[-1.28,-.65,-4.55,-4.26],
+ [-2.25,-1.99,-.06,1.59],[-1.28,-.65,-4.55,-4.26,'norte'],
  [1.207,1.87,2.284,2.563],
  // Hoja abierta, armario y baldas altas del estudio.
  [2.28,2.69,-2.91,-1.92],[2.28,2.98,-1.562,Z],[3.65,5.6,-2.84,-2.59]
 ];
-function ajustarVista(s,p,anticipar=false){
+function ajustarVista(s,p,anticipar=false,pasillo=0){
  const dx=p.x-s.x,dz=p.z-s.z,d=hypot(dx,dz);
  if(d<.001)return 0;
  const ux=dx/d,uz=dz/d;
@@ -1468,17 +1479,30 @@ function ajustarVista(s,p,anticipar=false){
  // girar junto al marco el brazo se recoge sin saltar de una pared a otra.
  // En diagonal, dejar más margen antes de alcanzar la esquina.
  const factor=anticipar?5:9;
+ // En el pasillo la cámara puede retroceder un poco detrás de un muro exterior.
+ // El giro sigue limitado por las jambas y el tabique entre ambas puertas.
+ const extensionX=pasillo*ease(.48,.91,abs(ux))*.76;
+ const extensionZ=pasillo*ease(.1,.77,-uz)*.78;
+ const paralelo=pasillo*ease(.58,.94,abs(ux));
+ const centrado=pasillo*ease(.76,.97,abs(uz));
  let largo=d;
  for(let i=1;i<=32;i++){
    const r=(d+.11)*i/32;
    if(r>largo+.16)break;
    const x=s.x+r*ux,z=s.z+r*uz;
-   for(const [x0,x1,z0,z1] of tabiques){
-     const gap=max(x0-x,x-x1,z0-z,z-z1);
-     // Al recorrer el pasillo, dejar que la cámara se aleje de la pared del espejo.
-     const origen=max(x0-s.x,s.x-x1,z0-s.z,s.z-z1);
-     const salida=anticipar&&z1< -4.35&&origen>0?d*ease(0,.15,(gap-origen)/r):0;
-     if(anticipar||gap<.30)largo=min(largo,max(.015,r-.155+factor*max(0,gap-.045)+salida))
+   for(const [x0,x1,z0,z1,lado] of tabiques){
+     let gx=max(x0-x,x-x1),gz=max(z0-z,z-z1);
+     if(pasillo){
+       if(lado==='norte')gz=z-z1+extensionZ+max(0,z1-s.z+.12)*paralelo;
+       if(lado==='oeste')gx=x-x1+extensionX*ease(3.32,3.54,-z);
+       if(lado==='este')gx=x0-x+extensionX
+     }
+     // En paralelo al muro se puede mantener la distancia aunque quede cerca.
+     // En las esquinas de las jambas importa la distancia al vértice.
+     const borde=max(gx,gz);
+     const gap=pasillo&&gx>0&&gz>0?mix(borde,sqrt(gx*gx+gz*gz),pasillo):borde;
+     const holgura=pasillo?d*max(centrado*ease(.02,.2,gx),paralelo*ease(.02,.2,gz)):0;
+     if(anticipar||gap<.30)largo=min(largo,max(.015,r-.155+factor*max(0,gap-.045)+holgura))
    }
  }
  // Para salvar un respaldo o una mesa, calcular el ángulo mínimo desde
@@ -1550,7 +1574,9 @@ function referenciaMando(x,z){
  }
  const angulo=atan2(x,-z);
  if(f.palanca===null){
-   f.base=state.yaw;
+   // Compensar el pequeño desvío de encuadre para avanzar recto por el pasillo.
+   const eje=Math.sign(sin(state.yaw))*PI/2;
+   f.base=state.z<=-3.48&&abs(cos(state.yaw))<.19?turn(state.yaw,eje,1):state.yaw;
    f.palanca=angulo
  }else{
    // Filtrar pequeñas oscilaciones del pulgar y adaptar el rumbo al girar.
@@ -1582,61 +1608,80 @@ function seguirRumbo(dt){
  }
  f.permanencia+=dt;
  // Los toques breves sirven para colocar a Platón sin provocar un giro completo.
- if(f.marcha>.12&&!focus)f.rumbo=atan2(-s.vx,-s.vz);
+ const puerta=roaming&&s.z< -2.55&&Noche.transitable(s.x,-3.15);
+ const entrando=puerta&&s.vz>.22&&s.vz>abs(s.vx);
+ const saliendo=roaming&&s.z<=-3.48&&abs(s.vx)>.22&&abs(s.vx)>abs(s.vz)&&cos(s.yaw)>.1;
+ if((f.marcha>.12||entrando||saliendo)&&!focus)f.rumbo=atan2(-s.vx,-s.vz);
  const punto=intereses[objeto];
  // Junto a la pared del pasillo, mirar a lo largo del corredor.
  const lateral=sin(f.rumbo);
- const corredor=ease(3.49,3.8,-s.z)*ease(.55,.82,abs(lateral));
- const paralelo=atan2(Math.sign(lateral),(-3.9-s.z)*.42);
+ const corredor=ease(3.22,3.49,-s.z)*ease(.48,.78,abs(lateral));
+ const paralelo=atan2(Math.sign(lateral),(-3.87-s.z)*.39);
  let objetivo=turn(f.rumbo,paralelo,corredor);
+ // Si no hay puerta delante, mantener la vista a lo largo del pasillo.
+ if(roaming&&s.z<=-3.48&&!puerta&&abs(lateral)<.78){
+   const lado=abs(lateral)>.23?lateral:sin(s.yaw);
+   objetivo=atan2(lado<0?-1:1,(-3.87-s.z)*.39)
+ }
  if(punto&&f.permanencia>.32){
    const dx=s.x-punto[0],dz=s.z-punto[2];
    const hacia=atan2(dx,dz);
    const frontal=cos(hacia-f.rumbo);
-   if(hypot(dx,dz)>.16&&frontal>-.45){
+   if(hypot(dx,dz)>.16&&frontal>(objeto==='mascara'?-.14:-.45)){
      // Al pasar de largo pesa la dirección del paseo. Al parar, el objeto.
-     const peso=max(.28*ease(.62,.95,frontal),ease(.16,.54,f.reposo));
+     const despejado=objeto==='mascara'?ease(3.36,3.66,-s.z)*ease(.08,.47,dx)*ease(.68,.22,abs(dz)):1;
+     const peso=despejado*max(.28*ease(.62,.95,frontal),ease(.16,.54,f.reposo));
      objetivo=turn(objetivo,hacia,peso*ease(.32,.68,f.permanencia))
    }
  }
- const giro=turn(s.yaw,objetivo,1)-s.yaw;
- const limite=andando?2.65:2.1;
- const velocidadObjetivo=sat(giro*4.5,-limite,limite);
+ let giro=turn(s.yaw,objetivo,1)-s.yaw;
+ // En una media vuelta, elegir el lado con más espacio para el giro.
+ if(s.z<=-3.48&&!puerta&&abs(giro)>2.58&&cos(s.yaw+giro*.5)>0)giro-=Math.sign(giro)*TAU;
+ const limite=saliendo?3.8:entrando?3.5:andando?2.65:2.1;
+ const velocidadObjetivo=sat(giro*(saliendo?6:4.5),-limite,limite);
  f.giro=damp(f.giro,velocidadObjetivo,16,dt);
  s.yaw+=f.giro*dt;
+ if(objeto==='mascara'&&(s.z> -3.36||sin(s.yaw)<.06))return null;
  return punto&&f.permanencia>.32?punto:null
 }
 function camaraAutomatica(dt,small){
  const s=state,f=seguimiento;
  const punto=seguirRumbo(dt);
  const sx=sin(s.yaw),sz=cos(s.yaw);
- const pasillo=ease(2.58,3.54,-s.z);
- const largo=mix(small?2.22:2.48,1.94,pasillo);
+ const umbral=ease(.77,1.94,-s.z)*ease(.76,.24,min(abs(s.x-3.13),abs(s.x+1.08)));
+ const pasillo=roaming?max(ease(1.74,3.15,-s.z),umbral*.68):0;
+ const largo=mix(small?2.22:2.48,small?2.62:2.82,pasillo);
  const ojo=cam.position;
- ojo.set(s.x+sx*largo,chaseY+1.93-pasillo*.34,s.z+sz*largo);
- ajustarVista(s,ojo,true);
+ const altura=chaseY+mix(1.93,1.42,pasillo);
+ ojo.set(s.x+sx*largo,altura,s.z+sz*largo);
+ ajustarVista(s,ojo,true,pasillo);
  // Recoger el brazo al encontrar una pared y extenderlo gradualmente al salir.
  const limite=hypot(ojo.x-s.x,ojo.z-s.z);
  let libre=limite;
  // Anticipar el cruce del marco para acercarse antes de doblar la esquina.
- if(!wide&&abs(f.giro)>.1){
-   for(const t of [.09,.18]){
+ if(!wide&&(abs(f.giro)>.1||pasillo&&abs(s.vz)>.1)){
+   for(const t of (pasillo?[.075,.15,.23]:[.09,.18])){
      const futuro={x:s.x+s.vx*t,y:s.y,z:s.z+s.vz*t};
      const yaw=s.yaw+f.giro*t;
      const prueba=vec(futuro.x+largo*sin(yaw),ojo.y,futuro.z+largo*cos(yaw));
-     ajustarVista(futuro,prueba,true);
+     ajustarVista(futuro,prueba,true,pasillo);
      const espacio=hypot(prueba.x-futuro.x,prueba.z-futuro.z);
-     libre=min(libre,espacio+3*t)
+     libre=min(libre,espacio+(3-pasillo)*t)
    }
  }
- const rapidez=libre<f.distancia?15:5.6;
+ const rapidez=libre<f.distancia?mix(15,17,pasillo):5.6;
  f.distancia=min(limite,damp(f.distancia??libre,libre,rapidez,dt));
- f.altura=max(ojo.y,damp(f.altura??ojo.y, ojo.y,7,dt));
+ // Mantener la línea de visión al bajar la cámara cerca de una puerta.
+ const cercaMarco=pasillo*ease(2.3,.74,f.distancia);
+ const alturaDeseada=ojo.y-.43*cercaMarco;
+ const alturaMaxima=chaseY+.38+.71*f.distancia;
+ f.altura=damp(f.altura??alturaDeseada,alturaDeseada,7+3*pasillo,dt);
+ f.altura=mix(max(f.altura,alturaDeseada),min(f.altura,alturaMaxima),pasillo);
  ojo.set(s.x+sx*f.distancia,f.altura,s.z+sz*f.distancia);
  const cerca=ease(1.7,.15,f.distancia);
  const alGato=atan2(ojo.y-chaseY-.35,f.distancia);
- let margen=small?.216:.155;
- let apertura=(small?70:60)+cerca*13;
+ let margen=mix(small?.216:.155,small?.208:.17,pasillo)+.06*cercaMarco;
+ let apertura=(small?70:60)+cerca*(13+10*pasillo);
  if(punto){
    const dx=ojo.x-punto[0],dz=ojo.z-punto[2];
    const frente=dx*sx+dz*sz;
@@ -1833,7 +1878,8 @@ function positionCamera(dt){
  const interior=(mode==='play'&&!intro)||mode==='calendario',mapa=zoom>.001;
  if(interior&&obstacles.some(o=>o.bottom>s.y+.57*escalaPlaton&&nearBox(o,s.x,s.z,.27)))cam.layers.enable(1);
  else cam.layers.disable(1);
- salon.visible=anexo.mostrar(cam,mode==='calendario'?cam.position:s,mapa,clock,interior);
+ const autoPasillo=mode==='play'&&automatica&&roaming&&s.z< -1.74&&cam.position.y<3.12;
+ salon.visible=anexo.mostrar(cam,mode==='calendario'?cam.position:s,mapa,clock,interior,autoPasillo);
  for(const [object,k,limit,sign]of walls){
   // Los objetos que sobresalen de la pared también pueden tapar la cámara.
   const airConditioner=limit===Z&&cam.position.y>2.31&&abs(cam.position.x+.829)<.87;
