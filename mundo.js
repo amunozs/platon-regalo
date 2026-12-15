@@ -408,6 +408,7 @@ function kitten(other=false){
  }
  return {base,animate,chase,reactToName,vigilar,pedir,planear}
 }
+const {recibidor}=Noche;
 const X=2.2,Z=Noche.fachada,obstacles=[],walls=[],sparks3=[],floating=[],balls=[],glows=[],occlusion=[];
 const block=(x,z,a,b,h,bottom=0)=>obstacles.push({x,z,a:a*.5,b:b*.5,h,bottom});
 function shadow(x,z,width,depth,alpha=.55){shadows.push([x,z,width,depth,alpha])}
@@ -428,7 +429,7 @@ function floor(){
    }
    const sun=warmth(u,.02,q)+.32*exp(-((u-1.42)**2*2+(q-1.9)**2*.67))+.15*exp(-((u-.34)**2*3+(q+2)**2));
    const sky=u>2.25?sat((q-Z+2.27)*.49)*sat(1-abs(u-4.64)*.52):sat((q-.11)*.4)*sat(1-abs(u+.16)*.79);
-   const edge=q< -2.86?min(q+4.52,3.87-u,u+X):u>2.25?min(5.62-u,u-2.28,Z-q):min(X-abs(u),Z-q);
+   const edge=q< -2.86?min(q+4.52,3.87-u,u-recibidor.oeste):u>2.25?min(5.62-u,u-2.2,Z-q):min(X-abs(u),Z-q);
    const p=(.77+v)*ao*(.71+.29*sat(edge*2.75));
    const rgb=hex(col);
    f.vert(u,0,q,[sat((rgb[0]*(.89+sun*.47)+.10*sky)*p),sat((rgb[1]*(.92+sun*.425)+.13*sky)*p),sat((rgb[2]*(1.11+sun*.28)+.20*sky+.021)*p)]);
@@ -441,14 +442,14 @@ function floor(){
   tile(x+5*unit,z+5*unit,3*unit,3*unit,0x382025,rnd()*.075,0);
   for(let t=0;t<3;t++){
    const h=5*unit/3,k=h*t,r=8*unit;
-   const piece=(a,b,vert)=>tile(x+a,z+b,vert?h:r,vert?r:h,0xb88052,rnd()*.19+(rnd()<.055?.105:0),vert);
+   const piece=(a,b,vert)=>tile(x+a,z+b,vert?h:r,vert?r:h,0xc28b5e,rnd()*.19+(rnd()<.055?.105:0),vert);
    piece(5*unit,k,0);piece(0,8*unit+k,0);
    piece(k,0,1);piece(8*unit+k,5*unit,1)
   }
  }
  for(const tramo of [false,true]){
- for(let i=-10;i<(tramo?18:10);i++)for(let j=tramo?-21:-13;j<(tramo?-13:14);j++){
-  if(i>=10&&j>=-13||i>=10&&j>=-15&&i*step<2.42)continue;
+ for(let i=tramo?-16:-10;i<(tramo?18:10);i++)for(let j=tramo?-21:-13;j<(tramo?-13:14);j++){
+  if(j>=-15&&(i< -10||i===10))continue;
   baldosa(i,j)
  }
  acabar(tramo?anexo.corredor:salon);
@@ -456,11 +457,12 @@ function floor(){
  }
  // En el estudio cada módulo se entrelaza en bloques de cinco por tres.
  // El hueco central se completa con dos tablillas cortas.
- const h=.035,modulo=8*h;
+ // Misma cuadrícula a ambos lados del umbral, sin solapes ni tapajuntas.
+ const modulo=step,h=modulo/8;
  function tarima(x,z,finX,finZ){
    const pieza=(a,b,n,v)=>{
      const u=x+h*a,q=z+h*b;
-     if(u<finX&&q<finZ)tile(u,q,min(finX-u,v?h:n*h),min(finZ-q,v?n*h:h),0xc58b55,rnd()*.245-.03,v)
+     if(u<finX&&q<finZ)tile(u,q,min(finX-u,v?h:n*h),min(finZ-q,v?n*h:h),0xc28b5e,rnd()*.21,v)
    };
    for(let k=0;k<3;k++){
      pieza(0,k,5,0);pieza(5+k,0,5,1);
@@ -468,22 +470,25 @@ function floor(){
    }
    for(let k=0;k<2;k++)pieza(3+k,3,2,1)
  }
- for(let i=0;i*modulo<5.62-2.28;i++)for(let j=0;j*modulo<Z+2.86;j++)
-   tarima(2.28+i*modulo,-2.86+j*modulo,5.62,Z);
+ for(let i=0;i*modulo<5.62-2.2;i++)for(let j=0;j*modulo<Z+2.86;j++)
+   tarima(2.2+i*modulo,-2.86+j*modulo,5.62,Z);
  acabar(anexo.suelo);
  // Continuar el parqué hasta los márgenes de los giros en formato apaisado.
  const semilla=seed;
  f=new Model(2);grain=[];
- for(let i=-16;i<24;i++)for(let j=-27;j< -15;j++){
-   if(j< -21||i< -10||i>=18)baldosa(i,j)
+ for(let i=-22;i<24;i++)for(let j=-27;j< -15;j++){
+   if(j< -21||i< -16||i>=18)baldosa(i,j)
  }
  acabar(anexo.margen);
+ f=new Model(2);grain=[];
+ for(let i=-22;i< -10;i++)for(let j=-15;j< -8;j++)baldosa(i,j);
+ acabar(anexo.trasEntrada);
  // Sólo se dibujan las franjas exteriores cuando el objetivo rebasa una pared.
  f=new Model(2);grain=[];
  function franja(x0,x1,z0,z1){
    for(let x=x0;x<x1-.001;x+=modulo)for(let z=z0;z<z1-.001;z+=modulo)tarima(x,z,x1,z1)
  }
- franja(1.16,2.28,-2.86,Z);franja(5.62,7.02,-2.86,Z);
+ franja(1.16,2.2,-2.86,Z);franja(5.62,7.02,-2.86,Z);
  franja(1.16,7.02,Z,Z+1.4);franja(1.16,7.02,-5.66,-2.86);
  acabar(anexo.contorno);
  seed=semilla;
@@ -507,7 +512,7 @@ function floor(){
 }
 let anexo,salon,espejos;
 const trayX=1.48,trayZ=-1.87,trayY=.96;
-let trayVase,dishMesh,fan,ceiling;
+let trayVase,dishMesh,lowMesh,postMesh,fan,ceiling;
 
 // El lomo mira al salón. Ambas mitades y las hojas comparten el eje de encuadernación.
 let tome,spine,leaves=[];
@@ -884,24 +889,34 @@ function architecture(){
  }
  const shade=new Model();
  muroFachada(shade,-X,X);
+ // El estor termina antes del split, sobre la parte acristalada del balcón.
  const blind=new Model(2);
  for(let i=0;i<48;i++){
-  const x=-1.145+i*.0375;
-  for(let k=0;k<6;k++){
+  const x=-.81+i*.036;
+  for(let k=0;k<12;k++){
    let f=blind.p.length/3;
    for(const [a,b]of [[0,0],[1,0],[1,1],[0,1]]){
-    const t=(k+b)/6,q=i+a,L=.033*cos(q*2.9)+.021*sin(q)-.065*(q%15===0)+.081*sin(PI*t);
-    blind.vert(x+a*.0375,.155+t*2.734,2.806+.006*cos(q*2.9),[.838+L+.075*t,.763+L+.069*t,.631+L+.054*t])
+    const t=(k+b)/12,q=i+a,L=.018*cos(q*2.9)+.013*sin(q)-.032*(q%15===0)+.057*sin(PI*t);
+    const luz=ease(.03,.25,t)*ease(.84,.72,t)*ease(2,7,q)*ease(46,41,q);
+    blind.vert(x+a*.036,.079+t*2.88,2.806+.004*cos(q*2.9),[.825+L+.068*t-.12*luz,.768+L+.06*t-.042*luz,.667+L+.052*t+.116*luz])
    }
    blind.face(f,f+1,f+2,f+3)
   }
  }
- shade.wall(-.245,2.924,2.78,1.916,.061,.092,0xb3a99b);
- shade.wall(-.245,.15,2.776,1.81,.027,.049,0xb7b5b4);
- shade.wall(-.829,2.566,2.623,1.236,.326,.395,0xe6ddca,.041);
- for(let j=0;j<3;j++)shade.wall(-.85,2.474+j*.021,2.423,1.057,.011,.029,0x827974);
- for(let j=0;j<13;j++)shade.wall(.805+j*.069,.567,2.743,.059,.795,.142,ivory,.012);
- for(let y of [.209,.91])shade.wall(1.217,y,2.719,.917,.033,.146,ivory);
+ shade.wall(.054,2.979,2.78,1.797,.064,.092,0xcac1b2,.012);
+ shade.wall(.054,.078,2.776,1.735,.025,.048,0xcac1ba);
+ for(let x of [-.875,-.835])shade.wall(x,2.394,2.763,.005,1.148,.005,0xa2947a);
+ shade.ball(-.855,1.822,2.763,.022,.028,.009,ivory,8,6);
+ const split=-1.52;
+ shade.wall(-2.163,1.55,2.85,.039,3.10,.046,wood);
+ shade.wall(split,2.64,2.70,1.218,.378,.325,0xf2e9db,.041);
+ shade.wall(split,2.595,2.533,1.192,.008,.01,0xbfb1a1);
+ for(let j=0;j<3;j++)shade.wall(split,2.65+j*.012,2.534,1.074,.005,.01,0x9e9285);
+ shade.wall(split,2.496,2.532,1.092,.039,.011,0x65594f);
+ shade.wall(split,2.512,2.521,1.076,.027,.02,0xe1d6c6,.004,0,.24);
+ for(let j=0;j<4;j++)shade.wall(split+j*.029,2.564,2.533,.016,.009,.012,j===1?0x77c8a9:0x887968);
+ for(let j=0;j<13;j++)shade.wall(.996+j*.069,.567,2.743,.059,.795,.142,ivory,.012);
+ for(let y of [.209,.91])shade.wall(1.41,y,2.719,.917,.033,.146,ivory);
  arch(shade,'z',Z);arch(blind,'z',Z);
  const B=new Model(),L=new Model(2);
  B.cyl(1.53,.036,2.42,.212,.049,black);
@@ -923,16 +938,22 @@ function architecture(){
  fanBody.cyl(0,.296,0,.023,.264,black);
  for(let i=0;i<3;i++)fanBody.wall(.467*sin(i*TAU/3),.121,.467*cos(i*TAU/3),.142,.018,.71,black,.009,i*TAU/3);
  fan=fanBody.mesh(scene3,-.094,2.716,.592);
- const seat=new Model();
- seat.wall(1.772,.526,1.958,.569,.042,.521,0xb13436);
- seat.wall(1.772,.826,2.218,.589,.299,.037,0xb73230);
+ // Silla de director. El respaldo va paralelo a la pared de los cuadros.
+ const seat=new Model(),ax=1.84,az=1.959;
+ seat.wall(ax,.526,az,.521,.042,.569,0xb13436);
+ seat.wall(ax+.26,.826,az,.037,.299,.589,0xc03432);
+ seat.wall(ax+.239,.958,az,.009,.014,.565,0x952027);
+ seat.wall(ax-.024,.564,az,.441,.047,.515,0xd1a371,.021);
+ for(let j=-3;j<=3;j++)seat.wall(ax-.024,.589,az+j*.064,.415,.004,.014,0xb98358);
  for(let s of [-1,1]){
-  let x=1.772+s*.297;
-  seat.wall(x,.739,1.967,.036,.034,.572,wood);
-  seat.wall(x,.713,2.212,.03,.644,.043,wood);
-  for(let u of [-1,1])seat.rod([x,.024,1.965+.256*u],[x,.734,1.965-.227*u],.019,.024,wood,6)
+  const z=az+s*.297;
+  seat.wall(ax,.739,z,.572,.034,.036,wood,.007);
+  seat.wall(ax+.252,.713,z,.043,.644,.03,wood);
+  for(let u of [-1,1])seat.rod([ax+.256*u,.024,z],[ax-.227*u,.734,z],.019,.024,wood,6);
+  seat.ball(ax,.401,z+s*.023,.018,.018,.012,brass,8,6)
  }
- occlusion.push([seat.mesh(),1.77,1.968,.31,.271,.98]);block(1.77,1.968,.564,.492,.552);
+ occlusion.push([seat.mesh(),ax,az,.282,.312,1.01,.588]);
+ block(ax,az,.492,.564,.588);shadow(ax,az,.35,.416,.45);
  // Sofá claro, cojín geométrico y manta de punto.
  const sofa=new Model(),linen=0xe7d8bd;
  sofa.wall(-1.643,.219,.808,1.111,.373,3.065,linen,.066);
@@ -955,7 +976,7 @@ function architecture(){
  for(let k=0;k<9;k++)sofa.wall(-1.157,.566,.003+k*.044,.102,.008,.015,ivory,0,0,0,-.893);
  // Nunca retirar la superficie que sostiene a Platón al tapar el respaldo la cámara.
  const tapizado=sofa.mesh();tapizado.name='sofa';
- occlusion.push([tapizado,-1.649,.806,.551,1.55,.817]);
+ occlusion.push([tapizado,-1.649,.806,.551,1.55,1.13,.551]);
  block(-1.649,.806,1.102,3.064,.551);block(-1.997,.805,.403,3.037,1.132);
  for(let z of [-.599,2.215])block(-1.655,z,1.148,.286,.811);
  shadow(-1.624,.818,.778,1.846,.65);
@@ -975,7 +996,7 @@ function architecture(){
  low.wall(-.722,.559,1.277,.074,.022,.224,black,.01,-.16);
  for(let j=0;j<6;j++)for(let i=0;i<3;i++)low.wall(-.746+.019*i+.004*j,.572,1.345-.026*j,.011,.004,.014,i===0&&j===0?0xd92c14:0x85848a);
  block(lx,lz,.784,1.57,.548,.469);shadow(lx,lz,.528,.976,.33);
- occlusion.push([low.mesh(),lx,lz,.392,.786,.548]);
+ lowMesh=low.mesh();occlusion.push([lowMesh,lx,lz,.392,.786,.548]);
  // Rascador al lado del brazo del sofá, junto al hueco.
  const scratch=new Model(),sx=-1.945,sz=-1.369;
  scratch.wall(sx,.033,sz,.497,.063,.569,0xaf9270,.011);
@@ -990,7 +1011,7 @@ function architecture(){
  scratch.rod([sx+.198,.823,sz+.162],[sx+.191,.52,sz+.142],.009,.008,0xe9cf9f);
  scratch.ball(sx+.191,.492,sz+.142,.052,.054,.052,0xc04b31);
  shadow(sx,sz,.463,.488);
- occlusion.push([scratch.mesh(),sx,sz,.264,.259,2.193]);
+ postMesh=scratch.mesh();occlusion.push([postMesh,sx,sz,.264,.259,2.193,.836]);
  // Comedor. Dos sillas color teja y una mostaza.
  const dining=new Model(),cx=trayX,cz=trayZ,walnut=0x73402b;
  for(const [r,h,y,k] of [[.643,.069,.869,.636],[.595,.047,.813,.573],[.199,.142,.716,.295],[.107,.354,.476,.084],[.143,.165,.183,.092]])
@@ -1027,7 +1048,7 @@ function architecture(){
   a.wall(x-.259*sin(r),1.008,z-.259*cos(r),.41,.138,.086,col,.042,r,-.154);
   for(let u of [-1,1])for(let v of [-1,1])a.rod([x+u*.224,.01,z+v*.214],[x+u*.161,.489,z+v*.157],.013,.018,black,7);
   block(x,z,.481,.473,.571);shadow(x,z,.326,.344,.41);
-  occlusion.push([a.mesh(),x,z,.258,.25,1.04])
+  occlusion.push([a.mesh(),x,z,.258,.25,1.04,.571])
  }
  const tv=new Model(),tx=1.932,tz=.513;
  tv.wall(tx,.554,tz,.515,.073,1.781,oak,.016);
@@ -1047,7 +1068,7 @@ function architecture(){
  tv.wall(1.94,.681,tz,.01,.014,.107,0x4b4441);
  tv.cyl(1.913,.054,-.553,.18,.1,0x544e4c);
  block(tx,tz,.505,1.748,.594);block(1.992,tz,.083,1.484,1.536);
- shadow(tx,tz,.413,1.176,.58);occlusion.push([tv.mesh(),tx,tz,.256,.878,1.56])
+ shadow(tx,tz,.413,1.176,.58);occlusion.push([tv.mesh(),tx,tz,.256,.878,1.56,.594])
 }
 
 
@@ -1083,7 +1104,7 @@ function props(){
  }
  ballShadow=smudge(1);friendShadow=smudge(.78);
  // Animated gold bow, chime, and scrap of folded paper
- marker=group(scene3);const loop=new Model(2);
+ marker=group(lowMesh);const loop=new Model(2);
  for(let sign of [-1,1])for(let n=0;n<16;n++){
   function bow(i){let a=i*TAU/16;return [sign*(.09+.085*cos(a)),.044+.061*sin(a)+.045*cos(a),.019*cos(a)]}
   loop.rod(bow(n),bow(n+1),.012,.013,n<8?0xfff1ab:0xffb52f,5)
@@ -1102,19 +1123,20 @@ function evidence(){
  paper.wall(0,0,0,.375,.069,.481,0x912724,.009);
  paper.wall(0,.01,0,.365,.059,.461,0xffe6bc);
  paper.wall(0,.043,0,.38,.012,.481,0xa63729);
- envelope=paper.mesh();
- fragments=group(scene3);
+ // Las pistas se atenúan con su soporte cuando la cámara pasa por detrás.
+ envelope=paper.mesh(lowMesh);
+ fragments=[group(lowMesh),group(postMesh)];
  const corner=new Model(2);
  corner.wall(-.58,.551,.752,.267,.006,.274,0xffdfa0,0,.24);
  corner.wall(-.463,.555,.724,.015,.003,.257,0xbe4f37,0,.24);
  corner.cyl(-.506,.555,.827,.041,.004,0x235851,14);
- corner.mesh(fragments);
+ corner.mesh(fragments[0]);
  const tag=new Model(2);
  tag.wall(0,0,0,.184,.086,.005,0xffe6b5);
  tag.wall(-.053,0,.004,.028,.078,.003,0xb83724);
  tag.wall(.021,.017,.004,.092,.008,.003,0x28504c);
  tag.wall(.012,-.01,.004,.071,.006,.003,0x28504c);
- tag.mesh(fragments,-1.842,.687,-1.288).rotation.set(0,.935,.28);
+ tag.mesh(fragments[1],-1.842,.687,-1.288).rotation.set(0,.935,.28);
  const slip=new Model(0);
  slip.wall(0,.056,.031,.115,.013,.484,0xffedc4);
  slip.ball(0,.066,.165,.027,.014,.026,0xb3372c);
@@ -1126,7 +1148,7 @@ function evidence(){
   ribbon.rod(point(t),point(k),.019,.019,i%4?0xf35235:0xffbc53,6)
  }
  ribbon.rod([0,.028,.72],[.027,.026,.758],.008,.003,0xecc34e,5);
- tape=ribbon.mesh();
+ tape=ribbon.mesh(lowMesh);
 
 }
 function cinema(dt){
@@ -1232,11 +1254,11 @@ function trailOverlay(c,project){
  if(roaming&&!Noche.atRecord(g))return;
  c.save();
  c.globalAlpha=1;c.globalCompositeOperation='source-over';c.textAlign='center';c.textBaseline='middle';
-  if(nearStation==='mascara'&&!g.juicioVisto&&!wide){
-    const [x,y,r]=project(vec(-2.083,1.58,-3.74));
-    const visible=r>0 && x>0 && x<W;
-    const px=visible?sat(x,60,W-60):W*.5;
-    const py=visible?sat(y+r*.38,100,H*.47):H*.33;
+  if(nearStation==='mascara'&&!g.juicioVisto&&!wide&&cam.position.x>recibidor.kleeX){
+    const [x,y,r]=project(vec(recibidor.kleeX+.022,1.58,recibidor.kleeZ));
+    if(r<=0||x<40||x>W-40||y<0||y>H){c.restore();return}
+    const px=sat(x,60,W-60);
+    const py=sat(y+r*.38,100,H*.47);
     const drift=motion?2.3*sin(3.4*clock):0;
     c.save();
     c.translate(px,py+drift);
@@ -1246,10 +1268,8 @@ function trailOverlay(c,project){
     c.beginPath();
     c.roundRect(-48,-20,96,40,18);
     c.fill();c.stroke();
-    if(visible){
-      c.beginPath();c.moveTo(-7,-19);c.lineTo(1,-30);c.lineTo(5,-19);
-      c.fill();c.stroke()
-    }
+    c.beginPath();c.moveTo(-7,-19);c.lineTo(1,-30);c.lineTo(5,-19);
+    c.fill();c.stroke();
     c.font='21px Ital, Georgia, serif';
     c.fillStyle='#ffeab8';
     c.fillText('Pssst…',0,1);
@@ -1477,10 +1497,10 @@ let focoMascara=0,focoDisco=0,focoArte=0,chaseY=0,lastPosition=vec(),introYaw=0;
 // Límites interiores (x mín., x máx., z mín., z máx.). Los dos huecos
 // son transitables también para la cámara, incluso al mirar hacia atrás.
 const tabiques=[
- [-3,-2.14,-5,4,'oeste'],[2.12,2.34,-2.91,3],[5.53,6,-3,3],
+ [recibidor.oeste-1,recibidor.oeste+.06,-5,-3.27,'oeste'],[-2.23,-2.14,-2.91,4],[2.12,2.34,-2.91,3],[5.53,6,-3,3],
  [-3,5.8,Z-.11,Z+.6],[3.58,5.67,Z-.23,Z],
- [-3,4,-5,-4.41,'norte'],[3.78,4.2,-4.61,-3.27,'este'],
- [-2.3,-1.85,-3.36,-2.79],[-.35,2.68,-3.36,-2.79],[3.53,5.7,-3.36,-2.78],
+ [-4.7,4,-5,-4.41,'norte'],[3.78,4.2,-4.61,-3.27,'este'],
+ [-3.6,-2.18,-3.44,-2.79,'calle'],[-2.18,-1.85,-3.36,-2.79],[-.35,2.68,-3.36,-2.79],[3.53,5.7,-3.36,-2.78],
  // Estantes, lámparas y bandeja del espejo.
  [-2.25,-1.99,-.06,1.59],[-1.28,-.65,-4.55,-4.26,'norte'],
  [1.207,1.87,2.284,2.563],
@@ -1498,7 +1518,8 @@ function ajustarVista(s,p,anticipar=false,pasillo=0,estudio=0){
  // En el pasillo la cámara puede retroceder un poco detrás de un muro exterior.
  // El giro sigue limitado por las jambas y el tabique entre ambas puertas.
  const extensionX=pasillo*ease(.48,.91,abs(ux))*.76;
- const extensionZ=pasillo*ease(.1,.77,-uz)*.78;
+ const recibo=pasillo*ease(-1.85,-2.44,s.x);
+ const extensionZ=pasillo*ease(.1,.77,-uz)*(.78+.51*recibo);
  const paralelo=max(pasillo*ease(.58,.94,abs(ux)),estudio*ease(.72,.97,abs(ux)));
  const centrado=max(pasillo*ease(.76,.97,abs(uz)),estudio*ease(.72,.97,abs(uz)));
  let largo=d;
@@ -1510,6 +1531,7 @@ function ajustarVista(s,p,anticipar=false,pasillo=0,estudio=0){
      let gx=max(x0-x,x-x1),gz=max(z0-z,z-z1);
      if(estudio&&lado==='armario')gx=max(x0-x,x-mix(x1,2.34,estudio));
      if(pasillo){
+       if(lado==='calle'&&s.z<=-3.48)gz=z0-z+recibo*ease(.1,.77,uz)*1.25;
        if(lado==='norte')gz=z-z1+extensionZ+max(0,z1-s.z+.12)*paralelo;
        if(lado==='oeste')gx=x-x1+extensionX*ease(3.32,3.54,-z);
        if(lado==='este')gx=x0-x+extensionX
@@ -1541,8 +1563,10 @@ function ajustarVista(s,p,anticipar=false,pasillo=0,estudio=0){
  }
  // Al elevarse sigue por debajo del dintel, los ventiladores y el
  // aire acondicionado. Sólo un salto desde un mueble alto supera esa cota.
+ // Si hay un mueble alto en primer plano, atenuarlo antes de elevar la vista.
  pendiente*=1-estudio;
- const aire=(1-ease(.78,1.66,abs(s.x+.83)))*ease(-.18,.79,s.z);
+ if(anticipar)pendiente=min(pendiente,.78);
+ const aire=(1-ease(.78,1.66,abs(s.x+1.52)))*ease(-.18,.79,s.z);
  const alto=min(2.96,max(2.396-.14*aire,lomo+mix(1.02,.76,aire)));
  p.y=min(alto,max(p.y,lomo+.94*ease(1.56,.24,largo),lomo+min(1.91,pendiente*largo)));
  if(pendiente>0)largo=min(largo,(p.y-lomo)/pendiente);
@@ -1558,7 +1582,7 @@ const seguimiento={
 };
 const intereses={
  found:[.48,1.82,-2.87], vision:[2.08,2.06,.41], balcon:[-.19,1.26,2.82],
- mascara:[-2.08,1.58,-3.74], vinyl:[4.04,1.48,-2.55],
+ mascara:[recibidor.kleeX+.025,1.58,recibidor.kleeZ], vinyl:[4.04,1.48,-2.55],
  globo:[5.185,.9,-.387], premio:[5.46,2.35,1.75],
  M:sites.M, R:sites.R
 };
@@ -1647,14 +1671,16 @@ function seguirRumbo(dt){
  const entrando=puerta&&s.vz>.22&&s.vz>abs(s.vx);
  const saliendo=roaming&&s.z<=-3.48&&abs(s.vx)>.22&&abs(s.vx)>abs(s.vz)&&cos(s.yaw)>.1;
  if((f.marcha>.12||entrando||saliendo)&&!focus)f.rumbo=atan2(-s.vx,-s.vz);
- const punto=intereses[objeto];
+ // Al mirar de frente a una de las dos puertas, respetar el giro del jugador.
+ const antePuertas=s.x< -1.90&&s.z<=-3.48;
+ const punto=antePuertas&&abs(cos(f.rumbo))>.8?null:intereses[objeto];
  // Junto a la pared del pasillo, mirar a lo largo del corredor.
  const lateral=sin(f.rumbo);
  const corredor=ease(3.22,3.49,-s.z)*ease(.48,.78,abs(lateral));
  const paralelo=atan2(Math.sign(lateral),(-3.87-s.z)*.39);
  let objetivo=turn(f.rumbo,paralelo,corredor);
  // Si no hay puerta delante, mantener la vista a lo largo del pasillo.
- if(roaming&&s.z<=-3.48&&!puerta&&abs(lateral)<.78){
+ if(roaming&&s.z<=-3.48&&!puerta&&!antePuertas&&abs(lateral)<.78){
    const lado=abs(lateral)>.23?lateral:sin(s.yaw);
    objetivo=atan2(lado<0?-1:1,(-3.87-s.z)*.39)
  }
@@ -1716,7 +1742,8 @@ function camaraAutomatica(dt,small){
  f.distancia=min(limite+extra,damp(f.distancia??libre,libre,rapidez,dt));
  // Mantener la línea de visión al bajar la cámara cerca de una puerta.
  const cercaMarco=interior*ease(2.3,.74,f.distancia);
- const alturaDeseada=ojo.y-.43*cercaMarco;
+ const puertas=pasillo*ease(-1.85,-2.40,s.x)*ease(.76,.985,abs(sz));
+ const alturaDeseada=ojo.y-.43*cercaMarco*(1-puertas);
  const alturaMaxima=chaseY+.38+.71*f.distancia;
  f.altura=damp(f.altura??alturaDeseada,alturaDeseada,7+3*pasillo,dt);
  const alSubir=mix(max(f.altura,alturaDeseada),f.altura,f.manual?.peso??0);
@@ -1738,6 +1765,14 @@ function camaraAutomatica(dt,small){
    const necesaria=min(108,amplitud*180/PI+32);
    apertura=mix(apertura,max(apertura,necesaria),visible);
    margen=mix(margen,sat(amplitud*.49,.13,.68),visible)
+ }
+ // Desde el hueco opuesto, encuadrar tanto las patas como el dintel.
+ if(puertas){
+   const fondo=sz>0?s.z+4.41:-3.41-s.z;
+   const dintel=atan2(ojo.y-2.8,f.distancia+fondo);
+   const pies=atan2(ojo.y-chaseY,f.distancia);
+   margen=mix(margen,alGato-(dintel+pies)*.5,puertas);
+   apertura=mix(apertura,sat((pies-dintel)*180/PI+19,small?88:80,105),puertas)
  }
  if(f.manual)margen=mix(margen,f.manual.margen??margen,f.manual.peso);
  f.inclinacion=damp(f.inclinacion??margen,margen,6,dt);
@@ -1768,8 +1803,9 @@ function camaraAutomatica(dt,small){
 
 function proyectarCasa(vista,apertura,encuadre=0){
     // El ojo permite caminar por las dos estancias y ver el trayecto.
-    const plano=roaming?vec(1.72,0,-.8):vec(0,0,.01);
-    const alt=roaming?max(9.4,8.35/cam.aspect):max(6.72,4.52/cam.aspect);
+    const plano=roaming?vec(1.05,0,-.8):vec(0,0,.01);
+    // En el plano han de caber también los bordes altos de los muros.
+    const alt=roaming?3.15+max(7.4,8.7/cam.aspect):max(6.72,4.52/cam.aspect);
     cam.far=max(30,alt+5);
     // Al abrir el plano, salir por encima del techo antes de desplazarse.
     cam.position.y=mix(cam.position.y,alt,zoom);
@@ -1912,8 +1948,8 @@ function positionCamera(dt){
       ease(.69,.975,sy)*(1-ease(.42,.85,s.pitch)):0;
     focoMascara=damp(focoMascara,miraMascara,6,dt);
     const retrato=focoMascara*(1-zoom);
-    cam.position.lerp(vec(.58,.94,-3.78),retrato);
-    vista.lerp(vec(-1.6,1.1,-3.74),retrato);
+    cam.position.lerp(vec(-.74,.94,-3.87),retrato);
+    vista.lerp(vec(recibidor.kleeX+.505,1.1,recibidor.kleeZ),retrato);
     const cerca=ajustarVista(s,cam.position);
     // Reservar sitio en pantalla para las patas si la cámara está cerca.
     vista.lerp(tgt.clone().add(vec(-sy*.23,.17,-cy*.23)),cerca*(1-encuadre)*(1-focoDisco)*.52);
@@ -1945,10 +1981,10 @@ function positionCamera(dt){
  else cam.layers.disable(1);
  const autoPasillo=mode==='play'&&automatica&&roaming&&s.z< -1.74&&cam.position.y<3.12;
  const autoEstudio=mode==='play'&&automatica&&roaming&&s.x>2.28&&s.z> -2.87&&cam.position.y<3.12;
- salon.visible=anexo.mostrar(cam,mode==='calendario'?cam.position:s,mapa,clock,interior,autoPasillo,autoEstudio);
+ salon.visible=anexo.mostrar(cam,mode==='calendario'?cam.position:s,mapa,clock,interior,autoPasillo,autoEstudio,mode==='play'&&!intro&&!mapa);
  for(const [object,k,limit,sign]of walls){
   // Los objetos que sobresalen de la pared también pueden tapar la cámara.
-  const airConditioner=limit===Z&&cam.position.y>2.31&&abs(cam.position.x+.829)<.87;
+  const airConditioner=limit===Z&&cam.position.y>2.31&&abs(cam.position.x+1.52)<.87;
   const clearance=airConditioner?.54:limit===-X?.25:limit===-Z?.24:.052;
   object.visible=interior||(cam.position[k]-limit)*sign< -clearance;
   if(limit===-Z)for(const {pivot} of libraryAir)pivot.visible=object.visible||mode==='found'||mode==='folio'
@@ -2151,7 +2187,7 @@ function render(now){
  }
  if(mode==='vision')cat.vigilar(-.1,-.84,0,clock);
  tickToys(dt);arcana();
- fragments.visible=mode==='play'&&roaming&&Noche.atRecord(g);
+ for(const parte of fragments)parte.visible=mode==='play'&&roaming&&Noche.atRecord(g);
  bookmark.visible=mode==='intro';
  envelope.visible=mode==='intro'||mode==='play';
  if(mode==='play'){envelope.position.set(-.676,.584,.487);envelope.rotation.y=-.22}

@@ -3,12 +3,13 @@
 // al inicio y se agrupan por pared o mueble para reducir las llamadas de dibujo.
 const Ampliacion=(()=>{
  const {PI,cos,sin,abs,min,max,hypot}=Math,TAU=PI*2;
+ const {recibidor}=Noche;
  const fachada=Noche.fachada,ez=fachada-.96,banquero=ez-.577,pieZ=-.20;
  // Los límites de la cámara siguen a la lámpara de pie y a la repisa.
  const salientes=[[5.16,5.63,pieZ-.25,pieZ+.25],[5.39,5.63,ez-.86,ez+.19]];
  function luz(x,y,z){
    if(z< -3.27){
-     return .36+1.6/(1+.88*((x+.78)**2+(y-2.95)**2+(z+3.83)**2))+
+     return .36+1.05/(1+1.16*((x-recibidor.puerta)**2+(y-2.95)**2+(z+3.89)**2))+1.6/(1+.88*((x+.78)**2+(y-2.95)**2+(z+3.83)**2))+
        .9/(1+1.5*((x-2.72)**2+(y-2.96)**2))
    }
    return .13+2.35/(1+1.42*((x-5.3)**2+(z-pieZ)**2+(y-1.73)**2))+
@@ -16,7 +17,7 @@ const Ampliacion=(()=>{
  }
  function crear({M,Model,group,scene3,block,shadow,glow,occlusion,gpu,vec,espejos,muroFachada}){
    const corredor=group(scene3),estudio=group(scene3),suelo=group(scene3);
-   const norte=group(corredor),sur=group(corredor),final=group(corredor),fondo=group(corredor);
+   const norte=group(corredor),entrada=group(corredor),sur=group(corredor),final=group(corredor),fondo=group(corredor);
    const armario=group(estudio),lateral=group(estudio),ventana=group(estudio),discos=group(estudio);
    const techo=group(scene3),lampara=group(estudio);
    const paso=group(estudio),paredTV=group(estudio);
@@ -27,6 +28,8 @@ const Ampliacion=(()=>{
    const palo=(m,a,b,r,c,n=8)=>m.rod(a,b,r,r,c,n);
    const bola=(m,x,y,z,r,c,n=8)=>m.ball(x,y,z,r,r,r,c,n,6);
    const mueble=(x,z,w,d,h,base=0)=>{block(x,z,w,d,h,base);shadow(x,z,w*.69,d*.73,.57)};
+   // Antes de registrar el estudio, separar los obstáculos del salón.
+   const sala=new Map(occlusion.map(caja=>[caja[0],[caja]]));
    const muebles=new Map();
    function registrar(o,x,z,w,d,h){
      const limites=[o,x,z,w*.5,d*.5,h];
@@ -65,7 +68,7 @@ const Ampliacion=(()=>{
        }
        o=f.mesh(root)
      }
-     o.rotation.y=ang;o.position.set(x,y,z)
+     o.rotation.y=ang;o.position.set(x,y,z);return o
    }
    function trazo(c,color,ancho,...p){
      c.strokeStyle=color;c.lineWidth=ancho;c.beginPath();c.moveTo(...p[0]);
@@ -209,9 +212,9 @@ const Ampliacion=(()=>{
    }
    // Recibidor. El espejo queda justo enfrente del hueco del salón.
    const pas=new Model();
-   pared(pas,.835,-4.52,6.07,0);
+   pared(pas,.175,-4.52,7.39,0);
    puerta(pas,.27,-4.49,1.02);
-   puerta(pas,-1.83,-4.49,.638);
+   puerta(pas,recibidor.puerta,-4.49,1.02);
    const mx=-.967;
    const rueda=(z,r,col)=>palo(pas,[mx,1.623,z],[mx,1.623,z+.027],r,col,64);
    rueda(-4.478,.477,miel);rueda(-4.447,.461,0xe5b77b);rueda(-4.417,.443,0x8293a8);
@@ -236,12 +239,80 @@ const Ampliacion=(()=>{
    for(let i=-1;i<=1;i++)palo(pas,[1.78,1.72,-4.42],[1.78+i*.076,1.56,-4.42],.019,rojo);
    pas.mesh(norte);
    const klee=new Model();
-   pared(klee,-2.2,-3.69,1.66,PI/2);
-   klee.wall(-2.163,1.74,-3.74,.07,1.04,.768,negro);
-   klee.wall(-2.121,1.74,-3.74,.025,.995,.719,0xcaa783);
-   papel(fondo,-2.105,1.74,-3.74,.719,.995,PI/2,mascara,350);
-   klee.wall(-2.133,1.52,-3.21,.06,.36,.12,crema,.02);
+   const {oeste,kleeX,kleeZ}=recibidor;
+   pared(klee,oeste,-3.905,1.23,PI/2);
+   klee.wall(oeste+.037,1.74,kleeZ,.07,1.04,.768,negro);
+   klee.wall(oeste+.079,1.74,kleeZ,.025,.995,.719,0xcaa783);
+   papel(fondo,kleeX,1.74,kleeZ,.719,.995,PI/2,mascara,350);
    klee.mesh(fondo);
+
+   // Entrada de la calle, a la derecha del paso al salón al mirar desde el espejo.
+   function puertaPrincipal(){
+     const m=new Model(),x=recibidor.puerta,z=-3.293;
+     const pt=(a,y,d)=>[x-a,y,z-d];
+     const caja=(a,y,d,w,h,t,c,r=0)=>m.wall(...pt(a,y,d),w,h,t,c,r);
+     const barra=(a,b,r,c)=>palo(m,pt(...a),pt(...b),r,c);
+     const disco=(a,y,d,r,c)=>palo(m,pt(a,y,d),pt(a,y,d+.01),r,c,16);
+     const marco=0xb77b46,luz=0xd79c62,bronce=0x775331,sombra=0x4e301f,marfil=0xe6d9bd;
+     pared(m,-2.716,z,1.608,PI);
+     caja(0,1.214,.037,1.083,2.428,.04,sombra);
+     caja(0,1.212,.064,1.044,2.395,.025,marco);
+     // Veta vertical del roble barnizado, sin incorporar fotografías.
+     papel(entrada,x,1.212,z-.078,1.044,2.394,PI,c=>{
+       const l=c.createLinearGradient(0,0,0,100);
+       l.addColorStop(0,'#c59058');l.addColorStop(.38,'#b67c44');l.addColorStop(1,'#77452b');
+       c.fillStyle=l;c.fillRect(0,0,100,100);
+       for(let i=0;i<330;i++){
+         const a=i/3.27;
+         c.strokeStyle=i%3?'#ffc98029':'#401b0c40';
+         c.lineWidth=.11+.09*cos(i*3.1);c.beginPath();
+         for(let j=0;j<=100;j+=2)c.lineTo(a+.28*sin(.11*j+.25*a)+.13*sin(j*.26+i*.08),j);
+         c.stroke()
+       }
+     },320);
+     for(const lado of [-1,1]){
+       caja(lado*.574,1.252,.068,.084,2.504,.09,marco,.006);
+       caja(lado*.547,1.22,.117,.012,2.44,.012,luz)
+     }
+     caja(0,2.47,.07,1.231,.098,.092,marco,.006);
+     caja(0,2.435,.12,1.106,.013,.012,luz);
+     for(const y of [.23,1.16,2.19])barra([.528,y-.064,.104],[.528,y+.064,.104],.014,bronce);
+     for(const a of [-.552,-.492])caja(a,2.351,.128,.037,.066,.029,marfil,.011);
+     disco(0,1.877,.084,.023,bronce);disco(0,1.877,.095,.013,negro);
+     disco(0,1.843,.086,.013,laton);disco(0,.945,.081,.013,bronce);
+     caja(-.43,1.115,.091,.063,.331,.023,bronce,.012);
+     for(const y of [.948,1.284])disco(-.43,y,.083,.027,bronce);
+     disco(-.43,1.058,.107,.009,negro);
+     disco(-.43,1.156,.105,.032,laton);
+     barra([-.43,1.156,.11],[-.43,1.156,.181],.017,bronce);
+     barra([-.43,1.156,.181],[-.284,1.161,.181],.014,laton);
+     // Interruptor doble, cuadro eléctrico, timbre y telefonillo.
+     caja(-.669,1.184,.032,.136,.092,.055,marfil,.009);
+     for(const a of [-.70,-.638])caja(a,1.184,.066,.056,.067,.018,crema,.008);
+     caja(-.06,2.675,.058,.536,.305,.083,0xc7ae78,.008);
+     caja(-.145,2.673,.102,.292,.107,.012,0x806344);
+     caja(.034,2.675,.103,.009,.29,.013,0xa48d64);
+     for(let j=0;j<7;j++){
+       const a=-.26+j*.037;
+       caja(a,2.673,.113,.034,.089,.017,marfil);
+       caja(a,2.677,.128,.031,.023,.02,j===6?0x594e47:0xe37535)
+     }
+     caja(.128,2.673,.11,.056,.083,.012,marfil);
+     caja(.128,2.673,.125,.032,.05,.014,negro);
+     caja(-.465,2.765,.057,.231,.159,.092,marfil,.015);
+     caja(-.465,2.697,.106,.133,.012,.008,sombra);
+     const a=.722;
+     caja(a,1.598,.042,.127,.37,.069,marfil,.016);
+     caja(a,1.607,.101,.098,.349,.078,0xfff3d9,.021);
+     let ant=[a-.031,1.424,.064];
+     for(let j=1;j<=56;j++){
+       const t=j/56;
+       const sig=[a-.031+.094*t+.005*sin(j*2.7),1.424-.20*sin(PI*t),.064+.056*t+.006*cos(j*2.7)];
+       barra(ant,sig,.009,0x43332a);ant=sig
+     }
+     m.mesh(entrada)
+   }
+   puertaPrincipal();
    const otras=new Model();
    // Tramo entre los dos huecos, con marco exterior de la librería y dos láminas.
    pared(otras,1.166,-3.293,2.94,PI);
@@ -254,7 +325,6 @@ const Ampliacion=(()=>{
    otras.wall(-1.902,1.26,-3.184,.08,2.52,.25,miel);
    otras.wall(-1.11,2.554,-3.184,1.686,.08,.25,miel);
    otras.wall(-1.11,2.852,-3.261,1.686,.536,.053,yeso);
-   otras.wall(-2.05,1.56,-3.25,.25,3.12,.059,yeso);
    for(let i=0;i<2;i++){
      let x=1.28+i*.62;
      otras.wall(x,1.722,-3.326,.46,.571,.043,i?negro:0xd9c280);
@@ -268,20 +338,27 @@ const Ampliacion=(()=>{
    // Continuar los laterales fuera de plano cuando la cámara rebasa una esquina.
    // Cada prolongación depende de la pared que queda a la vista.
    const margen=group(corredor),remate=new Model();
-   pared(remate,.88,-5.94,8.8,0);
-   pared(remate,-3.52,-4.62,2.64,PI/2);
+   pared(remate,.22,-5.94,10.12,0);
+   pared(remate,-4.84,-4.62,2.64,PI/2);
    pared(remate,5.28,-4.62,2.64,-PI/2);
-   plano(remate,[.88,3.13,-4.62],[8.8,0,0],[0,0,2.64],yeso,12,4);
+   plano(remate,[.22,3.13,-4.62],[10.12,0,0],[0,0,2.64],yeso,12,4);
    remate.mesh(margen);
    const prolongar=(grupo,x,z,ang)=>{
      const m=new Model();
      pared(m,x,z,1.42,ang);
      return m.mesh(grupo)
    };
-   const extremos=[prolongar(norte,-2.91,-4.52,0),prolongar(norte,4.58,-4.52,0)];
-   const laterales=[prolongar(fondo,-2.2,-5.23,PI/2),prolongar(final,3.87,-5.24,-PI/2)];
+   const extremos=[prolongar(norte,-4.23,-4.52,0),prolongar(norte,4.58,-4.52,0)];
+   const laterales=[prolongar(fondo,oeste,-5.23,PI/2),prolongar(final,3.87,-5.24,-PI/2)];
+   const rincon=prolongar(entrada,-4.23,-3.293,PI);
+   const trasEntrada=group(corredor),rellano=new Model();
+   pared(rellano,-4.84,-2.62,1.35,PI/2);
+   pared(rellano,-2.2,-2.62,1.35,-PI/2);
+   pared(rellano,-3.52,-1.95,2.64,PI);
+   plano(rellano,[-3.52,3.126,-2.62],[2.64,0,0],[0,0,1.35],yeso);
+   rellano.mesh(trasEntrada);
    const luzTecho=new Model(2);
-   for(const x of [-.98,.93,2.84]){
+   for(const x of [recibidor.puerta,-.98,.93,2.84]){
      luzTecho.cyl(x,3.074,-3.89,.095,.044,0xb98551);
      luzTecho.cyl(x,3.047,-3.89,.073,.018,0xffedb5);
      glow(x,3.03,-3.89,.329,'#ffb946',.48)
@@ -307,7 +384,6 @@ const Ampliacion=(()=>{
    portal.wall(3.1,2.865,-3.083,1.042,.515,.44,yeso);
    portal.wall(3.73,1.563,-3.293,.261,3.126,.05,yeso);
    portal.wall(3.729,1.56,-3.087,.265,3.12,.357,yeso);
-   portal.wall(3.095,.007,-2.875,.964,.014,.091,0xb97844);
    portal.mesh(paso);
    // Hoja abierta contra la pared, con casetones y picaporte.
    puerta(izq,2.612,-2.39,.93,PI/2,false);
@@ -477,16 +553,31 @@ const Ampliacion=(()=>{
    const tolva=comedero.mesh(discos);
    muebles.set(tolva,[[tolva,3.604,-2.42,.13,.13,.58]]);
    block(3.604,-2.42,.216,.233,.58);est.mesh(discos);
-   // Alfombra de rombos, butaca de círculos y sofá con dos cojines.
+   // Tejido bicolor. El hilo forma rombos en el centro y espigas en los bordes.
    const alfombra=new Model(2),ac=new Model(),asiento=new Model();
-   alfombra.wall(4.762,.007,-.628,1.56,.014,2.575,0x514943);
-   for(let i=0;i<20;i++)for(let j=0;j<32;j++){
-     let x=4.021+i*.078,z=-1.854+j*.079;
-     let c=i<1||i>18||!j||j===31?0x435047:0x93806b;
-     for(let q of [-1,1])for(let t of [-1,1])
-       plano(alfombra,[x+q*.018,.015,z+t*.018],[q*.036,0,-t*.036],[.008*q,0,.008*t],c)
-   }
+   alfombra.wall(4.762,.007,-.628,1.56,.014,2.575,0x56553f);
    alfombra.mesh(suelo);
+   const tejido=papel(suelo,4.762,.016,-.628,1.56,2.575,0,c=>{
+     const nx=144,ny=240;
+     c.scale(100/nx,100/ny);
+     c.fillStyle='#575844';c.fillRect(0,0,nx,ny);
+     const tono=['#707662','#7e8067','#838771','#e1d4b8','#efdfc3','#f7e9ce'];
+     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+       const borde=Math.min(i,nx-1-i),fin=Math.min(j,ny-1-j);
+       const u=abs((i+8)%16-8),v=abs((j+8)%16-8);
+       const trama=borde<25?borde+v:fin<39?u+fin:u+v;
+       const hilo=fin<7?0:trama%4<2?3:0;
+       const n=(13*i+17*j+i*j)%7;
+       c.fillStyle=fin<7?(j%2?'#60604b':'#535846'):tono[hilo+n%3];
+       c.fillRect(i,j,1.04,.94);
+       c.fillStyle='rgba(255,244,208,.16)';
+       c.fillRect(i+.08,j+.09,.81,.21)
+     }
+   },gpu?720:288);
+   if(tejido){
+     tejido.rotation.x=-PI/2;
+     if(gpu)tejido.material.map.anisotropy=min(4,gpu.capabilities.getMaxAnisotropy())
+   }
    const cx=5.128,cz=-1.46;
    for(let x of [-1,1])for(let z of [-1,1])palo(ac,[cx+.28*x,.015,cz+.291*z],[cx+.204*x,.402,cz+.201*z],.034,tinta);
    ac.wall(cx,.402,cz,.73,.302,.73,0xcbbb98,.122);
@@ -635,7 +726,7 @@ const Ampliacion=(()=>{
    der.mesh(lateral);
    const ciel=new Model();
    plano(ciel,[3.948,3.112,centroZ],[3.4,0,0],[0,0,fondoSala+.06],yeso,10,16);
-   plano(ciel,[.828,3.111,-3.713],[6.12,0,0],[0,0,1.74],yeso,12,4);
+   plano(ciel,[.168,3.111,-3.713],[7.44,0,0],[0,0,1.74],yeso,12,4);
    ciel.mesh(techo);
    const aspa=new Model();
    aspa.cyl(0,.188,0,.026,.401,0x91857d);
@@ -653,11 +744,12 @@ const Ampliacion=(()=>{
    plano(borde,[4.09,3.13,-.69],[5.86,0,0],[0,0,9.94],yeso,12,16);
    borde.mesh(contorno);
    // Apartar sólo el mueble que corta el segmento entre el objetivo y el lomo.
-   const materiales=new WeakMap();
+   const materiales=new WeakMap(),opacidades=new WeakMap();
    function atenuar(objeto,espacio){
      const t=max(0,min(1,(espacio-.045)/.17));
      objeto.visible=gpu?t>0:t>.45;
-     if(!gpu)return;
+     if(!gpu||opacidades.get(objeto)===t)return;
+     opacidades.set(objeto,t);
      // El material de la casa es compartido. Sólo el obstáculo se desvanece.
      objeto.traverse(n=>{
        if(!n.isMesh)return;
@@ -675,10 +767,12 @@ const Ampliacion=(()=>{
        n.material.opacity=t*t*(3-2*t)
      })
    }
-   function despejar(p,s,activa){
-     for(const [objeto,cajas] of muebles){
+   function despejar(p,s,activa,grupo){
+     for(const [objeto,cajas] of grupo){
        let espacio=1;
-       if(activa)for(const [,x,z,a,b,h] of cajas){
+       if(activa)for(const [,x,z,a,b,h,apoyo=h] of cajas){
+         // No desvanecer una superficie sobre la que está subido Platón.
+         if(s.y>=h-.04||s.y>=apoyo-.04&&abs(s.x-x)<a+.06&&abs(s.z-z)<b+.06)continue;
          for(let j=0;j<14;j++){
            const t=j/14;
            const dx=p.x+(s.x-p.x)*t-x,dz=p.z+(s.z-p.z)*t-z;
@@ -689,7 +783,7 @@ const Ampliacion=(()=>{
        atenuar(objeto,espacio)
      }
    }
-   function mostrar(cam,s,mapa,tiempo,interior,autoPasillo=false,autoEstudio=false){
+   function mostrar(cam,s,mapa,tiempo,interior,autoPasillo=false,autoEstudio=false,jugando=false){
      vinilo.visible=!!g.vinilo;
      if(Disco.sonando&&motion)vinilo.rotation.y=-tiempo*TAU*33/60;
      brazo.rotation.y=g.vinilo?-.28-.08*(Disco.pista+Disco.avance):0;
@@ -708,13 +802,16 @@ const Ampliacion=(()=>{
      paso.visible=discos.visible=!trasPuerta;
      lampara.visible=!autoEstudio||p.x<5.07||abs(p.z-pieZ)>.32;
      contorno.visible=trasPuerta||p.z> -2.86&&(!paredTV.visible||!ventana.visible||!lateral.visible);
-     despejar(p,s,autoEstudio);
+     despejar(p,s,autoEstudio,muebles);
+     despejar(p,s,jugando&&s.x<2.2&&s.z> -3.48,sala);
 
      // Abrir solo el lado que queda entre la cámara y Platón al retroceder.
-     norte.visible=!autoPasillo||p.z> -4.27;
-     fondo.visible=!autoPasillo||p.x> -2.04;
-     final.visible=!autoPasillo||p.x<3.69;
-     extremos[0].visible=!fondo.visible;
+     atenuar(norte,autoPasillo?p.z+4.315:1);
+     atenuar(fondo,autoPasillo?p.x-oeste-.115:1);
+     atenuar(final,autoPasillo?3.735-p.x:1);
+     atenuar(entrada,autoPasillo&&s.x< -1.90&&s.z<=-3.48?-3.49-p.z:1);
+     rincon.visible=extremos[0].visible=!fondo.visible;
+     trasEntrada.visible=!entrada.visible;
      extremos[1].visible=!final.visible;
      laterales[0].visible=laterales[1].visible=!norte.visible;
      margen.visible=!norte.visible||!fondo.visible||!final.visible;
@@ -727,8 +824,8 @@ const Ampliacion=(()=>{
      ventilador.visible=p.y<2.53;ventilador.rotation.y=tiempo*.14;
      return !trasPuerta&&!(dentro&&s.x>2.28&&(p.x>2.28||autoEstudio))
    }
-   const interiores=[corredor,norte,fondo,final,techo,estudio,suelo,ventilador,armario,paredTV,ventana,lateral,paso,discos,lampara,tolva];
-   return {suelo,mostrar,corredor,margen,contorno,interiores,maqueta}
+   const interiores=[corredor,norte,fondo,final,techo,estudio,suelo,ventilador,armario,paredTV,ventana,lateral,paso,discos,lampara,tolva,entrada];
+   return {suelo,mostrar,corredor,margen,trasEntrada,contorno,interiores,maqueta}
  }
  return {crear,luz,salientes}
 })();

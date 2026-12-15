@@ -3,7 +3,9 @@ const $=q=>document.querySelector(q), play=$('#play'), dialog=$('#dialog'), tool
 const T=Noche,test=location.hash==='#ensayo'||new URLSearchParams(location.search).has('ensayo');
 const rehearsal=new URLSearchParams(location.search).get('escena');
 const ensayos={
- mascara:{x:-1.07,y:0,z:-3.86,yaw:Math.PI/2,angle:-Math.PI/2,pitch:.16},
+ recibidor:{x:T.recibidor.puerta,y:0,z:-4.04,yaw:Math.PI,angle:0,pitch:.16},
+ cocina:{x:T.recibidor.puerta,y:0,z:-3.76,yaw:0,angle:Math.PI,pitch:.16},
+ mascara:{x:-2.39,y:0,z:-3.86,yaw:Math.PI/2,angle:-Math.PI/2,pitch:.16},
  camara:{x:-.97,y:0,z:-2.09,yaw:.05,angle:Math.PI+.05,pitch:.23},
  plano:T.estudio,coches:T.coches,globo:T.globo,cascabeles:true,
  entrada:{x:3.16,y:0,z:-2.42,yaw:3.26,angle:.118,pitch:.18},

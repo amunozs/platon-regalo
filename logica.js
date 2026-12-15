@@ -54,6 +54,8 @@ const Noche=(()=>{
  const coches={x:4.04,y:0,z:fachada-1.55,yaw:-1.94,angle:Math.PI-1.94,pitch:.16};
  const globo={x:3.90,y:0,z:-.85,yaw:-1.917,angle:1.225,pitch:.20};
  const disco={x:3.81,y:0,z:-1.48,yaw:-.21,angle:Math.PI-.21,pitch:.25};
+ // La puerta de la calle queda enfrente de la cocina. El Klee cierra el pasillo.
+ const recibidor={oeste:-3.52,puerta:-2.68,kleeX:-3.425,kleeZ:-3.88};
  const pasillo={x:-1.04,y:0,z:-3.89,yaw:-Math.PI/2,angle:Math.PI/2,pitch:.17};
  function zona(x,z){
    return z< -2.88?'El pasillo':x>2.2?'El estudio':'El salón'
@@ -63,7 +65,7 @@ const Noche=(()=>{
      return z<=fachada-.21&&((x>=-1.99&&x<=1.99)||(x>=2.49&&x<=5.41))
    }
    if(z> -3.48)return (x>=-1.68&&x<=-.51)||(x>=2.83&&x<=3.41);
-   return z>=-4.32&&x>=-1.98&&x<=3.65
+   return z>=-4.32&&x>=recibidor.oeste+.22&&x<=3.65
  }
  function ruta(x,z,finX,finZ){
    const puntos=[],lado=(x,z)=>z<=-3.48?0:x>2.2?1:-1;
@@ -83,7 +85,7 @@ const Noche=(()=>{
  // El margen de salida evita perder la acción al rozar el límite de una zona.
  function station(x,z,m=0){
    if(z< -2.88){
-     return z< -3.09+m && Math.hypot(x+2.105,z+3.74)<1.62+m ? 'mascara' : null;
+     return z< -3.09+m && Math.hypot(x-recibidor.kleeX,z-recibidor.kleeZ)<1.62+m ? 'mascara' : null;
    }
    if(x>2.2){
      if(distanciaCoches(x,z)<1.67+m)return 'premio';
@@ -108,6 +110,6 @@ const Noche=(()=>{
  function prepare(g){
    g.stage='found';g.unlocked={...g.unlocked,vinyl:true};g.roam=true;
  }
- return {station,interaction,distanciaCoches,fachada,coches,estudio,disco,globo,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,findScrap,pair,spots,near,next,echoes,onBookmark}
+ return {recibidor,station,interaction,distanciaCoches,fachada,coches,estudio,disco,globo,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,findScrap,pair,spots,near,next,echoes,onBookmark}
 })();
 if(typeof module!=='undefined')module.exports=Noche;
