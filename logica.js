@@ -52,6 +52,7 @@ const Noche=(()=>{
  const fachada=2.88;
  const estudio={x:3.26,y:0,z:-2.48,yaw:3.588,angle:.446,pitch:.24};
  const coches={x:4.04,y:0,z:fachada-1.55,yaw:-1.94,angle:Math.PI-1.94,pitch:.16};
+ const globo={x:3.90,y:0,z:-.85,yaw:-1.917,angle:1.225,pitch:.20};
  const disco={x:3.81,y:0,z:-1.48,yaw:-.21,angle:Math.PI-.21,pitch:.25};
  const pasillo={x:-1.04,y:0,z:-3.89,yaw:-Math.PI/2,angle:Math.PI/2,pitch:.17};
  function zona(x,z){
@@ -86,7 +87,9 @@ const Noche=(()=>{
    }
    if(x>2.2){
      if(distanciaCoches(x,z)<1.67+m)return 'premio';
-     return x>3.18-m&&Math.hypot(x-4.04,z+2.55)<1.47+m?'vinyl':null
+     const radio=Math.hypot(x-5.185,z+.387),tocadiscos=Math.hypot(x-4.04,z+2.55);
+     if(radio<1.48+m&&radio<tocadiscos)return 'globo';
+     return x>3.18-m&&tocadiscos<1.47+m?'vinyl':null
    }
    if(z>=1.69-m&&x>=-1.18-m&&x<=.87+m)return 'balcon';
    if(z<=-.61+m&&x>=-.72-m)return 'found';
@@ -105,6 +108,6 @@ const Noche=(()=>{
  function prepare(g){
    g.stage='found';g.unlocked={...g.unlocked,vinyl:true};g.roam=true;
  }
- return {station,interaction,distanciaCoches,fachada,coches,estudio,disco,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,findScrap,pair,spots,near,next,echoes,onBookmark}
+ return {station,interaction,distanciaCoches,fachada,coches,estudio,disco,globo,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,findScrap,pair,spots,near,next,echoes,onBookmark}
 })();
 if(typeof module!=='undefined')module.exports=Noche;

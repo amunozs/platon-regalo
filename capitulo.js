@@ -25,7 +25,7 @@ function approachStation(next){
 }
 function callStation(next){
  if(scene!=='explore'||g.stage!=='found'||advancing)return;
- Casa.stash();go(next)
+ Casa.stash();go(next==='found'&&g.coordenadas?'folio':next)
 }
 function registerExit(){
  try{if(!history.state?.platonFlight)history.pushState({platonFlight:true},'');portalOpen=true}catch{}
@@ -36,7 +36,7 @@ function unregisterExit(){
 }
 function leavePuzzle(){
  if(scene==='found'){endFlight('explore');return}
- if(['vinyl','folio','balcon','vision','premio','mascara','calendario'].includes(scene)){if(scene!=='premio')T.visitSalon(g);go('explore')}
+ if(['globo','tray','vinyl','folio','balcon','vision','premio','mascara','calendario'].includes(scene)){if(scene!=='premio')T.visitSalon(g);go('explore')}
 }
 function measureFlight(){
  const panel=$('#authorForm');
@@ -131,17 +131,22 @@ function askAuthor(){
  }
 }
 function folio(){
- fastBook=!motion;
+ fastBook=!motion||!!g.coordenadas;
  play.innerHTML=`<section class="scene fill readingBook"><div id="immersive"></div>${exitNav()}
  <div id="volumeFoot" class="foot">${textbtn('skipBook','Saltar escena')}</div></section>`;
- solucionTemporal=()=>go('tray');
+ if(!g.coordenadas)solucionTemporal=()=>go('tray');
  registerExit();const stop=Casa.start('folio');
- cleanup=()=>{stop();unregisterExit()}
+ cleanup=target=>{stop();if(target!=='tray')unregisterExit()}
 }
 function finishBook(){
  const foot=$('#volumeFoot');
  if(!foot||foot.classList.contains('ready'))return;
  foot.classList.add('ready');
+ if(g.coordenadas){
+   foot.innerHTML=`<div class="kicker">La divina comedia</div>
+    ${Atlas.pista()}<div class="actions">${btn('discWalk','Volver con Platón','primary','back')}</div>`;
+   chime(2);return
+ }
  foot.innerHTML=`<div class="kicker" aria-label="Edición de Abada. Paraíso, canto XV, versos 97 a 99.">Edición de Abada</div><h2>La divina comedia</h2>
  <div class="actions">${btn('book',test?'Ir a la bandeja':'Tengo el marcapáginas','primary','page')}
 </div>`;

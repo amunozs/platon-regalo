@@ -4,7 +4,7 @@ const T=Noche,test=location.hash==='#ensayo'||new URLSearchParams(location.searc
 const rehearsal=new URLSearchParams(location.search).get('escena');
 const ensayos={
  mascara:{x:-1.07,y:0,z:-3.86,yaw:Math.PI/2,angle:-Math.PI/2,pitch:.16},
- plano:T.estudio,coches:T.coches,
+ plano:T.estudio,coches:T.coches,globo:T.globo,cascabeles:true,
  entrada:{x:3.16,y:0,z:-2.42,yaw:3.26,angle:.118,pitch:.18},
  puerta:{x:2.44,y:0,z:-3.84,yaw:-Math.PI/2,angle:Math.PI/2,pitch:.155},
  libros:{x:.24,y:0,z:-1.19,yaw:-.31,angle:2.86,pitch:.42},
@@ -94,7 +94,7 @@ function purr(){
 function chord(full=false){(full?[48,55,60,64,67,72,76,79,84]:[64,69,71,76]).forEach((n,j)=>tone(n,2.4,.15,j*(full?.21:.12)))}
 setInterval(()=>{
  if(scene==='viaje'||Disco.sonando)return;
- if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['carta','pads','found','vinyl','folio','vision','premio','mascara','calendario'].includes(scene)||performance.now()<quietUntil||scene==='intro')return;
+ if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['carta','globo','found','vinyl','folio','vision','premio','mascara','calendario'].includes(scene)||performance.now()<quietUntil||scene==='intro')return;
  const bars=[[50,57,62,64,69,66,64,57],[47,54,59,62,66,69,62,54],[43,50,59,62,69,71,66,62],[45,52,59,61,64,69,61,52]];
  const note=bars[Math.floor(tick/8)%4][tick%8];if(tick%8!==7)tone(note,2.45,tick%8===0?.066:.044);tick++;
 },630);
@@ -131,6 +131,9 @@ function toolBar(){
 }
 function go(name){
  if(name==='author')name='vinyl'; // Partidas anteriores al lector QR.
+ // Las partidas guardadas en las huellas ya habían resuelto los cascabeles.
+ if(name==='pads'){T.prepare(g);g.coordenadas=true;g.chosen=true;name='folio'}
+ if(name==='tray'&&g.coordenadas)name='folio';
  Disco.escena(name);
  Surco.stop();
  if(name!=='cover'&&name!=='room'&&name!=='carta')Surco.warm();
@@ -145,7 +148,7 @@ function go(name){
    g.completed=g.page==='ending';save()
  }
  toolBar();
- const screens={carta,cover,intro,explore,premio,balcon,vision,mascara,calendario,found,vinyl,folio,tray,pads,viaje,ending,room};
+ const screens={carta,cover,intro,explore,premio,balcon,vision,mascara,calendario,found,vinyl,folio,tray,globo,viaje,ending,room};
  screens[name]();
 }
 
@@ -210,7 +213,7 @@ function introStep(dt){
 }
 const nombresMiau={
  listen:'Cascabeles',M:'Sobre',R:'Rascador',found:'Estantería',balcon:'Balcón',
- vision:'Cuadros',mascara:'El Huidizo',premio:'Coches de F1',vinyl:'Tocadiscos'
+ vision:'Cuadros',mascara:'El Huidizo',premio:'Coches de F1',vinyl:'Tocadiscos',globo:'Bola del mundo'
 };
 function drawHUD(){
  const target=g.roam?nearStation:g.stage==='listen'?'listen':null;
@@ -258,7 +261,7 @@ function tray(){
   const t=j*Math.PI/6,x=50+35.5*Math.sin(t),y=50-35.5*Math.cos(t);
   return `<button style="left:${x}%;top:${y}%" data-place="${j||12}" aria-label="Marca ${r}" aria-pressed="false"><span>${r}</span>${bellIcon}</button>`
  }).join('');
- play.innerHTML=`<section class="scene fill clock"><div id="immersive"></div>
+ play.innerHTML=`<section class="scene fill clock"><div id="immersive"></div>${exitNav()}
  <div class="clockIntro"><h2>La divina comedia</h2></div>
  <div class="dial"><div class="filigree"></div><div class="pair">${bellIcon}${bellIcon}</div>${hours}</div>
  <div class="clockFoot"><p id="response" role="status"></p></div></section>`;
@@ -276,7 +279,8 @@ function tray(){
   if(T.pair(n,Number(first.dataset.place))){
    res.textContent='Los dos cascabeles vuelven a sonar.';
    $('.dial').classList.add('solved');chime(2,.18);sparks(w*.5,h*.5,42);quietUntil=performance.now()+2400;
-   delay=setTimeout(()=>go('pads'),1750);return
+   g.coordenadas=true;g.page='folio';save();
+   delay=setTimeout(()=>go('folio'),1750);return
   }
   res.textContent='Se oye a Platón darle un manotazo.';
   delay=setTimeout(()=>{set(first,false);set(b,false);first=null;advancing=false;pair.className='pair'},850)
@@ -286,27 +290,8 @@ function tray(){
    if(first)touch(first);
    touch(els[3]);touch(els[9])
  };
- cleanup=Casa.start('tray')
-}
-
-function pads(){
- play.innerHTML=`<section class="scene story fill"><div id="immersive"></div>
- <div class="foot"><div class="kicker">El teorema de Platón</div><p>Ahora leed juntos la primera palabra del terceto en italiano.</p>
- <div class="sub" role="status">Tocad una huella cada uno.</div>
- <div class="pads">${['izquierda','derecha'].map((t,i)=>`<button aria-label="Huella ${t}" class="pad" aria-pressed="false" data-n="${i}">${ico('paw')}</button>`).join('')}</div>
- </div></section>`;
- const els=[...document.querySelectorAll('.pad')];
- function press(b){
-  if(advancing||b.classList.contains('pressed'))return;
-  init();tone(+b.dataset.n?76:69,.86,.14);b.classList.add('pressed');b.setAttribute('aria-pressed','true');
-  if(els.every(x=>x.classList.contains('pressed'))){
-   advancing=true;purr();sparks(w/2,h*.6,44);$('.sub').textContent='Felices Reyes.';
-   delay=setTimeout(()=>go(motion?'viaje':'ending'),1550)
-  }else $('.sub').textContent='Ahora la otra huella.'
- }
- els.forEach(b=>{b.onpointerdown=e=>{e.preventDefault();press(b)};b.onclick=()=>press(b)});
- solucionTemporal=()=>els.forEach(press);
- cleanup=Casa.start('eyes')
+ registerExit();const stop=Casa.start('tray');
+ cleanup=target=>{stop();if(target!=='folio')unregisterExit()}
 }
 
 function viaje(){
@@ -353,6 +338,8 @@ document.addEventListener('click',e=>{
   start(){if(scenePreview&&!ensayoCarta){
     if(rehearsal==='florencia'){go('viaje');return}
     Disco.reiniciar();g=fresh();T.prepare(g);
+    if(rehearsal==='globo'){g.chosen=true;g.coordenadas=true}
+    if(rehearsal==='cascabeles'){g.chosen=true;g.avatar={...ensayos.libros};go('tray');return}
     if(rehearsal==='balcon')try{g.mensajera=localStorage.getItem(claveBalcon)==='1'}catch{}
     if(rehearsal==='mirada'){
       g.avatar={...Palomar.punto};g.mensajera=true;go('balcon');return

@@ -594,8 +594,14 @@ function bookInk(c,project){
        write('✧',255,44,'Fra',ink);write('ABADA',302,16)
      }else{
        c.fillStyle=ink;c.beginPath();c.moveTo(165,-7);c.lineTo(193,-7);c.lineTo(193,61);c.lineTo(179,49);c.lineTo(165,61);c.fill();
-       write('Paraíso',93,35);write('Canto XV',159,37,'Fra',ink);
-       write('✦',204,22,'Fra',ink);write('Versos',247,26);write('97 – 99',289,38)
+       if(g.coordenadas){
+         write('Latitud',95,25,'Fra',ink);write(Atlas.destino[0],143,34);
+         write('✦',188,20,'Fra',ink);
+         write('Longitud',232,25,'Fra',ink);write(Atlas.destino[1],280,34)
+       }else{
+         write('Paraíso',93,35);write('Canto XV',159,37,'Fra',ink);
+         write('✦',204,22,'Fra',ink);write('Versos',247,26);write('97 – 99',289,38)
+       }
      }
    })
   }
@@ -1763,6 +1769,13 @@ function drawEffects(){
      let [x,y,r]=project(vec(ringCenter.x+sin(a)*rad,ringCenter.y+.075+.34*magicAge+.074*sin(a*7),ringCenter.z+cos(a)*rad));
      c.fillStyle=i%2?'#ffcd7a':'#abedff';if(r)star(x,y,min(11,.033*r))
     }
+   }
+   if(g.coordenadas&&lugar==='El estudio'&&!wide&&cam.position.z> -2.86){
+     const [x,y,r]=project(vec(5.185,1.42,-.387));
+     if(r>0){
+       c.globalAlpha=.72+.27*sin(clock*3);c.fillStyle='#ffdc87';
+       star(x,y+sin(clock*2)*4,sat(r*.055,5,14));c.globalAlpha=1
+     }
    }
    if(Disco.sonando&&lugar==='El estudio'&&!wide&&cam.position.z> -2.86){
      const [x,y,r]=project(vec(4.017,1.51,-2.574));
