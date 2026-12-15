@@ -349,6 +349,7 @@ document.addEventListener('click',e=>{
   leerCarta:()=>go('carta'),
   skipFilm(){if(scene==='found')shortFilm=true},
   replayDisc(){g.order=[];g.seenDante=false;go('vinyl')},
+  verEncarte,
   discWalk:leavePuzzle,skipBook(){fastBook=true},
   resolver(){dialog.close();solucionTemporal?.()},
   audio(){sound=!sound;init();if(scene==='mascara')$('#destello').muted=!sound;sampler?.mute();if(sound)Surco.warm();if(master)master.gain.value=sound?.5:0;if(sound)tone(72);try{localStorage.setItem('platonaudio',sound?'1':'0')}catch(e){}toolBar()},
