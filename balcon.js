@@ -136,6 +136,11 @@ const Ventana=(()=>{
    for(let i=0;i<50;i++)tela.wall((i-24.5)*.039,1,.758,.039,2,.014,[0x606d94,0x7787a9,0x6a779d][i%3]);
    tela.wall(0,.01,.77,1.96,.028,.031,0xc7b6ac);
    const estor=tela.mesh(world);
+   // En la despedida se reutiliza el mismo balcón, sin preparar el palomar.
+   if(juego.salida){
+     estor.visible=false;
+     return {world,moon,bombillas}
+   }
    // Cada ala tiene una parte plegada y una hilera de rémiges que se abre en vuelo.
    function paloma(id){
      const root=group(world),torso=group(root),cabeza=group(torso,0,.216,.066);

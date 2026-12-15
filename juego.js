@@ -14,7 +14,7 @@ const ensayos={
  redondo:{x:-.924,y:0,z:-3.32,yaw:.053,angle:Math.PI,pitch:.166}
 };
 const ensayoCarta=test&&rehearsal==='carta';
-const scenePreview=test&&(ensayoCarta||rehearsal==='mirada'||Object.hasOwn(ensayos,rehearsal));
+const scenePreview=test&&(ensayoCarta||rehearsal==='mirada'||rehearsal==='florencia'||Object.hasOwn(ensayos,rehearsal));
 const clave='platon-reyes-v6'+(test?'-ensayo':'');
 
 const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -94,6 +94,7 @@ function purr(){
 }
 function chord(full=false){(full?[48,55,60,64,67,72,76,79,84]:[64,69,71,76]).forEach((n,j)=>tone(n,2.4,.15,j*(full?.21:.12)))}
 setInterval(()=>{
+ if(scene==='viaje')return;
  if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['carta','pads','found','vinyl','author','folio','vision','premio','mascara','calendario'].includes(scene)||performance.now()<quietUntil||scene==='intro')return;
  const bars=[[50,57,62,64,69,66,64,57],[47,54,59,62,66,69,62,54],[43,50,59,62,69,71,66,62],[45,52,59,61,64,69,61,52]];
  const note=bars[Math.floor(tick/8)%4][tick%8];if(tick%8!==7)tone(note,2.45,tick%8===0?.066:.044);tick++;
@@ -112,7 +113,7 @@ function sparks(x,y,n=15){
 function draw(t){
  requestAnimationFrame(draw);if(!motion||t-prev<31)return;const dt=Math.min(2,(t-prev)/32);prev=t;ctx.clearRect(0,0,w,h);
  ctx.fillStyle='#ffda91';
- if(scene!=='intro'&&scene!=='carta') for(const [x,y,s,k]of glints){
+ if(scene!=='intro'&&scene!=='carta'&&scene!=='viaje') for(const [x,y,s,k]of glints){
    ctx.globalAlpha=(.4+.34*Math.sin(k+t*.0015))*(scene==='cover'?1:.58);
    ctx.beginPath();ctx.arc(w*x+Math.sin(k+t*.00031)*16,(h*(1+y)-t*s*.004%h)%h,s*.44,0,6.3);ctx.fill()
  }
@@ -140,22 +141,31 @@ function go(name){
  scene=name;
  document.title=(name==='carta'?'Una carta de Oriente':'El teorema de Platón')+' · Noche de Reyes';
 
- if(name!=='cover'&&name!=='room'&&name!=='carta'){g.page=['premio','mascara'].includes(name)?'explore':name;g.completed=name==='ending';save()}
+ if(name!=='cover'&&name!=='room'&&name!=='carta'){
+   g.page=name==='viaje'?'ending':['premio','mascara'].includes(name)?'explore':name;
+   g.completed=g.page==='ending';save()
+ }
  toolBar();
- const screens={carta,cover,intro,explore,premio,balcon,vision,mascara,calendario,found,vinyl,author,folio,tray,pads,ending,room};
+ const screens={carta,cover,intro,explore,premio,balcon,vision,mascara,calendario,found,vinyl,author,folio,tray,pads,viaje,ending,room};
  screens[name]();
 }
 
-// La carta abre cada visita. La partida se retoma después desde la portada.
-// Los accesos de ensayo siguen entrando en su escena elegida.
+// La carta aparece al iniciar una partida por primera vez y al empezar una
+// partida nueva. Una partida guardada continúa desde la portada.
+const claveCarta=clave+'-carta';
 let destinoCarta='cover';
 function primeraVisita(){
- return !test||ensayoCarta
+ if(test)return ensayoCarta;
+ if(hasSave)return false;
+ try{return !localStorage.getItem(claveCarta)}catch{return true}
 }
 function carta(){
  const destino=destinoCarta;
  destinoCarta='cover';
- cleanup=Carta.abrir(()=>go(destino))
+ cleanup=Carta.abrir(()=>{
+   if(!test)try{localStorage.setItem(claveCarta,'1')}catch{}
+   go(destino)
+ })
 }
 function cover(){
   play.innerHTML=`<section class="cover fill"><div id="immersive"></div><div class="coverShade"></div>
@@ -292,7 +302,7 @@ function pads(){
   init();tone(+b.dataset.n?76:69,.86,.14);b.classList.add('pressed');b.setAttribute('aria-pressed','true');
   if(els.every(x=>x.classList.contains('pressed'))){
    advancing=true;purr();sparks(w/2,h*.6,44);$('.sub').textContent='Felices Reyes.';
-   delay=setTimeout(()=>go('ending'),1550)
+   delay=setTimeout(()=>go(motion?'viaje':'ending'),1550)
   }else $('.sub').textContent='Ahora la otra huella.'
  }
  els.forEach(b=>{b.onpointerdown=e=>{e.preventDefault();press(b)};b.onclick=()=>press(b)});
@@ -300,6 +310,15 @@ function pads(){
  cleanup=Casa.start('eyes')
 }
 
+function viaje(){
+ motes=[];ctx.clearRect(0,0,w,h);
+ play.innerHTML=`<section class="fill vueloFinal" aria-label="El vuelo de Platón">
+ <div id="immersive"></div>
+ <div class="destinoVuelo" style="visibility:hidden"><div class="kicker">Nos vamos a</div><h1>Florencia</h1></div>
+ ${textbtn('saltarVuelo','Saltar escena')}</section>`;
+ const titulo=$('.destinoVuelo');
+ cleanup=Casa.start('viaje',{titulo,fin:()=>{if(scene==='viaje')go('ending')}})
+}
 function ending(){
  g.completed=true;save();chord(true);
  const city=`<svg viewBox="0 0 420 150" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" class="city" aria-hidden="true">
@@ -309,7 +328,7 @@ function ending(){
  play.innerHTML=`<section class="end"><article class="paper"><div class="kicker">Nos vamos a</div><h2>Florencia</h2><p class="date">Del 11 al 15 de febrero de 2027</p>${city}
  <p>Cinco días para los dos. Platón se queda con el lazo.</p>
  <p class="sign">Felices Reyes.<br>Álvaro</p>
- <div class="actions">${btn('home','Portada','text')}</div></article></section>`;
+ <div class="actions">${btn('repetirVuelo','Repetir vuelo','mini','play')}${btn('home','Portada','text')}</div></article></section>`;
  for(let i=0;i<5;i++)setTimeout(()=>{if(scene==='ending')sparks(w*(.12+Math.random()*.76),h*(.15+Math.random()*.54),32)},i*380)
 }
 function menu(){
@@ -335,6 +354,7 @@ document.addEventListener('click',e=>{
   audio(){sound=!sound;init();if(scene==='mascara')$('#destello').muted=!sound;sampler?.mute();if(sound)Surco.warm();if(master)master.gain.value=sound?.5:0;if(sound)tone(72);try{localStorage.setItem('platonaudio',sound?'1':'0')}catch(e){}toolBar()},
   full(){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('La pantalla completa no está disponible en este navegador.'))},
   start(){if(scenePreview&&!ensayoCarta){
+    if(rehearsal==='florencia'){go('viaje');return}
     g=fresh();T.prepare(g);
     if(rehearsal==='mascara')try{g.juicioVisto=localStorage.getItem(clave+'-juicio')==='1'}catch{}
     if(rehearsal==='balcon')try{g.mensajera=localStorage.getItem(claveBalcon)==='1'}catch{}
@@ -346,6 +366,7 @@ document.addEventListener('click',e=>{
   begin:()=>go('explore'),menu,close:()=>dialog.close(),home:()=>go('cover'),restart:askRestart,new:restart,
   book:()=>go('tray'),
   verCalendario:()=>go('calendario'),
+  saltarVuelo:()=>go('ending'),repetirVuelo:()=>go('viaje'),
   gallery(){galleryView=0;go('room')},cycle(){galleryView=(galleryView+1)%4;go('room')}
  };
  actions[a]?.()

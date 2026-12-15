@@ -391,7 +391,22 @@ function kitten(other=false){
    miau.visible=voz>.02;
    miau.scale.y=voz;miau.position.y=-.088*(1-voz)
  }
- return {base,animate,chase,reactToName,vigilar,pedir}
+ function planear(t,k,mirar){
+   // Estira primero las patas delanteras y deja que las de atrás sigan el impulso.
+   for(const {pivot,shin,front,side} of legs){
+     const ola=sin(4.4*t+side*1.3+front);
+     pivot.rotation.x=mix(pivot.rotation.x,-front*(1.34+.09*ola),k);
+     pivot.rotation.z=side*k*(.19+.04*ola);
+     shin.rotation.x=mix(shin.rotation.x,-front*.19+.08*ola,k)
+   }
+   skull.rotation.y=mirar;
+   skull.rotation.x=-.14+.047*sin(2.6*t);
+   tail.forEach((p,i)=>{
+     p.rotation.x=mix(p.rotation.x,(i===0?-.24:.035)+.052*sin(4*t-i*.55),k);
+     p.rotation.y=mix(p.rotation.y,.056*sin(3.2*t-i*.43),k)
+   })
+ }
+ return {base,animate,chase,reactToName,vigilar,pedir,planear}
 }
 const X=2.2,Z=Noche.fachada,obstacles=[],walls=[],sparks3=[],floating=[],balls=[],glows=[],occlusion=[];
 const block=(x,z,a,b,h,bottom=0)=>obstacles.push({x,z,a:a*.5,b:b*.5,h,bottom});
@@ -1766,13 +1781,18 @@ function render(now){
    dt=min(dt,.055)
  }else if(mode==='premio'){
    if(dt<(gpu?.012:.026))return
- }else if(mode==='calendario'){
-   if(!gpu&&dt<.026)return
+ }else if(mode==='calendario'||mode==='viaje'){
+   if(dt<(gpu?.011:.026))return
  }else if(!gpu&&dt<.026||mode!=='play'&&dt<.033)return;
  if(mode==='vision')dt=min(dt,.083);
- const cinematic=mode==='calendario'||listening>0;
+ const cinematic=mode==='calendario'||mode==='viaje'||listening>0;
  const sceneDt=cinematic?frameTime:dt;
  previous=now;clock+=dt;elapsed+=sceneDt;
+ if(mode==='viaje'){
+   const {world,camera}=vuelo.frame(elapsed,dt,W,H,fxc);
+   if(gpu)gpu.render(world,camera);else fallback.render(world,camera);
+   return
+ }
  if(mode==='premio'){
    const v=chapter.frame(dt,W,H,fxc);
    if(v.mundo===scene3){
@@ -1912,6 +1932,7 @@ function montarCasa(){
  espejos.preparar([salon,ceiling,fan,...walls.map(w=>w[0]),...libraryAir.map(l=>l.pivot),
     ...occlusion.map(o=>o[0]),...anexo.interiores])
 }
+let vuelo;
 function start(kind,num=0,desdeArriba=false){
  if(!loaded){
   renderer();montarCasa();cat=kitten();rastro(cat.base);friend=kitten(true);friend.base.scale.setScalar(.78);salon.add(friend.base);loaded=true
@@ -1922,6 +1943,10 @@ function start(kind,num=0,desdeArriba=false){
  tiempoCoches=0;
  if(mode==='premio')chapter.iniciar({M,Model,vec,scene3,maqueta:anexo.maqueta});
  const stage=$('#immersive');stage.append(board,fx);size();
+ if(mode==='viaje'){
+   const entorno={M,Model,group,vec,ease,mix,sat,sofa:scene3.getObjectByName('sofa')};
+   vuelo=Florencia.crear(entorno,cat,num);
+ }
  if(mode==='balcon'){
    fxc.clearRect(0,0,W,H);
    ventana=Ventana.crear({M,Model,group,vec,cam,cat,ease,mix,sat,sofa:scene3.getObjectByName('sofa')},num)
@@ -1948,6 +1973,10 @@ function start(kind,num=0,desdeArriba=false){
    document.removeEventListener('visibilitychange',syncClock);
    cancelAnimationFrame(frameId);
    if(unbind){unbind();unbind=null}
+   if(mode==='viaje'){
+     scene3.add(cat.base);cat.base.scale.setScalar(1);cat.base.rotation.set(0,0,0,'XYZ');
+     cat.planear(0,0,0);vuelo.dispose();vuelo=null
+   }
    if(mode==='vision'){scene3.add(cat.base);firmamento=null;board.style.zIndex=''}
    if(mode==='balcon'){
      scene3.add(cat.base);cat.base.scale.setScalar(1);
