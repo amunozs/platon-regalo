@@ -75,7 +75,6 @@ h2{font-size:clamp(2rem,4.6vw,3rem)}p{text-wrap:pretty}strong{font-weight:400;co
 .cover #immersive{z-index:-3}
 #aurora{pointer-events:none}
 .vueloFinal{background:#000}
-.vueloFinal>.text{position:absolute;bottom:var(--bot);right:var(--edge);font-size:.875rem;color:#fff4da;text-shadow:0 1px 5px #0f1226;background:#13152b70;border-radius:22px;padding:0 15px}
 .destinoVuelo{opacity:0;position:absolute;left:0;right:0;top:max(13%,calc(var(--top) + 52px));text-align:center;pointer-events:none;color:#fff4d3;text-shadow:0 2px 6px #421b3a80,0 1px 22px #29182ead}
 .destinoVuelo .kicker{color:#fff3ce;letter-spacing:.28em;font-size:clamp(.8rem,2.1vmin,1.1rem)}
 .destinoVuelo h1{font:400 min(17vw,12vh)/1.16 Ital,Georgia,serif;letter-spacing:-.04em}
@@ -145,11 +144,15 @@ h2{font-size:clamp(2rem,4.6vw,3rem)}p{text-wrap:pretty}strong{font-weight:400;co
 #field button.mini{background:#122139ed;white-space:nowrap}
 #miaow{width:clamp(74px,12.7vmin,98px);margin-bottom:20px;order:2;background:linear-gradient(165deg,#fff1be,#ffbf60);color:#4d2a1e;border:2px solid #fff2ca;font-size:1rem}
 #leap{width:clamp(62px,10.4vmin,80px);margin-bottom:0;background:#0d192bd9;color:#fff4d8;border:1px solid #ffdfa9a3;font-size:.92rem}
-#miaow{position:relative}
+#miaow{position:relative;transition:transform .19s ease-out,box-shadow .24s}
+#miaow .voces{display:none}
+#miaow.call svg{overflow:visible}
+#miaow.call .voces{display:block;stroke-width:2.6}
+#miaow.call b:before{content:'✦';color:#77fadd;margin-right:.37em}
 #miaow.call{
  color:#082f35;background:linear-gradient(155deg,#d4fff0,#57efd0 70%,#2ed2bb);
- border-color:#effff9;transform:scale(1.09);
- box-shadow:0 0 0 3px #124443,0 0 18px 5px #57ffdf91,0 4px 8px #08162880
+ border-color:#effff9;transform:scale(1.14);
+ box-shadow:0 0 0 3px #124443,0 0 24px 7px #57ffdfaa,0 4px 8px #08162880
 }
 #miaow.call:active{transform:scale(1.02)}
 #miaow.call::after{content:"";position:absolute;inset:-4px;border:2px solid #a2ffeb;border-radius:50%;pointer-events:none;animation:invite 1.55s ease-out infinite}

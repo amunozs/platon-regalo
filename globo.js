@@ -91,7 +91,6 @@ const Atlas=(()=>{
      if(cerrado||advancing||!acierto()||dedos.size||pulsado||dialog.open||document.hidden)return;
      guardar();advancing=true;solucionTemporal=null;$('#live').className='';
      Disco.pausa();init();
-     if(!motion){chime(3);go('ending');return}
      const rect=o=>{
        const b=o.getBoundingClientRect();
        return [(b.x+b.width/2)/innerWidth,(b.y+b.height/2)/innerHeight,b.width/innerWidth,b.height/innerHeight]

@@ -92,18 +92,22 @@ function retratoMiedoso(canvas){
     const alto=y-20-2*susto;
     linea(`M${x+lado*12} ${alto+5} q${-lado*8} -3 ${-lado*20} -11`,2.5,tinta);
   }
-  return function pintar(t){
+  return function pintar(t,huida){
     const reloj=motion?t:2.55;
     const ciclo=reloj%5.3;
     const susto=motion?pulso(ciclo,.7,.33)+pulso(ciclo,2.1,.42)+pulso(ciclo,4.2,.25):.35;
-    const mira=6*Math.tanh(6*sin(reloj*3.1-1));
+    // Un vistazo de reojo, dos pasitos en el sitio y una carrera de puntillas.
+    const prepara=suave(huida*6),arranca=suave((huida-.19)*4);
+    const carrera=Math.max(0,huida-.21),pasos=2*PI*(5.2*carrera+1.06*carrera*carrera);
+    const mira=6*Math.tanh(6*sin(reloj*3.1-1))*(1-prepara)+prepara*6.6;
     const titubeo=motion?(sin(58*t)+sin(43*t))*(.36+1.3*susto):0;
     const entrar=motion?1-Math.pow(1-suave(t/.58),3):1;
     const desvio=motion?(-28*suave((ciclo-.64)*6)+33*suave((ciclo-2)*5)-5*suave((ciclo-4.1)*7)):0;
-    const x=desvio+titubeo+(1-entrar)*164;
-    const y=4*sin(3*reloj)+8*susto+titubeo;
+    const x=(desvio+titubeo)*(1-prepara)+(1-entrar)*164-15*prepara+204*carrera*arranca+42*carrera*carrera;
+    const y=4*sin(3*reloj)+8*susto+titubeo+10*(prepara-arranca)-8*arranca*Math.abs(sin(pasos));
     ctx.clearRect(0,0,760,880);
-    ctx.fillStyle=grad;ctx.fillRect(0,0,760,880);
+    ctx.globalAlpha=1-.8*suave(carrera-.6);ctx.fillStyle=grad;ctx.fillRect(0,0,760,880);
+    if(x>375){ctx.globalAlpha=1;return}
     ctx.save();
     ctx.scale(2,2);
     ctx.lineCap='round';
@@ -113,15 +117,16 @@ function retratoMiedoso(canvas){
     ctx.scale(.95,.95);
     // Cuatro piernas finas. Un pie queda en el aire cuando retrocede.
     for(const [i,pie] of [-98,-53,51,92].entries()){
-      const salto=motion?Math.max(0,cos(reloj*10+i*PI))*(2+susto*11):0;
-      const rodilla=pie+(i%2?7:-9)-susto*5;
-      const punta=pie+8*sin(i*7)+salto*.52;
+      const fase=pasos+i*PI+.33*i;
+      const salto=motion?Math.max(0,cos(reloj*10+i*PI))*(2+susto*11)*(1-prepara)+prepara*18*Math.max(0,cos(fase)):0;
+      const rodilla=pie+(i%2?7:-9)-susto*5+prepara*(11+7*sin(fase+.7));
+      const punta=pie+8*sin(i*7)+salto*.52+prepara*13*sin(fase);
       linea(`M${pie*.8} -88 L${rodilla} -30 L${punta} ${-salto}`,3,'#e5af7e');
-      linea(`M${punta} ${-salto} l${i===0?-12:13} ${2-salto/3}`,5,'#fccb8e');
+      linea(`M${punta} ${-salto} l${i===0&&!prepara?-12:13} ${2-salto/3}`,5,'#fccb8e');
     }
     ctx.translate(0,-60+y);
-    ctx.rotate(.033*sin(2.6*reloj)+.12*susto+titubeo*.008);
-    ctx.scale(1+.024*susto,1-.054*susto);
+    ctx.rotate(.033*sin(2.6*reloj)+.12*susto+titubeo*.008-.085*prepara+.25*arranca+.029*arranca*sin(pasos));
+    ctx.scale(1+.024*susto-.22*arranca,1-.054*susto-.06*(prepara-arranca));
     ctx.translate(-160,-354);
     ctx.drawImage(cara,0,0,320,400);
     const lado=3*sin(reloj*2.7);
@@ -152,7 +157,7 @@ function mascara(){
   play.innerHTML=`<section class="scene fill miedo">${exitNav()}
     <div class="encuentro">
       <div class="aparicion">
-        <canvas width="760" height="880" role="img" aria-label="El Huidizo mira de un lado a otro y da un paso atrás"></canvas>
+        <canvas width="760" height="880" role="img" aria-label="Mask of Fear mira de un lado a otro"></canvas>
       </div>
       <div class="confesion"><div class="frases">${frases.map((f,i)=>`<p${musica&&i===0?' class="preludio"':''}>${f}</p>`).join('')}</div></div>
     </div>
@@ -161,7 +166,7 @@ function mascara(){
   const pintar=retratoMiedoso($('.miedo canvas'));
   const tiempos=musica?[.42,4.7,6.1,7.7]:[.42,1.95,3.55];
   const notas=musica?[65,62,59,54]:[62,59,54];
-  let frame,anterior=performance.now(),t=0,frase=0;
+  let frame,anterior=performance.now(),t=0,frase=0,pisada=-1;
   function animar(ahora){
     frame=requestAnimationFrame(animar);
     const paso=(ahora-anterior)/1000;
@@ -169,7 +174,23 @@ function mascara(){
     anterior=ahora;
     if(document.hidden||dialog.open)return;
     t+=Math.min(paso,.12);
-    if(motion||!frase)pintar(t);
+    const huida=musica?0:Math.max(0,t-5.22);
+    if(!motion&&huida>0)$('.miedo canvas').style.opacity=Math.max(0,1-huida*3);
+    if(motion||!frase)pintar(t,huida);
+    if(motion&&huida>.21&&huida<1.53){
+      const paso=Math.floor((huida-.21)*11);
+      if(paso!==pisada){pisada=paso;tone(67+(paso%2?4:0),.052,.033,0,'triangle')}
+    }
+    if(huida>1.84){
+      cancelAnimationFrame(frame);
+      $('.miedo canvas').setAttribute('aria-label','Mask of Fear ha salido corriendo');
+      const texto=$('.miedo .confesion'),b=texto.getBoundingClientRect();
+      // Centrar en la cuadrícula para que también siga centrado al rotar el móvil.
+      $('.miedo .aparicion').hidden=true;
+      Object.assign(texto.style,{gridArea:'1 / 1 / -1 / -1',alignSelf:'center'});
+      const fin=texto.getBoundingClientRect();
+      if(motion)texto.animate?.([{transform:`translate(${b.x+b.width/2-fin.x-fin.width/2}px,${b.y+b.height/2-fin.y-fin.height/2}px)`},{transform:'none'}],{duration:500,easing:'ease-out'})
+    }
     while(frase<lineas.length&&(!motion||t>=tiempos[frase])){
       lineas[frase].classList.add('dicha');
       tone(notas[frase],1.2,.073);

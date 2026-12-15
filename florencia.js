@@ -377,77 +377,155 @@ const Florencia=(()=>{
   }
   signoria();
   function david(){
-    const root=group(ciudad,1.72,1.54,-51.8);root.rotation.y=-.29;
+    const root=group(ciudad,1.72,1.54,-51.8);root.rotation.y=-.43;
     const m=new Obra(),p=0xefe3d5,s=0xe6d6c6;
     for(const [h,w,d]of [[.13,2.44,.25],[.38,2.06,.26],[1.02,1.83,1.14],[1.64,2.16,.19],[1.8,2.3,.14],[1.96,1.81,.18]])
       m.wall(0,h,0,w,d,w*.808,crema,.038);
     m.plano(0,1.02,.746,1.4,.81,0xae8966);
     m.plano(0,1.02,.76,1.33,.75,0xd7b793);
-    // Perfiles elípticos de mármol. La cadera descansa en la pierna derecha.
-    function talla(filas,c=p,n=18){
-      for(let j=0;j<filas.length;j++){
-        const [x,y,z,rx,rz,incl=0]=filas[j];
-        const a=filas[max(0,j-1)],b=filas[min(filas.length-1,j+1)];
-        const ny=-(b[3]-a[3])/max(.01,b[1]-a[1]);
-        const l=1/sqrt(1+ny*ny);
-        for(let i=0;i<=n;i++){
-          const u=TAU*i/n,k=m.vert(x+rx*sin(u),y+incl*sin(u),z+rz*cos(u),c,l*sin(u),l*ny,l*cos(u));
-          if(i&&j)m.face(k-n-2,k-n-1,k,k-1)
+    // Mármol de Carrara. Los perfiles se iluminan según la normal de la
+    // superficie modelada, incluidos los relieves del rostro y del torso.
+    const claro=0xfff6df,gris=0xc9bdc2,pliegue=0x9b8691;
+    const bulbo=(x,ancho)=>Math.exp(-((x/ancho)**2));
+    function talla(filas,c=p,n=18,relieve=null){
+      const puntos=filas.map(([x,y,z,rx,rz,incl=0])=>Array.from({length:n},(_,i)=>{
+        const u=TAU*i/n,a=sin(u),b=cos(u);
+        return vec(x+rx*a,y+incl*a,z+rz*b+(b>0&&relieve?relieve(rx*a,y)*b:0))
+      }));
+      for(let j=0;j<puntos.length;j++){
+        const fila=puntos[j],ant=puntos[max(0,j-1)],sig=puntos[min(j+1,puntos.length-1)];
+        const base=m.p.length/3;
+        for(let i=0;i<n;i++){
+          const v=fila[i],normal=fila[(i+1)%n].clone().sub(fila[(i+n-1)%n])
+            .cross(sig[i].clone().sub(ant[i])).normalize();
+          const k=m.vert(v.x,v.y,v.z,c,normal.x,normal.y,normal.z);
+          if(j){const b=base+(i+1)%n;m.face(k-n,b-n,b,k)}
         }
       }
     }
-    const vol=(x,y,z,a,b,d,c=p)=>m.ball(x,y,z,a,b,d,c,16,10);
-    for(let i of [-1,1]){
-      const x=i<0?-.3:.58,z=i<0?.02:.29;
-      vol(x,2.098,z+.11,.139,.108,.28);
-      for(let j=0;j<5;j++)vol(x+.05*i*(j-2),2.075,z+.337-j*.009,.036,.045,.066);
-      const u=i<0?-.25:.28,v=i<0?.025:.35;
-      talla([[x,2.1,z,.118,.139],[x,2.31,z,.092,.111],[x*.75+u*.25,2.62,z-.008,.119,.152],
-        [x*.45+u*.55,2.94,v-.09,.182,.183],[u,3.24,v-.04,.142,.169],[u,3.34,v,.156,.18],
-        [u,3.61,v*.78,.191,.209],[u-.041,3.96,v*.51,.247,.249],[i*.211-.047,4.29,.01,.23,.218],[i*.19-.05,4.52,0,.165,.153]]);
-      vol(u,3.34,v+.104,.116,.14,.088)
+    const vol=(x,y,z,a,b,d,c=p)=>m.ball(x,y,z,a,b,d,c,12,8);
+    // Pequeño tronco de apoyo y pie derecho plano. La pierna libre
+    // se flexiona y adelanta la rodilla, con el talón algo levantado.
+    talla([[-.56,2.035,-.13,.34,.29],[-.56,2.17,-.14,.28,.25],[-.51,2.58,-.16,.19,.15],
+      [-.5,2.88,-.15,.168,.13],[-.54,3.06,-.12,.194,.155],[-.5,3.13,-.11,.02,.025]],s,11);
+    for(let i=0;i<5;i++){
+      m.rod([-.72+i*.075,2.06,.076],[-.62+i*.046,2.84,-.03],.042,.022,s,7)
     }
-    talla([[-.05,4.1,.018,.29,.18],[-.056,4.31,0,.456,.26,-.048],[-.049,4.53,0,.449,.246,-.05],
-      [-.032,4.8,0,.367,.229],[-.018,5.07,-.021,.39,.25],[0,5.34,-.03,.493,.259],
-      [.012,5.64,-.036,.555,.284,.037],[.012,5.86,-.04,.561,.244,.042],[.021,5.99,-.036,.368,.172,.037],[.056,6.07,-.02,.169,.145]]);
-    for(let i of [-1,1]){
-      vol(.021+.227*i,5.627+i*.026,.157,.259,.166,.119);
-      vol(.55*i,5.777+i*.063,-.022,.19,.217,.217)
+    for(const lado of [-1,1]){
+      const x=lado<0?-.3:.61,z=lado<0?.02:.225;
+      vol(x,lado<0?2.116:2.14,z+.096,.137,.118,.282);
+      for(let j=0;j<5;j++)vol(x+.052*lado*(j-2),2.084,z+.343-j*.011,.037-j*.002,.046,.078-j*.005);
     }
-    // Mano derecha baja, la izquierda recoge la honda contra el hombro.
-    talla([[-.686,4.17,.094,.069,.061],[-.705,4.47,.038,.102,.107],[-.71,4.88,-.057,.145,.143],
-      [-.713,5.067,-.109,.123,.123],[-.659,5.35,-.061,.158,.172],[-.591,5.7,-.031,.163,.16]]);
-    vol(-.694,4.184,.114,.12,.185,.127);
-    for(let j=0;j<4;j++)vol(-.778+j*.05,4.045+.02*abs(j-1),.16,.033,.112,.053);
-    m.rod([.56,5.86,-.02],[.84,5.13,.061],.174,.135,p);
-    vol(.84,5.16,.06,.147,.168,.141);
-    m.rod([.84,5.17,.065],[.57,5.851,.322],.158,.09,p);
-    vol(.533,5.971,.296,.125,.182,.133);
-    for(let j=0;j<4;j++)vol(.422+j*.055,6.038,.33,.041,.09,.062);
-    m.rod([.5,6.063,.304],[.46,6.044,-.241],.064,.079,s);
-    m.rod([.46,6.044,-.241],[-.26,4.44,-.27],.078,.058,s);
-    m.rod([.02,5.88,0],[.091,6.39,-.051],.216,.164,p);
-    // El rostro gira hacia la izquierda de la estatua.
+    talla([[-.3,2.13,.04,.119,.172],[-.3,2.31,.014,.1,.132],[-.32,2.55,-.026,.108,.13],
+      [-.34,2.79,-.062,.164,.186],[-.32,2.98,-.063,.181,.206],[-.31,3.12,-.042,.165,.178],
+      [-.29,3.26,.018,.148,.156],[-.29,3.36,.055,.158,.18],[-.29,3.45,.038,.165,.175],
+      [-.28,3.58,.013,.176,.173],[-.28,3.79,.018,.218,.221],[-.29,4.05,.006,.254,.258],
+      [-.28,4.28,-.015,.247,.25],[-.267,4.53,0,.199,.182],[-.25,4.64,0,.119,.13]]);
+    talla([[.606,2.145,.211,.119,.152],[.607,2.31,.18,.092,.128],[.58,2.51,.163,.098,.122],
+      [.511,2.792,.155,.145,.181],[.444,2.975,.211,.17,.19],[.403,3.12,.29,.161,.156],
+      [.363,3.258,.379,.135,.153],[.341,3.35,.41,.154,.172],[.326,3.445,.37,.163,.169],
+      [.298,3.57,.318,.175,.172],[.257,3.827,.24,.221,.209],[.198,4.03,.15,.23,.218],
+      [.142,4.22,.058,.222,.234],[.136,4.4,.036,.191,.17],[.13,4.51,0,.1,.094]]);
+    const cuerpo=[
+      [-.08,4.087,.025,.225,.169],[-.085,4.205,.016,.372,.232,-.05],
+      [-.085,4.36,0,.467,.268,-.054],[-.084,4.562,0,.463,.259,-.056],
+      [-.062,4.739,-.002,.398,.231,-.028],[-.033,4.867,-.009,.364,.24],
+      [-.015,5.092,-.025,.403,.262,.015],[0,5.322,-.031,.513,.279,.025],
+      [.008,5.5,-.05,.56,.303,.041],[.016,5.72,-.063,.612,.322,.061],
+      [.019,5.863,-.051,.586,.263,.077],[.04,5.971,-.043,.394,.173,.082],
+      [.07,6.105,-.039,.18,.16,.03],[.084,6.25,-.052,.168,.178],[.087,6.41,-.059,.172,.16]
+    ];
+    const perfiles=[];
+    for(let j=1;j<cuerpo.length;j++){
+      const a=cuerpo[j-1],b=cuerpo[j];
+      for(let i=0;i<5;i++)perfiles.push(Array.from({length:6},(_,k)=>mix(a[k]||0,b[k]||0,i/5)))
+    }
+    talla(perfiles,claro,44,(x,y)=>{
+      const u=abs(x),v=y-.095*x;
+      const pecho=.087*bulbo(u-.261,.236)*bulbo(v-5.643,.173)-.022*bulbo(v-5.45,.037)*bulbo(u-.28,.19);
+      const abdomen=.041*bulbo(u-.112,.102)*(bulbo(v-5.31,.118)+bulbo(v-5.106,.108)+bulbo(v-4.912,.104));
+      const clavicula=.036*bulbo(v-5.856-.157*u,.035)*bulbo(u-.22,.2);
+      return pecho+abdomen+clavicula-.02*bulbo(x,.029)*bulbo(v-5.3,.55)
+    });
+    // El brazo de apoyo cuelga junto al costado, con la mano grande
+    // y los dedos ligeramente curvados característicos de la escultura.
+    talla([[-.732,4.25,.126,.086,.092],[-.746,4.46,.1,.092,.106],[-.762,4.741,.021,.134,.137],
+      [-.766,4.94,-.062,.157,.16],[-.752,5.097,-.086,.126,.129],[-.704,5.217,-.058,.136,.14],
+      [-.674,5.428,-.02,.16,.178],[-.645,5.54,-.024,.169,.186],[-.611,5.68,-.031,.192,.208],
+      [-.57,5.787,-.033,.171,.16],[-.542,5.844,-.025,.107,.116],[-.521,5.873,-.027,.023,.02]]);
+    talla([[-.733,4.08,.159,.095,.086],[-.727,4.166,.149,.124,.134],
+      [-.726,4.267,.128,.116,.108],[-.739,4.344,.121,.092,.095]]);
+    for(let j=0;j<4;j++){
+      const x=-.817+j*.056,y=3.924+.037*abs(j-1.6);
+      m.rod([x,4.134,.212],[x-.006,y+.042,.232],.037,.031,p,8);
+      m.rod([x-.006,y+.042,.232],[x+.014,y,.161],.031,.022,p,8)
+    }
+    m.rod([-.649,4.23,.172],[-.589,4.071,.211],.057,.032,p,9);
+    // El codo queda separado del cuerpo. La mano se recoge a la altura de la clavícula.
+    talla([[.95,5.06,.11,.053,.066],[.933,5.132,.073,.131,.163],[.891,5.274,.011,.158,.172],
+      [.802,5.462,-.039,.173,.177],[.712,5.696,-.047,.182,.199],[.636,5.827,-.042,.204,.207],
+      [.577,5.933,-.042,.18,.163],[.52,6.004,-.05,.108,.112],[.51,6.033,-.052,.025,.03]]);
+    talla([[.94,5.081,.099,.063,.078],[.957,5.147,.146,.114,.124],[.927,5.314,.241,.15,.155],
+      [.873,5.483,.313,.152,.151],[.754,5.692,.366,.119,.118],[.638,5.863,.369,.086,.098],
+      [.573,5.978,.343,.094,.108]]);
+    m.rod([.481,6.014,.331],[.424,6.079,-.235],.061,.077,gris);
+    m.rod([.424,6.079,-.235],[-.295,4.414,-.252],.082,.064,s);
+    vol(.55,6.023,.318,.125,.158,.111);
+    for(let j=0;j<4;j++){
+      const x=.415+.056*j,y=6.125-.014*abs(j-1);
+      m.rod([x+.065,6.005,.397],[x,y,.376],.04,.037,claro,8);
+      vol(x,y,.364,.038,.043,.049);
+      m.rod([x,y,.37],[x,y-.025,.273],.038,.031,p,8)
+    }
+    m.rod([.546,5.922,.304],[.412,6.018,.304],.06,.037,p,9);
+    // Mirada lateral bajo el ceño, nariz recta y mechones con surcos.
     const inicio=m.p.length;
-    talla([[0,6.168,.13,.063,.092],[0,6.216,.099,.156,.178],[0,6.354,.02,.236,.245],
-     [0,6.51,0,.274,.261],[0,6.712,-.018,.27,.249],[0,6.83,-.047,.209,.198],[0,6.904,-.059,.02,.043]]);
+    talla([[0,6.158,.156,.06,.085],[0,6.194,.126,.143,.163],[0,6.248,.08,.19,.207],
+      [0,6.33,.034,.225,.261],[0,6.397,.017,.26,.267],[0,6.445,.012,.272,.261],
+      [0,6.488,.002,.274,.251],[0,6.531,-.01,.285,.283],
+      [0,6.578,-.015,.29,.298],[0,6.706,-.019,.289,.28],
+      [0,6.819,-.049,.229,.226],[0,6.926,-.063,.01,.012]],claro,28);
     for(const i of [-1,1]){
-      vol(.103*i,6.504,.239,.066,.027,.02,0xae9486);
-      vol(.104*i,6.497,.245,.052,.022,.021);
-      vol(.104*i,6.552,.237,.103,.038,.046);
-      vol(i*.255,6.44,-.011,.052,.101,.046)
+      vol(i*.266,6.413,-.005,.047,.09,.055);
+      vol(i*.268,6.419,.028,.028,.058,.031,gris);
+      vol(i*.114,6.482,.24,.079,.03,.021,pliegue);
+      vol(i*.111,6.477,.245,.064,.023,.024,p);
+      vol(i*.111+.019,6.478,.269,.018,.019,.008,0x806e79);
+      m.rod([i*.036,6.516,.269],[i*.147,6.573,.234],.033,.039,p,8);
+      m.rod([i*.147,6.573,.234],[i*.219,6.552,.155],.039,.02,p,8);
+      m.rod([i*.022,6.306,.303],[i*.088,6.3,.275],.014,.007,s,8)
     }
-    m.rod([0,6.54,.25],[0,6.392,.318],.028,.051,p,8);
-    vol(0,6.317,.257,.081,.013,.012,0xb4927f);vol(0,6.295,.252,.069,.018,.029);
-    for(let i=0;i<83;i++){
-      const a=i*2.4,h=.21+1.9*sqrt(i/83),u=sin(h)*cos(a),v=sin(h)*sin(a);
-      if(v>.44&&h>1.16+.1*sin(a*7))continue;
-      const r=.063+azar()*.044;
-      m.ball(.29*u,6.578+.329*cos(h),.29*v-.019,r,r,r,s,7,5)
+    talla([[0,6.359,.285,.029,.035],[0,6.377,.308,.064,.059],[0,6.409,.304,.045,.054],
+      [0,6.522,.253,.03,.038],[0,6.556,.239,.023,.042]],claro,10);
+    vol(0,6.293,.297,.084,.009,.009,pliegue);
+    vol(0,6.275,.284,.068,.017,.021,p);
+    vol(0,6.718,-.053,.337,.278,.344,s);
+    function rizo(x,y,z,r,ang,signo){
+      // Pequeñas espirales de diámetro decreciente, orientadas hacia fuera.
+      const u=sin(ang),v=cos(ang);
+      m.ball(x,y,z,r,r*.96,r,s,8,6);
+      let previo;
+      for(let j=0;j<=9;j++){
+        const a=j*.61*signo+.34,k=r*(.86-.061*j);
+        const t=k*cos(a),h=k*sin(a),d=r*(.48+j*.055);
+        const punto=[x+t*v+d*u,y+h,z-t*u+d*v];
+        if(j)m.rod(previo,punto,r*(.39-.021*j),r*(.39-.021*j),claro,6);
+        previo=punto
+      }
+    }
+    for(let i=0;i<36;i++){
+      const n=i<13?13:i<24?11:i<31?7:5;
+      const j=i<13?i:i<24?i-13:i<31?i-24:i-31;
+      const a=TAU*(j+.19*(i>=13))/n,k=i<13?.299:i<24?.253:i<31?.144:.238;
+      const h=i<13?6.524+.145*cos(a):i<24?6.802+.051*cos(a):i<31?6.929:6.34;
+      if(i>=31&&cos(a)>.14)continue;
+      rizo(k*sin(a),h+.042*sin(i*8),k*cos(a)-.028,.088+.029*(1+sin(i*3.79))*.5,a,i%2?1:-1)
     }
     for(let k=inicio;k<m.p.length;k+=3){
-      const x=m.p[k],z=m.p[k+2];
-      m.p[k]=.093+.84*x+.54*z;m.p[k+2]=.84*z-.54*x
+      const x=m.p[k]*1.09,y=m.p[k+1]-6.25,z=m.p[k+2]*1.09;
+      m.p[k]=.096+.746*x+.666*z-.065*y;
+      m.p[k+1]=6.25+y*1.065+.06*x;
+      m.p[k+2]=.746*z-.666*x-.043*y
     }
     m.mesh(root)
   }
@@ -960,7 +1038,7 @@ const Florencia=(()=>{
       [4.43,-.12,3.23,.51,.36,.04],[4.96,.21,3.05,.68,.33,-.03],
       [5.92,.05,3.65,1.04,.4,0],[6.79,-.08,3.08,.73,.32,.01],
       [7.6,.04,3.66,.56,.47,.13],[8.25,.04,3.16,.52,.45,.28],
-      [8.72,-.09,3.26,.61,.41,.32],[9.2,-.44,3.63,1.18,.34,.29]
+      [8.72,-.13,3.26,.61,.41,.37],[8.89,-.42,3.42,.78,.39,.45],[9.04,-.94,3.56,.84,.38,.49],[9.14,-1.30,3.68,.89,.37,.48]
      ]},
     {inicio:9.12,lugar:galeria,
      ruta:[
@@ -1001,7 +1079,37 @@ const Florencia=(()=>{
       [24.95,3.94,4.28,1.26,.33,.04],[25.4,4.21,4.57,1.54,.31,-.06]
      ]}
   ];
-  let plano;
+  // Fijar las salvas en el espacio del plano. La cámara puede adelantarlas
+  // y los tejados las ocultan aunque el jugador cambie la orientación.
+  const cielo=Fiesta.fuegos(entorno,ciudad),visor=new M.PerspectiveCamera();
+  const salvas=[
+    [3.38,.22,.21,.18,0],[3.92,.79,.19,.16,2],[7.63,.19,.15,.13,1],
+    [12.26,.78,.21,.17,3],[12.93,.19,.17,.16,2],
+    [14.75,.23,.16,.15,4],[15.46,.79,.18,.16,0],
+    [17.96,.79,.17,.155,2],[19.68,.22,.18,.18,0],[20.86,.8,.21,.17,1],
+    [21.64,.24,.14,.145,3],[22.53,.81,.26,.18,4],
+    [23.16,.22,.29,.2,0],[23.87,.78,.22,.2,2],[24.36,.27,.25,.19,1]
+  ];
+  let proporcion,plano;
+  function iluminarCielo(t,vertical,aspecto,c,w,h){
+    if(proporcion!==aspecto){
+      proporcion=aspecto;
+      for(const toma of planos)toma.salvas=[];
+      const L=70,k=Math.tan((51+18*vertical)*PI/360);
+      for(const [hora,u,v,radio,id]of salvas){
+        let toma=planos[0];
+        for(const sig of planos)if(sig.inicio<=hora)toma=sig;
+        const [x,y,z]=curva(toma.ruta,hora),[ang,d,alto,abajo,lado]=curva(toma.camara,hora);
+        const dist=d*(1+.1*vertical);
+        visor.position.set(x+sin(ang)*dist,y+alto,z+cos(ang)*dist);
+        visor.lookAt(x,y+.435,z);
+        const p=vec((2*u-1+lado*(.67+.33*vertical))*L*aspecto*k,(1-2*v+abajo)*L*k,-L)
+          .applyQuaternion(visor.quaternion).add(visor.position);
+        toma.salvas.push([hora,p.x,p.y,p.z,2*L*k*min(1,aspecto)*radio,id,2])
+      }
+    }
+    cielo(camera,t,plano.salvas,c,w,h)
+  }
   function posicion(t,lejos){
     const [x,y,z]=curva(lejos?plano.ruta:salto,lejos?t:t*1.52);
     return vec(x,y+(lejos?.096*sin(4.29*t):0),z)
@@ -1154,7 +1262,7 @@ const Florencia=(()=>{
       const dist=d*(1+.1*vertical);
       camera.position.set(p.x+sin(orbita)*dist,p.y+altura,p.z+cos(orbita)*dist);
       camera.lookAt(p.x,p.y+.435,p.z);
-      camera.rotateZ(.036*sin(t*2.35)+.14*alabeo);
+      if(motion)camera.rotateZ((.036*sin(t*2.35)+.14*alabeo)*(1-.8*giro));
       offsetY=abajo;offsetX=lado*(.67+.33*vertical);
       camera.fov=51+18*vertical;
       boveda.position.copy(camera.position);
@@ -1164,6 +1272,7 @@ const Florencia=(()=>{
     camera.projectionMatrix.elements[8]=offsetX;camera.projectionMatrix.elements[9]=offsetY;
     camera.updateMatrixWorld();
     ambiente(c,t,w,h,lejos,k);
+    if(lejos)iluminarCielo(t,vertical,w/h,c,w,h);
     if(libro&&reloj<.56)libro.luz(reloj,w,h,c);
     if(t>=25.12&&!terminado){terminado=true;queueMicrotask(fin)}
     return {world,camera}

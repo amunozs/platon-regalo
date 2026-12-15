@@ -3,8 +3,11 @@
 // cámara y bisagras independientes para no alterar los planos del vuelo.
 const Revelacion=(()=>{
  const {PI,sin,cos,min,max,abs,pow,hypot}=Math;
- function crear({M,Model,group,ease,mix,sat},Obra,datos,puente,duomo){
-   const duracion=9.4,world=new M.Scene(),camera=new M.PerspectiveCamera(48,1,.1,520);
+ function crear(entorno,Obra,datos,puente,duomo){
+   const {M,Model,group,ease,mix,sat}=entorno;
+   const ciudad=Fiesta.ciudad(entorno,Obra,puente,duomo);
+   const extra=3*8*.174;
+   const duracion=9.4+extra,world=new M.Scene(),camera=new M.PerspectiveCamera(48,1,.1,520);
    world.background=new M.Color(0x0b162c);
    const raiz=group(world),hojas=group(raiz),piezas=[];
    const oro=0xf5bd5a,pergamino=0xffe6af,coral=0xad462d;
@@ -298,14 +301,16 @@ const Revelacion=(()=>{
      const f=t<0?ease(-.46,0,t):1-ease(0,.56,t);
      c.globalCompositeOperation='source-over';c.globalAlpha=f;c.fillStyle='#fff0bd';c.fillRect(0,0,w,h);c.restore()
    }
-   const compases=[[50,57,62,66,69,74],[43,55,59,62,67,71],[47,54,62,66,71,78],[45,52,61,64,69,76],[50,57,62,66,69,81]];
+   const compases=[[50,57,62,66,69,74],
+     [47,54,59,62,66,74],[43,50,59,62,67,76],[45,52,61,64,69,73],
+     [43,55,59,62,67,71],[47,54,62,66,71,78],[45,52,61,64,69,76],[50,57,62,66,69,81]];
    let previo=-1,pulso=-1;
    function musica(t){
      if(previo<0){tone(65,.18,.18,0,'triangle');tone(101,.22,.11,.015)}
      if(previo<1.38&&t>=1.38){tone(45,.24,.21,0,'triangle');chime(3)}
      previo=t;
      const i=Math.floor((t-2.36)/.174);
-     if(i<0||i===pulso||i>=40)return;
+     if(i<0||i===pulso||i>=compases.length*8)return;
      pulso=i;
      const acorde=compases[Math.floor(i/8)],paso=i%8;
      if(!paso){
@@ -316,18 +321,30 @@ const Revelacion=(()=>{
      if(paso===3)tone(acorde[5]+12,1.52,.045)
    }
    function frame(t,w,h,c){
-     c.clearRect(0,0,w,h);musica(t);maqueta(t,w,h);
+     c.clearRect(0,0,w,h);musica(t);
+     // Los números permanecen en la misma posición entre el atlas y el libro.
+     const tiempo=t<2.1?t:max(2.1,t-extra),aerea=t<2.7+extra;
+     let vista;
+     if(aerea&&t>2.23)vista=ciudad.frame(t-1.96,w,h,c);
+     else{maqueta(tiempo,w,h);vista={world,camera}}
      if(t<3.15)mapa(c,t,w,h);else datos.mapa=null;
-     if(t>2.65)noche(c,t,w,h);
-     letras(c,t,w,h);
+     if(!aerea)noche(c,tiempo,w,h);
+     if(tiempo>2.27&&tiempo<3.32){
+       c.save();c.fillStyle='#ffedbe';
+       c.globalAlpha=ease(2.27,2.7,tiempo)-ease(2.7,3.32,tiempo);
+       c.fillRect(0,0,w,h);c.restore()
+     }
+     letras(c,tiempo,w,h);
      if(t>duracion-1.04)luz(t-duracion,w,h,c);
-     return {world,camera}
+     return vista
    }
    function dispose(){
      // El viaje es propietario de las geometrías compartidas.
      const compartidas=new Set([puente.geometry]);
      duomo.traverse(o=>{if(o.geometry)compartidas.add(o.geometry)});
-     world.traverse(o=>{if(o.geometry&&!compartidas.has(o.geometry))o.geometry.dispose()})
+     for(const escena of [world,ciudad.world])escena.traverse(o=>{
+       if(o.geometry&&!compartidas.has(o.geometry)){o.geometry.dispose();compartidas.add(o.geometry)}
+     })
    }
    return {duracion,frame,luz,dispose}
  }

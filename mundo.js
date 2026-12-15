@@ -1333,9 +1333,10 @@ function jump(){
 function meow(){
  if(!enabled||mode!=='play'||dialog.open||listening||guiding||advancing)return;
  // El aviso y la acción comparten el objetivo del último fotograma visible.
- if(roaming&&nearStation){
-   if(scraps[nearStation])inspectScrap(nearStation);
-   else callStation(nearStation);
+ const objetivo=objetivoMiau();
+ if(roaming&&objetivo){
+   if(scraps[objetivo])inspectScrap(objetivo);
+   else callStation(objetivo);
    return
  }
  if(petting>.5&&g.stage!=='listen')return;
@@ -2028,6 +2029,57 @@ function tickToys(dt){
  friend.animate(clock+.76,dt,l>=1?0:.78,0,false,0);
  friendShadow.position.set(npc.x,.008,npc.z+rodeo);friendShadow.rotation.y=npc.a
 }
+// Destellos en el centro de cada pieza, sin dibujar su caja de colisión.
+const focosMiau={
+ M:[[-.65,.607,.51,.28]],R:[[-1.842,.687,-1.288,.205]],
+ vision:[[2.11,2.148,.027,.175],[2.11,2.06,.664,.415]],
+ premio:[[5.447,2.35,1.73,.32]],vinyl:[[4.02,1.42,-2.57,.304]],
+ globo:[[5.185,.9,-.387,.42]],mascara:[[recibidor.kleeX+.025,1.74,recibidor.kleeZ,.45]],
+ balcon:[[.01,1.33,2.79,.65]],found:[[.96,1.68,-2.82,.76]],
+ listen:[[-.577,.632,.685,.24]]
+};
+function iluminarObjetivo(c,project,halo,star){
+ const id=objetivoMiau(),puntos=focosMiau[id];
+ if(!puntos||guiding||advancing||listening||dialog.open)return;
+ const t=motion?clock:0,pulso=.5+.5*cos(t*3.7);
+ let visible=false;
+ c.save();
+ for(const [x,y,z,radio]of puntos){
+   const [u,v,r]=project(vec(x,y,z));
+   if(!r||u<12||u>W-12||v<28||v>H-25)continue;
+   visible=true;
+   const a=sat(r*radio,25,min(W,H)*.27);
+   c.globalCompositeOperation='lighter';
+   halo(u,v,1.55*a,'#39ffce',.19+pulso*.115);
+   // El contorno de luz queda abierto para que se siga viendo el objeto.
+   for(let j=0;j<8;j++){
+     const fase=t*.55+j*2.4,ang=j*TAU/8+.11*sin(fase);
+     const k=.74+.16*cos(j*2.6+t*.8),X=u+a*k*cos(ang),Y=v+a*k*sin(ang);
+     const brillo=.6+.4*sin(4*t+2.5*j);
+     halo(X,Y,9+7*brillo,'#21ffcc',.72*brillo);
+     c.globalAlpha=brillo;c.fillStyle='#ddfff1';star(X,Y,2+brillo*sat(a*.073,2,6))
+   }
+   c.globalCompositeOperation='source-over';c.globalAlpha=1;
+   c.save();c.translate(u,max(38,v-a*.86-12+3*sin(3*t)));
+   c.beginPath();c.moveTo(-9,-5);c.lineTo(0,2);c.lineTo(9,-5);
+   c.lineJoin=c.lineCap='round';c.lineWidth=7;c.strokeStyle='#08343f';c.stroke();
+   c.lineWidth=3.5;c.strokeStyle='#8effdf';c.stroke();c.restore()
+ }
+ if(!visible){
+   // Con la cámara manual puede quedar a espaldas del jugador.
+   const [x,y,z]=puntos[0],p=vec(x,y,z).applyMatrix4(cam.matrixWorldInverse);
+   const dx=p.x,dy=p.z>0?.05:-p.y;
+   const ang=atan2(dy,dx),a=cos(ang),b=sin(ang);
+   const d=min((W*.5-29)/max(abs(a),.001),(H*.5-80)/max(abs(b),.001));
+   c.globalAlpha=1;c.globalCompositeOperation='source-over';
+   c.translate(W/2+a*d,H/2+b*d);c.rotate(ang);
+   c.fillStyle='#072532e6';c.strokeStyle='#9fffe4';c.lineWidth=1.5;
+   c.beginPath();c.arc(0,0,15,0,TAU);c.fill();c.stroke();
+   c.fillStyle='#91ffe1';c.translate(2*pulso-1,0);
+   c.beginPath();c.moveTo(9,0);c.lineTo(-5,-7);c.lineTo(-2,0);c.lineTo(-5,7);c.fill()
+ }
+ c.restore()
+}
 function drawEffects(){
  const c=fxc;c.clearRect(0,0,W,H);const s=state,playing=mode==='play';
  const v=vec(),pv=new M.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
@@ -2082,7 +2134,8 @@ function drawEffects(){
      c.fillStyle=i%2?'#ffcd7a':'#abedff';if(r)star(x,y,min(11,.033*r))
     }
    }
-   if(g.coordenadas&&lugar==='El estudio'&&!wide&&cam.position.z> -2.86){
+   iluminarObjetivo(c,project,halo,star);
+   if(g.coordenadas&&!nearStation&&lugar==='El estudio'&&!wide&&cam.position.z> -2.86){
      const [x,y,r]=project(vec(5.185,1.42,-.387));
      if(r>0){
        c.globalAlpha=.72+.27*sin(clock*3);c.fillStyle='#ffdc87';

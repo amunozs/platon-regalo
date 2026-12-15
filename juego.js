@@ -129,8 +129,33 @@ function modal(title,content,items=btn('close','Seguir')){
   dialog.innerHTML=`<button class="close" data-a="close" aria-label="Cerrar">${ico('close')}</button><h2 id="modalHeading">${title}</h2>${content}<div class="actions">${items}</div>`;
   if(!dialog.open)dialog.showModal();dialog.scrollTop=0
 }
+// El sistema puede retirar el bloqueo al cambiar de pestaña o ahorrar batería.
+let bloqueoPantalla=null,solicitando=false,paginaActiva=true;
+const necesitaPantalla=()=>paginaActiva&&!document.hidden&&scene!=='cover'&&scene!=='ending';
+async function vigilarPantalla(){
+ if(!navigator.wakeLock)return;
+ if(!necesitaPantalla()){
+   const anterior=bloqueoPantalla;bloqueoPantalla=null;
+   if(anterior)try{await anterior.release()}catch{}
+   return
+ }
+ if(solicitando||bloqueoPantalla&&!bloqueoPantalla.released)return;
+ solicitando=true;
+ try{
+   const permiso=await navigator.wakeLock.request('screen');
+   if(!necesitaPantalla()){await permiso.release();return}
+   bloqueoPantalla=permiso;
+   permiso.addEventListener('release',()=>{
+     if(bloqueoPantalla===permiso)bloqueoPantalla=null
+   },{once:true})
+ }catch{/* La partida puede continuar sin bloqueo. */}
+ finally{solicitando=false}
+}
+document.addEventListener('visibilitychange',vigilarPantalla);
+window.addEventListener('pagehide',()=>{paginaActiva=false;vigilarPantalla()});
+window.addEventListener('pageshow',()=>{paginaActiva=true;vigilarPantalla()});
 function toolBar(){
- tools.innerHTML=circle('audio',sound?'sound':'mute',sound?'Silenciar':'Activar sonido')+(scene==='cover'&&document.documentElement.requestFullscreen?circle('full','full',document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'):scene!=='cover'&&scene!=='room'&&scene!=='carta'?circle('menu','menu','Menú de la partida'):'')
+ tools.innerHTML=circle('audio',sound?'sound':'mute',sound?'Silenciar':'Activar sonido')+(scene==='cover'&&document.documentElement.requestFullscreen?circle('full','full',document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'):scene!=='cover'&&scene!=='room'&&scene!=='carta'&&scene!=='viaje'?circle('menu','menu','Menú de la partida'):'')
 }
 function go(name){
  if(name==='author')name='vinyl'; // Partidas anteriores al lector QR.
@@ -143,11 +168,13 @@ function go(name){
  if(g.stage==='found'&&['explore','vinyl','found','folio','balcon','vision','calendario'].includes(name))T.prepare(g);
  clearTimeout(delay);if(cleanup)cleanup(name);cleanup=resizeWorld=solucionTemporal=null;advancing=false;
  if(dialog.open)dialog.close();$('#live').className='';
- scene=name;
+ scene=name;vigilarPantalla();
  document.title=(name==='carta'?'Una carta de Oriente':'El teorema de Platón')+' · Noche de Reyes';
 
  if(name!=='cover'&&name!=='room'&&name!=='carta'){
-   g.page=name==='viaje'?'ending':['premio','mascara'].includes(name)?'explore':name;
+   // Si se interrumpe el desenlace, volver al atlas con el acierto guardado.
+   g.page=name==='viaje'?(g.completed?'ending':g.coordenadas?'globo':'viaje'):
+     ['premio','mascara'].includes(name)?'explore':name;
    g.completed=g.page==='ending';save()
  }
  toolBar();
@@ -184,7 +211,7 @@ function cover(){
 }
 function explore(){
  const jump='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M5 25C8 8 19 3 26 15m-8 0h8V7M3 28h7m11-8h8"/></svg>';
- const miaow='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 4 5 11 10Q16 8 21 10L28 5V16C32 31 0 31 4 16Z"/><path d="M9 16v2m14-2v2m-9 2 2 1 2-1M2 19l6 1m-6 4 6-2m22-3-6 1m6 4-6-2"/></svg>';
+ const miaow='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 4 5 11 10Q16 8 21 10L28 5V16C32 31 0 31 4 16Z"/><path d="M9 16v2m14-2v2m-9 2 2 1 2-1M2 19l6 1m-6 4 6-2m22-3-6 1m6 4-6-2"/><path class="voces" d="M-1 6l-4-3M-1 12h-5M33 6l4-3M33 12h5"/></svg>';
  nearStation=null;
  play.innerHTML=`<section class="motor fill"><div id="immersive"></div><div id="orbit"></div>
  <div class="topLeft"><button class="circle" id="over" aria-label="Ver la casa desde arriba">${ico('eye')}</button>
@@ -217,12 +244,14 @@ function introStep(dt){
 }
 const nombresMiau={
  listen:'Cascabeles',M:'Sobre',R:'Rascador',found:'Estantería',balcon:'Balcón',
- vision:'Cuadros',mascara:'El Huidizo',premio:'Coches de F1',vinyl:'Tocadiscos',globo:'Bola del mundo'
+ vision:'Cuadros',mascara:'Mask of Fear',premio:'Coches de F1',vinyl:'Tocadiscos',globo:'Bola del mundo'
 };
+function objetivoMiau(){return g.roam?nearStation:g.stage==='listen'?'listen':null}
 function drawHUD(){
- const target=g.roam?nearStation:g.stage==='listen'?'listen':null;
+ const target=objetivoMiau();
  const button=$('#miaow'),badge=button.querySelector('b');
  button.classList.toggle('call',!!target);
+ button.setAttribute('aria-label',target?'¡Miau! · '+nombresMiau[target]:'Miau');
  button.querySelector('span').textContent=target?'¡Miau!':'Miau';
  badge.hidden=!target;
  badge.textContent=nombresMiau[target]||'';
@@ -303,7 +332,7 @@ function viaje(){
  play.innerHTML=`<section class="fill vueloFinal" aria-label="El vuelo de Platón">
  <div id="immersive"></div>
  <div class="destinoVuelo" style="visibility:hidden"><div class="kicker">Nos vamos a</div><h1>Florencia</h1></div>
- ${textbtn('saltarVuelo','Saltar escena')}</section>`;
+ </section>`;
  const titulo=$('.destinoVuelo');
  cleanup=Casa.start('viaje',{titulo,fin:()=>{if(scene==='viaje')go('ending')}})
 }
@@ -314,7 +343,7 @@ function ending(){
  <path d="M242 84h84m-80-9h73m-42-49h9m-5 1q-17 20-20 48m23-48q17 19 19 48m-21-46v46M98 86h23m-17-35v8m5-8v8m75 29h20m-20 11h20m-20 10h20M156 132v-15l27-5 32 5v15m0-14q34-30 70 0v14m0-14 40-6v20m-110-12h70M55 132v-9h8v9m40 0v-21q5-10 10 0v21m113 0q1-20 20 0m4 0q1-20 21 0M36 138h63m10 3h70m91-1h74m12-3h40"/>
  <path d="M37 67l7 3 6-5m-2 12 6 3 7-5m83-25 5 2 6-5m190 5 6 3 7-6M17 133h389"/></svg>`;
  play.innerHTML=`<section class="end"><article class="paper"><div class="kicker">Nos vamos a</div><h2>Florencia</h2><p class="date">Del 11 al 15 de febrero de 2027</p>${city}
- <p>Cinco días para los dos. Platón se queda con el lazo.</p>
+ <p>Cinco días para los dos. El Platón se queda en casa.</p>
  <p class="sign">Felices Reyes.<br>Álvaro</p>
  <div class="actions">${btn('repetirVuelo','Repetir vuelo','mini','play')}${btn('home','Portada','text')}</div></article></section>`;
  for(let i=0;i<5;i++)setTimeout(()=>{if(scene==='ending')sparks(w*(.12+Math.random()*.76),h*(.15+Math.random()*.54),32)},i*380)
@@ -353,7 +382,7 @@ document.addEventListener('click',e=>{
   begin:()=>go('explore'),menu,close:()=>dialog.close(),home:()=>go('cover'),restart:askRestart,new:restart,
   book:()=>go('tray'),
   verCalendario:()=>go('calendario'),
-  saltarVuelo:()=>go('ending'),repetirVuelo:()=>go('viaje'),
+  repetirVuelo:()=>go('viaje'),
   gallery(){galleryView=0;go('room')},cycle(){galleryView=(galleryView+1)%4;go('room')}
  };
  actions[a]?.()
