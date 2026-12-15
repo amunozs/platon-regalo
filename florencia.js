@@ -196,6 +196,7 @@ const Florencia=(()=>{
     m.mesh(barrio)
   }
   // Tiendas sobre ménsulas a ambos lados de los tres arcos del Ponte Vecchio.
+  let puente;
   function arno(){
     const agua=new Model(2);
     for(let i=0;i<=36;i++){
@@ -215,10 +216,10 @@ const Florencia=(()=>{
       agua.face(a,a+1,a+2)
     }
     const reflejos=agua.mesh(ciudad);
-    const m=new Obra(),piedra=0xc99064;
+    const m=new Obra(),orilla=new Obra(),piedra=0xc99064;
     for(const s of [-1,1]){
-      m.wall(25*s,.65,21,9,1.73,57,0xac7a64);
-      m.wall(20.64*s,1.52,21,.78,.26,57,crema);
+      orilla.wall(25*s,.65,21,9,1.73,57,0xac7a64);
+      orilla.wall(20.64*s,1.52,21,.78,.26,57,crema);
       casas(s*22,22,-s*PI/2,8,7,false);
       m.wall(s*7,1.95,15,1.57,4.14,5.6,piedra);
       m.cyl(s*7,1.02,17.74,1.27,2.28,0xae7455,9,1.03);
@@ -260,9 +261,10 @@ const Florencia=(()=>{
     m.wall(0,9.78,14.05,42,2.87,2.41,0xe6b977);
     m.wall(0,11.27,14.05,42.38,.29,2.85,teja);
     for(let j=-15;j<=15;j++)m.ventana(1.34*j,10.36,15.31,.48,.68,0x593842);
-    m.wall(0,.64,-82,172,1.76,153,0x9d715d);
-    m.wall(0,1.48,-5.64,45,.13,.61,hueso);
-    m.mesh(ciudad);
+    puente=m.mesh(ciudad);
+    orilla.wall(0,.64,-82,172,1.76,153,0x9d715d);
+    orilla.wall(0,1.48,-5.64,45,.13,.61,hueso);
+    orilla.mesh(ciudad);
     return reflejos
   }
   const reflejos=arno();
@@ -582,8 +584,9 @@ const Florencia=(()=>{
       }
       lado.mesh(torre).rotation.y=i*PI/2
     }
+    return root
   }
-  duomo();
+  const catedral=duomo();
   // Los planos comparten la luz del atardecer. Solo se dibuja el barrio
   // que entra en cuadro, para poder cruzar la ciudad en un corte.
   const centro=group(ciudad);
@@ -1081,7 +1084,15 @@ const Florencia=(()=>{
     tone(a[[2,3,4,3,5,4,3,1][n]],1.54,n===4?.114:.073);
     if(n===4||!n)tone(a[5]+(n?0:-12),1.97,.086)
   }
+  // El atlas conserva su último encuadre. El libro comparte las mallas del
+  // vuelo, pero tiene sus propias transformaciones y su propio reloj.
+  const llegada=Atlas.recoger();
+  const libro=llegada&&Revelacion.crear(entorno,Obra,llegada,puente,catedral);
   function frame(reloj,dt,w,h,c){
+    if(libro){
+      if(reloj<libro.duracion)return libro.frame(reloj,w,h,c);
+      reloj-=libro.duracion
+    }
     musica(reloj);
     // Los exteriores conservan íntegros sus tiempos y sus curvas de cámara.
     const corte=reloj-desdePatio;
@@ -1153,11 +1164,12 @@ const Florencia=(()=>{
     camera.projectionMatrix.elements[8]=offsetX;camera.projectionMatrix.elements[9]=offsetY;
     camera.updateMatrixWorld();
     ambiente(c,t,w,h,lejos,k);
+    if(libro&&reloj<.56)libro.luz(reloj,w,h,c);
     if(t>=25.12&&!terminado){terminado=true;queueMicrotask(fin)}
     return {world,camera}
   }
   function dispose(){
-    interiores.dispose();
+    libro?.dispose();interiores.dispose();
     for(const world of [casa.world,ciudad])world.traverse(o=>o.geometry?.dispose())
   }
   return {frame,dispose}

@@ -8,74 +8,6 @@ const Atlas=(()=>{
  function pista(){
    return '<div class="geoPista">'+destino.map((texto,i)=>'<div><small>'+(i?'Longitud':'Latitud')+'</small>'+texto+'</div>').join('')+'</div>'
  }
- // Carta cilíndrica dibujada una vez, sin peticiones a servicios de mapas.
- const W=2160,H=W/2;
- function carta(){
-   const base=document.createElement('canvas');base.width=W;base.height=H;
-   const c=base.getContext('2d');
-   const color=(a,b,d)=>{const t=c.createLinearGradient(0,0,0,H);t.addColorStop(0,a);t.addColorStop(.52,b);t.addColorStop(1,d);return t};
-   c.fillStyle=color('#15394f','#227581','#123349');c.fillRect(0,0,W,H);
-   const p=new Path2D();
-   for(const pol of Costas)for(const ring of pol){
-     for(let j=0;j<ring.length;j+=2){
-       const x=ring[j]*.06+W/2,y=H/2-ring[j+1]*.06;
-       if(j)p.lineTo(x,y);else p.moveTo(x,y)
-     }
-     p.closePath()
-   }
-   c.lineJoin='round';
-   for(const [w,ink] of [[15,'#a8ece51f'],[7,'#c7fcde57'],[3,'#57392b']]){
-     c.lineWidth=w;c.strokeStyle=ink;c.stroke(p)
-   }
-   c.fillStyle=color('#e1b779','#e5bd7b','#c29260');c.fill(p,'evenodd');
-   c.save();c.clip(p,'evenodd');c.strokeStyle='#ffebb6';c.lineWidth=5;c.stroke(p);
-   c.strokeStyle='#92572c35';c.lineWidth=1;
-   for(let j=-H;j<W;j+=6){c.beginPath();c.moveTo(j,0);c.lineTo(j+H,H);c.stroke()}
-   c.restore();
-   for(let axis=0;axis<2;axis++){
-     const max=axis?H:W;
-     for(let n=0;n<=max;n+=90){
-       c.fillStyle='#061b298f';c.fillRect(axis?0:n-1,axis?n-1:0,axis?W:2,axis?2:H);
-       c.fillStyle=n===max/2?'#fff5bfc9':'#f2e1b57a';c.fillRect(axis?0:n,axis?n:0,axis?W:1,axis?1:H)
-     }
-   }
-   const pixels=c.getImageData(0,0,W,H).data;
-   let seed=314;
-   for(let j=0;j<pixels.length;j+=4){
-     seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-     const v=(seed>>>27)-15;
-     pixels[j]+=v;pixels[j+1]+=v;pixels[j+2]+=v
-   }
-   return new Uint32Array(pixels.buffer)
- }
- // Proyección ortográfica inversa. La intersección central siempre es la posición leída.
- function proyector(lienzo){
-   const mapa=carta(),ctx=lienzo.getContext('2d'),rad=Math.PI/10800;
-   function disco(d){
-     const imagen=ctx.createImageData(d,d),out=new Uint32Array(imagen.data.buffer);
-     const z=new Float32Array(d*d);
-     for(let j=0,k=0;j<d;j++)for(let i=0;i<d;i++,k++){
-       const x=(2*i+1)/d-1,y=1-(2*j+1)/d;
-       z[k]=Math.sqrt(Math.max(0,1-x*x-y*y))
-     }
-     return (lat,lon)=>{
-       const a=Math.sin(lat*rad),b=Math.cos(lat*rad),meridiano=W*1.5+lon/10,escala=H/Math.PI;
-       for(let j=0,k=0;j<d;j++){
-         const y=1-(2*j+1)/d;
-         for(let i=0;i<d;i++,k++){
-           if(!z[k])continue;
-           const u=Math.floor(meridiano+Math.atan2((2*i+1)/d-1,z[k]*b-y*a)*escala)%W;
-           const v=Math.floor(H/2-Math.asin(Math.max(-1,Math.min(1,y*b+z[k]*a)))*escala);
-           out[k]=mapa[Math.min(H-1,v)*W+u]
-         }
-       }
-       if(lienzo.width!==d)lienzo.width=lienzo.height=d;
-       ctx.putImageData(imagen,0,0)
-     }
-   }
-   const mover=disco(281),reposo=disco(601);
-   return (p,rapido)=>(rapido?mover:reposo)(...p)
- }
  function mandos(nombre,eje){
    const rueda=(n,label)=>{
      function flecha(sentido){
@@ -86,96 +18,189 @@ const Atlas=(()=>{
    };
    return `<div class="geoEje" role="group" aria-label="${nombre}"><small>${nombre}</small>${rueda(0,'grados')}${rueda(1,'minutos')}${rueda(2)}</div>`
  }
+ // La escala depende de la distancia de círculo máximo, sin modificar la mira.
+ // Todos los niveles intermedios se interpolan en escala logarítmica.
+ const niveles=[[0,1440],[2,860],[5,400],[15,114],[40,56],[90,32],[150,19],
+   [400,8.4],[900,3.8],[1600,2.4],[3000,1.45],[3750,1]];
+ function escala(pos){
+   const r=Math.PI/10800;
+   const h=Math.sin((pos[0]-meta[0])*r/2)**2+
+     Math.cos(pos[0]*r)*Math.cos(meta[0]*r)*Math.sin((pos[1]-meta[1])*r/2)**2;
+   const d=12742*Math.asin(Math.sqrt(Math.min(1,h)));
+   for(let j=1;j<niveles.length;j++){
+     const [a,z]=niveles[j-1],[b,q]=niveles[j];
+     if(d<=b)return z*(q/z)**((d-a)/(b-a))
+   }
+   return 1
+ }
+ let hallazgo;
+ function recoger(){const copia=hallazgo;hallazgo=null;return copia}
  function iniciar(){
    const listo=!!g.coordenadas;
-   play.innerHTML=`<section class="scene fill atlas">${exitNav()}
-     <div class="geoMarco"><div class="geoEsfera">
-       <canvas aria-label="Bola del mundo" tabindex="0"></canvas>
-       <div class="geoLuz"></div>
-       <svg class="geoMira" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="13"/><path d="M26 2V18M26 34V50M2 26H18M34 26H50"/><circle fill="#be4521" cx="26" cy="26" r="3"/></svg>
-     </div><span>N</span><span>E</span><span>S</span><span>O</span></div>
-     <div class="geoPanel"><div class="geoDatos">${mandos('Latitud',0)}${mandos('Longitud',1)}</div>
-     ${listo?`<div class="geoBotones"><button class="mini geoLibro">${ico('page')}Marcapáginas</button><button class="primary geoConfirmar">Confirmar</button></div>`:''}</div>
-   </section>`;
+   play.innerHTML='<section class="scene fill atlas">'+exitNav()+
+    '<div class="geoEsfera"><canvas aria-label="Bola del mundo" tabindex="0"></canvas>'+
+    '<svg class="geoMira" viewBox="-30 -30 60 60" aria-hidden="true"><circle r="15"/><path d="M0 -27V-9M0 9V27M-27 0H-9M9 0H27"/><circle r="3" fill="#b64126"/></svg></div>'+
+    '<div class="geoPanel"><div class="geoBarra">'+
+     (listo?'<button class="mini geoLibro">'+ico('page')+'Marcapáginas</button>':'')+
+     '<div class="geoZoom"><button aria-label="Alejar">−</button><button aria-label="Restablecer zoom"></button><button aria-label="Acercar">+</button></div></div>'+
+     '<div class="geoDatos">'+mandos('Latitud',0)+mandos('Longitud',1)+'</div></div></section>';
    registerExit();
-   const atlas=$('.atlas'),canvas=$('.geoEsfera canvas'),dibujar=proyector(canvas);
-   const cifras=[...atlas.querySelectorAll('.geoEje b')];
-   let pos=g.atlas?.slice()||[21*60,-32*60],arrastre,raf,espera,repite,pulsado;
+   const atlas=$('.atlas'),canvas=$('.geoEsfera canvas'),dibujar=Cartografo.crear(canvas,listo);
+   const cifras=[...atlas.querySelectorAll('.geoEje b')],zoomBotones=atlas.querySelectorAll('.geoZoom button');
+   const pos=g.atlas?.slice()||[21*60,-32*60],dedos=new Map(),eventos=new AbortController();
+   let raf=0,espera,repite,pulsado,ultimo=0,fin,preciso=false,cerrado=false;
    const signo=n=>n<0||Object.is(n,-0)?-1:1;
+   const limitar=(x,a,b)=>Math.max(a,Math.min(x,b));
+   let deseado=listo?escala(pos):1,z=1,manual=false,fraccion=pos.slice(),pinza;
    function guardar(){g.atlas=pos.slice();save()}
-   function pintar(rapido=false){
-     cancelAnimationFrame(raf);
-     raf=requestAnimationFrame(()=>dibujar(pos,rapido));
+   const acierto=()=>listo&&pos.every((v,i)=>v===meta[i]);
+   function revelar(){
+     if(cerrado||advancing||!acierto()||dedos.size||pulsado||dialog.open||document.hidden)return;
+     guardar();advancing=true;solucionTemporal=null;$('#live').className='';
+     Disco.pausa();init();
+     if(!motion){chime(3);go('ending');return}
+     const rect=o=>{
+       const b=o.getBoundingClientRect();
+       return [(b.x+b.width/2)/innerWidth,(b.y+b.height/2)/innerHeight,b.width/innerWidth,b.height/innerHeight]
+     };
+     const mapa=document.createElement('canvas');
+     mapa.width=canvas.width;mapa.height=canvas.height;mapa.getContext('2d').drawImage(canvas,0,0);
+     hallazgo={mapa,calles:dibujar.calles,cuadro:rect(canvas),cifras:cifras.map(rect),tam:parseFloat(getComputedStyle(cifras[3]).fontSize),latitud:partes(meta[0],0),
+       numeros:partes(meta[1],1).slice(0,2).map(n=>n.slice(0,-1))};
+     go('viaje')
+   }
+   function pedir(){
+     if(!raf&&!cerrado)raf=requestAnimationFrame(frame)
+   }
+   function frame(ahora){
+     raf=0;
+     const dt=ultimo?limitar((ahora-ultimo)/1000,.003,.075):.017;
+     ultimo=ahora;
+     const delta=Math.log(deseado/z);
+     if(!motion||Math.abs(delta)<.004)z=deseado;
+     else z*=Math.exp(limitar(delta*(1-Math.exp(-7.3*dt)),-dt*3.5,dt*3.5));
+     const moviendo=!!(dedos.size||pulsado||z!==deseado);
+     dibujar(pos,z,moviendo);
+     zoomBotones[1].textContent=(z<10?Number(z.toFixed(1)).toLocaleString('es-ES'):Math.round(z))+'×';
+     zoomBotones[0].disabled=deseado<=1;
+     zoomBotones[2].disabled=deseado>=1600;
+     if(z!==deseado)pedir();
+     if(!moviendo&&acierto()&&!preciso&&!document.hidden){
+       preciso=true;fin=setTimeout(()=>{preciso=false;revelar()},motion?290:0)
+     }
+   }
+   function actualizar(){
+     clearTimeout(fin);preciso=false;
      pos.forEach((v,i)=>partes(v,i).forEach((s,j)=>cifras[i*3+j].textContent=s));
      canvas.setAttribute('aria-label','Bola del mundo. '+pos.map(partes).map(a=>a.join(' ')).join(', '));
-     atlas.classList.remove('fallo')
+     if(listo){
+       if(!manual||acierto())deseado=escala(pos)
+     }
+     pedir()
    }
    function girar(lat,lon){
-     pos=[Math.round(Math.max(-5400,Math.min(5400,lat))),Math.round(lon)];
-     while(pos[1]>10800)pos[1]-=21600;
-     while(pos[1]<-10800)pos[1]+=21600;
-     pintar(true)
+     fraccion=[limitar(lat,-5400,5400),lon];
+     if(lon>10800||lon< -10800)fraccion[1]=((lon+10800)%21600+21600)%21600-10800;
+     const p=fraccion.map(Math.round);
+     if(p[0]===pos[0]&&p[1]===pos[1])return;
+     pos[0]=p[0];pos[1]=p[1];manual=false;actualizar()
+   }
+   function ampliar(valor){
+     if(advancing||pulsado||acierto())return;
+     manual=true;deseado=limitar(valor,1,1600);pedir()
+   }
+   zoomBotones[0].onclick=()=>ampliar(deseado/1.65);
+   zoomBotones[1].onclick=()=>{manual=false;deseado=listo?escala(pos):1;pedir()};
+   zoomBotones[2].onclick=()=>ampliar(deseado*1.65);
+   canvas.onwheel=e=>{e.preventDefault();ampliar(deseado*Math.exp(limitar(-e.deltaY*.0025,-.65,.65)))};
+   function distancia(){
+     const [a,b]=dedos.values();return Math.max(12,Math.hypot(a.x-b.x,a.y-b.y))
    }
    canvas.onpointerdown=e=>{
-     if(advancing||arrastre||pulsado||e.button!==0)return;
-     canvas.setPointerCapture(e.pointerId);
-     arrastre={x:e.clientX,y:e.clientY,id:e.pointerId,inicio:pos,escala:7200/canvas.getBoundingClientRect().width}
+     if(advancing||pulsado||e.button!==0||dedos.size>=2)return;
+     init();canvas.setPointerCapture(e.pointerId);
+     dedos.set(e.pointerId,{x:e.clientX,y:e.clientY});
+     if(dedos.size===2)pinza={d:distancia(),z};
+     else fraccion=pos.slice()
    };
    canvas.onpointermove=e=>{
-     if(arrastre?.id!==e.pointerId||advancing)return;
-     const {x,y,inicio,escala}=arrastre;
-     girar(inicio[0]+(e.clientY-y)*escala,inicio[1]-(e.clientX-x)*escala)
+     const p=dedos.get(e.pointerId);if(!p||advancing)return;
+     const dx=e.clientX-p.x,dy=e.clientY-p.y;
+     p.x=e.clientX;p.y=e.clientY;
+     if(dedos.size===2){ampliar(pinza.z*distancia()/pinza.d);return}
+     const radio=.4685*Math.min(canvas.clientWidth,canvas.clientHeight)*z;
+     const paso=10800/(Math.PI*radio);
+     girar(fraccion[0]+dy*paso,fraccion[1]-dx*paso/Math.max(.15,Math.cos(pos[0]*Math.PI/10800)))
    };
-   canvas.onlostpointercapture=e=>{
-     if(arrastre?.id!==e.pointerId)return;
-     arrastre=null;pintar();guardar()
-   };
+   // Tras una pinza, algunos navegadores móviles envían la pulsación
+   // completa, pero suprimen el primer click. Respetar el click nativo
+   // cuando llega y recuperar sólo un toque corto en el mismo botón.
+   let toque,pendiente;
+   const escucha={signal:eventos.signal,capture:true};
+   document.addEventListener('pointerdown',e=>{
+     const b=e.target.closest('.atlas button:not([data-rueda]),#tools button');
+     toque=b&&e.pointerType==='touch'&&!dedos.size?{b,x:e.clientX,y:e.clientY,id:e.pointerId}:null
+   },escucha);
+   document.addEventListener('pointerup',e=>{
+     if(!toque||e.pointerId!==toque.id)return;
+     const {b,x,y}=toque;toque=null;
+     if(Math.hypot(e.clientX-x,e.clientY-y)>10||!b.contains(e.target))return;
+     clearTimeout(pendiente);
+     pendiente=setTimeout(()=>{
+       if(!cerrado&&!dialog.open&&b.isConnected&&b.contains(document.elementFromPoint(x,y)))b.click()
+     },140)
+   },escucha);
+   document.addEventListener('click',()=>clearTimeout(pendiente),escucha);
+   function soltarDedo(e){
+     if(!dedos.delete(e.pointerId))return;
+     fraccion=pos.slice();
+     if(!dedos.size){guardar();pedir()}
+   }
+   canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=soltarDedo;
    canvas.onkeydown=e=>{
+     if(advancing||dedos.size||pulsado)return;
+     if(['+','=','-'].includes(e.key)){e.preventDefault();ampliar(deseado*(e.key==='-'?1/1.65:1.65));return}
      const paso={ArrowUp:[1,0],ArrowDown:[-1,0],ArrowRight:[0,1],ArrowLeft:[0,-1]}[e.key];
-     if(!paso||advancing)return;
+     if(!paso)return;
      e.preventDefault();const n=e.shiftKey?1:60;
-     girar(pos[0]+paso[0]*n,pos[1]+paso[1]*n);pintar();guardar()
+     girar(pos[0]+paso[0]*n,pos[1]+paso[1]*n);guardar()
    };
    function ajustar(b){
      const {eje,rueda,paso}=b.dataset,i=+eje,n=pos[i],v=Math.abs(n);
      if(rueda==='2')pos[i]=-n;
      else if(rueda==='0')pos[i]=signo(n)*Math.min(limites[i],Math.max(0,Math.floor(v/60)+Number(paso))*60+v%60);
      else if(v<limites[i])pos[i]=signo(n)*(v-v%60+(v%60+Number(paso)+60)%60);
-     pintar(true)
+     manual=false;actualizar()
    }
    function soltar(){
      if(!pulsado)return;
-     clearTimeout(espera);clearInterval(repite);pulsado=null;pintar();guardar()
+     clearTimeout(espera);clearInterval(repite);pulsado=null;guardar();pedir()
    }
    for(const b of atlas.querySelectorAll('[data-rueda]')){
      b.onpointerdown=e=>{
-       if(advancing||pulsado||arrastre||e.button!==0)return;
-       pulsado=b;b.setPointerCapture(e.pointerId);ajustar(b);
-       if(b.dataset.rueda!=='2')espera=setTimeout(()=>{repite=setInterval(()=>ajustar(b),75)},360)
+       if(advancing||pulsado||dedos.size||e.button!==0)return;
+       init();pulsado=b;b.setPointerCapture(e.pointerId);ajustar(b);
+       if(b.dataset.rueda!=='2'&&!acierto())espera=setTimeout(()=>{
+         repite=setInterval(()=>{ajustar(b);if(acierto())clearInterval(repite)},86)
+       },350)
      };
-     b.onlostpointercapture=soltar;
-     b.onclick=e=>{if(!e.detail&&!advancing){ajustar(b);pintar();guardar()}}
-   }
-   function confirmar(){
-     if(advancing||!g.coordenadas||arrastre||pulsado)return;
-     init();
-     if(!meta.every((n,i)=>pos[i]===n)){
-       atlas.classList.remove('fallo');void atlas.offsetWidth;atlas.classList.add('fallo');
-       tone(48,.38,.09);toast('El punto no coincide con el marcapáginas.',1800);return
-     }
-     advancing=true;solucionTemporal=null;$('#live').className='';
-     atlas.classList.add('acierto');chime(3);const r=canvas.getBoundingClientRect();
-     sparks(r.x+r.width/2,r.y+r.height/2,46);
-     delay=setTimeout(()=>go(motion?'viaje':'ending'),motion?1050:150)
+     b.onlostpointercapture=b.onpointerup=b.onpointercancel=soltar;
+     b.onclick=e=>{if(!e.detail&&!advancing&&!pulsado&&!dedos.size){init();ajustar(b);guardar()}}
    }
    if(listo){
      $('.geoLibro').onclick=()=>{if(!advancing)modal('La divina comedia',pista(),btn('close','Volver a la bola'))};
-     $('.geoConfirmar').onclick=confirmar;
-     if(test)solucionTemporal=()=>{pos=meta.slice();pintar();confirmar()}
+     if(test)solucionTemporal=()=>{soltar();dedos.clear();pos.splice(0,2,...meta);manual=false;actualizar()}
    }
-   pintar();
-   cleanup=()=>{clearTimeout(espera);clearInterval(repite);cancelAnimationFrame(raf);unregisterExit()}
+   dialog.addEventListener('close',pedir,{signal:eventos.signal});
+   window.addEventListener('blur',soltar,{signal:eventos.signal});
+   document.addEventListener('visibilitychange',()=>{if(document.hidden){dedos.clear();soltar();guardar()}else{ultimo=0;pedir()}},{signal:eventos.signal});
+   resizeWorld=pedir;
+   actualizar();
+   cleanup=()=>{
+     cerrado=true;eventos.abort();clearTimeout(pendiente);clearTimeout(fin);clearTimeout(espera);clearInterval(repite);
+     cancelAnimationFrame(raf);unregisterExit()
+   }
  }
- return {destino,pista,iniciar}
+ return {destino,pista,iniciar,recoger}
 })();
 function globo(){Atlas.iniciar()}
