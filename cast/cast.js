@@ -6,6 +6,16 @@ const clips = [
   { title: 'La noche', src: 'noche.mp4', duration: 18 },
   { title: 'Amanecer', src: 'amanecer.mp4', duration: 10 }
 ];
+const loopClip = {title:'Platón', src:'espera.mp4', duration:24};
+clips.push(loopClip);
+let nextClip = 1;
+const face = $('cat').querySelector('video');
+$('nose').onclick = () => {
+  if (!idleAt || closing) return;
+  log('Nariz · '+time(elapsed(idleAt)));
+  greet();
+  send(nextClip);
+};
 for (let i=1; i<=114; i++) {
   const star = document.createElement('i');
   star.style.cssText = 'left:'+(i*.618034%1)*100+'%;top:'+(i*i*.33107%1)*99+'%;animation-delay:-'+i%43/10+'s';
@@ -19,7 +29,7 @@ function time(s) {
   return [Math.floor(s/60), Math.floor(s%60)].map(n=>String(n).padStart(2,'0')).join(':');
 }
 const errorCode = e => String(e?.name || e?.code || e || 'desconocido').slice(0,64);
-$('diagnostics').querySelector('summary').append(' · R2');
+$('diagnostics').querySelector('summary').append(' · R3');
 const key = 'platon-cast-log-v1';
 let events = [];
 try { events = JSON.parse(sessionStorage.getItem(key) || '[]'); } catch {}
@@ -44,6 +54,7 @@ $('copy').onclick = async () => {
 };
 
 function show(art, label, title, message) {
+  if (art!=='cat') face.pause();
   $('scene').dataset.art = art;
   $('eyebrow').textContent = label;
   $('title').textContent = title;
@@ -65,7 +76,10 @@ function controls() {
   $('pause').hidden = !paused && current?.state!=='PLAYING';
   $('pause').textContent = paused ? 'Reanudar' : 'Pausar';
   $('pause').disabled = closing;
-  $('progress').hidden = !current;
+  const looping = current?.clip===loopClip;
+  $('progress').hidden = !current || looping;
+  if (looping) $('pause').hidden = true;
+  $('nose').disabled = !idleAt || closing;
   updateClock();
 }
 function suggest(index) {
@@ -98,7 +112,7 @@ function prepareAudio() {
 }
 async function greet() {
   const buffer = await meow;
-  if (!buffer || current || !session) return;
+  if (!buffer || !session) return;
   if (audio.state!=='running') return log('Audio del móvil suspendido');
   const source = audio.createBufferSource();
   source.buffer = buffer;
@@ -129,6 +143,8 @@ function clearTrack() {
   current = null;
 }
 function failTrack(reason) {
+  idleAt = 0;
+  $('wait').hidden = true;
   log('Reproducción sin confirmar · '+reason);
   clearTrack();
   show('sky','Reproductor','Sin confirmación','Cast no confirmó el final. Prueba otro vídeo o desconecta y vuelve a elegir la tele.');
@@ -142,15 +158,13 @@ function onMedia(track, alive) {
   }
   // Ni perder la sesión ni llegar al final de la barra equivale a FINISHED.
   if (playerState==='IDLE' && idleReason==='FINISHED') {
-    idleAt = Date.now();
-    const first = track.clip===clips[0];
-    clearTrack();
-    show('cat', 'Fin confirmado por la tele', '¡Platón se ha despertado!',
-      first ? 'Pulsa Amanecer para enviar otro vídeo sin volver a elegir la tele.' :
-        'Espera cinco minutos y vuelve a pulsar La noche. Deja esta pestaña abierta.');
-    suggest(first ? 1 : 0);
-    controls();
-    greet();
+    if (track.clip!==loopClip) {
+      nextClip = track.clip===clips[0] ? 1 : 0;
+      suggest(nextClip);
+    } else {
+      log('Fin del bucle · reinicio desde el móvil');
+    }
+    send(2);
     return;
   }
   if (playerState==='IDLE' && !idleReason && !track.started) {
@@ -169,6 +183,18 @@ function onMedia(track, alive) {
     track.started = true;
     clearTimeout(track.timer);
     clearInterval(track.watch);
+  }
+  if (track.clip===loopClip) {
+    if (playerState==='PLAYING' && !idleAt) {
+      idleAt = Date.now();
+      show('cat','Espera en bucle', 'Platón te mira', nextClip ?
+        'Toca su nariz para enviar Amanecer a la tele.' :
+        'Espera 15 minutos. Después toca su nariz para volver a La noche.');
+      face.currentTime = 0;
+      face.play().catch(()=>log('No se pudo reproducir la espera local'));
+    }
+    controls();
+    return;
   }
   show('sky',track.clip.title+' · '+track.clip.duration+' s',
     playerState==='PAUSED' ? 'En pausa' : playerState==='PLAYING' ? 'Mira la tele' : 'Cargando vídeo…',
@@ -195,15 +221,18 @@ function attachMedia(media) {
 function onMediaSession(event) { attachMedia(event.mediaSession); }
 async function send(index) {
   if (!session || closing) return;
-  if (idleAt) log('Nuevo envío tras '+time(elapsed(idleAt))+' de espera');
-  idleAt = 0;
-  $('wait').hidden = true;
+  const repeat = index===2 && idleAt;
+  if (!repeat && idleAt) log('Nuevo envío tras '+time(elapsed(idleAt))+' de espera');
+  if (!repeat) {
+    idleAt = 0;
+    $('wait').hidden = true;
+  }
   clearTrack();
   const clip = clips[index], url = new URL(clip.src,location.href).href;
   const track = current = {clip,url,state:'LOAD'};
   log('Enviar '+clip.title);
   suggest(1-index);
-  show('sky',clip.title+' · '+clip.duration+' s','Enviando a la tele…','El Chromecast está cargando el vídeo.');
+  if (!repeat) show('sky',clip.title+' · '+clip.duration+' s','Enviando a la tele…','El Chromecast está cargando el vídeo.');
   controls();
   // El SDK no siempre vuelve a emitir MEDIA_SESSION al cambiar de objeto.
   // Consultar únicamente el estado local mientras se completa la carga.
@@ -219,7 +248,19 @@ async function send(index) {
     info.metadata.title = 'Platón · '+clip.title;
     const request = new api.LoadRequest(info);
     request.autoplay = true;
-    await session.loadMedia(request);
+    if (clip===loopClip) {
+      const item = new api.QueueItem(info);
+      item.autoplay = true;
+      const queue = new api.QueueLoadRequest([item]);
+      queue.repeatMode = api.RepeatMode.ALL;
+      try {
+        await new Promise((ok,fail)=>session.getSessionObj().queueLoad(queue,ok,fail));
+      } catch (e) {
+        if (track!==current || track.started) return;
+        log('Cola rechazada · '+errorCode(e)+' · probar carga normal');
+        await session.loadMedia(request);
+      }
+    } else await session.loadMedia(request);
     if (track===current) attachMedia(session.getMediaSession());
   } catch(e) {
     if (track!==current) return;
@@ -334,7 +375,7 @@ function unavailable(reason) {
 }
 function init() {
   const browser = navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0] || 'Otro navegador';
-  log('Inicio R2 · '+browser+(navigator.userAgent.includes('Android')?' Android':'')+
+  log('Inicio R3 · '+browser+(navigator.userAgent.includes('Android')?' Android':'')+
     (navigator.presentation?' · Presentation API':' · sin Presentation API')+(isSecureContext?' · seguro':' · inseguro'));
   if (!isSecureContext) return unavailable('se requiere HTTPS');
   const timeout = setTimeout(()=>unavailable('tiempo agotado'),15000);

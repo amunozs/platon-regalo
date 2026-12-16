@@ -7,8 +7,8 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Platón · Prueba de Chromecast</title>
   <link rel="icon" href="../huella.svg">
-  <link rel="stylesheet" href="cast.css?v=b4a651aa70d3">
-  <script defer src="cast.js?v=ec6daa5483a1"></script>
+  <link rel="stylesheet" href="cast.css?v=593fab69dfba">
+  <script defer src="cast.js?v=b3a5f87cfca8"></script>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -36,7 +36,10 @@
           <img src="carta.svg?v=70702310c72b" alt="">
         </button>
         <div id="comet" aria-hidden="true"><i></i><i></i><i></i></div>
-        <img id="cat" src="platon.svg?v=aeb8eea07421" alt="Platón">
+        <div id="cat">
+          <video muted playsinline loop preload="none" src="espera.mp4" aria-hidden="true"></video>
+          <button id="nose" aria-label="Tocar la nariz de Platón"></button>
+        </div>
       </div>
       <img class="hills" src="reyes.svg?v=1b488c0fbfcf" alt="">
     </div>
@@ -69,10 +72,10 @@
         <summary><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-4v.4"/></svg>Cómo hacer la prueba</summary>
         <ol>
           <li>Con la tele apagada, toca el sello y elige el Chromecast. Comprueba que se enciende y suena la música.</li>
-          <li>En la tele verás <b>La noche</b> (18 s). En el móvil, estrellas en movimiento. Tras la cuenta atrás debe aparecer Platón en el móvil.</li>
-          <li>Pulsa <b>Amanecer</b> (10 s). La tele debería cambiar de vídeo sin volver a elegir el Chromecast.</li>
-          <li>Al terminar, deja esta pestaña abierta cinco minutos. Si sigue conectada, toca <b>La noche</b>. Si se corta, fíjate en el tiempo de espera que indica el móvil.</li>
-          <li>Prueba a pausar, reanudar y cambiar de vídeo. Cuando termines, pulsa <b>Desconectar</b>.</li>
+          <li>Al terminar La noche, comprueba que Platón aparece en ambas pantallas. Toca su nariz en el móvil para enviar Amanecer.</li>
+          <li>Cuando vuelva Platón, deja esta pestaña en primer plano durante 15 minutos. Comprueba que sigue moviéndose en la tele y fíjate si hay cortes cada 24 segundos.</li>
+          <li>Toca otra vez su nariz. La noche debería arrancar sin volver al selector de Cast.</li>
+          <li>Desconecta al terminar y copia el diagnóstico. La espera se repite hasta que cambies de vídeo o desconectes.</li>
         </ol>
       </details>
       <details id="diagnostics">

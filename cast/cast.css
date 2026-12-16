@@ -77,3 +77,10 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;padding:14px;ba
 @media(min-width:560px){main{box-shadow:0 0 110px #0006}#scene{min-height:340px}}
 @media(max-height:695px){#scene{height:38svh}section{padding-top:12px}.primary{margin:17px 0}summary{min-height:48px}#seal{width:min(43%,24svh)}#comet{scale:.77}}
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important}}
+
+#scene[data-art=cat]{background:black}
+[data-art=cat] :is(#stars,.hills){display:none}
+[data-art=cat] .art{inset:50px 0 0}
+#cat{height:min(100%,95vw);aspect-ratio:1;max-width:100%;overflow:hidden;filter:none}
+#cat video{height:100%;width:100%;object-fit:cover}
+#nose{position:absolute;left:50%;top:66%;translate:-50% -50%;width:27%;height:25%;border-radius:50%}
