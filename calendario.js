@@ -159,7 +159,11 @@ const Calendario=(()=>{
    cam.rotation.set(valor(5)*Math.PI/180,-valor(4)*Math.PI/180,0,'YXZ');
    cam.fov=fov;
  }
- return {hoja,preparar,mostrar,camara,llegada,fechasViaje,escala}
+ function febrero(c){
+   hoja(c,2);
+   for(const dia of fechasViaje)anillo(c,dia,1)
+ }
+ return {hoja,febrero,preparar,mostrar,camara,llegada,fechasViaje,escala}
 })();
 
 function calendario(){

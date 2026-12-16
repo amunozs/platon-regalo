@@ -246,6 +246,26 @@ const Aparicion=(()=>{
    }
    c.restore()
  }
+ // Trazos de luz durante el primer acierto. Los sellos ya abiertos no los repiten.
+ function derivadas(c,x,y,R,t){
+   if(t<=0||t>=4.5)return;
+   c.save();c.translate(x,y);
+   c.font='italic '+max(13,min(28,R*.216))+'px Georgia, serif';
+   c.textAlign='center';c.textBaseline='middle';
+   c.fillStyle='#ffefbc';c.strokeStyle='#703012';c.lineWidth=2.2;
+   c.shadowColor='#ff960a';c.shadowBlur=9;
+   const formulas=['d/dx','(x²)′ = 2x','∫ f dx','v′(s)','Δx → 0','(eˣ)′ = eˣ'];
+   for(let i=0;i<formulas.length;i++){
+     const u=t-.14*i;
+     const a=i*tau/formulas.length-.46+(motion?.26*t:0);
+     const r=R*(motion?.63+.34*ease(0,1.3,u)+.16*ease(1.7,3.8,u):.96);
+     c.globalAlpha=ease(0,.52,u)*(1-ease(2.5,3.75,u));
+     c.save();c.translate(cos(a)*r,sin(a)*r*1.12);
+     if(motion)c.rotate(sin(a)*.14);
+     c.strokeText(formulas[i],0,0);c.fillText(formulas[i],0,0);c.restore()
+   }
+   c.restore()
+ }
  function conjuncion(c,W,H,puntos,colores,claros,motas,t,ritmo){
    if(t<=0)return;
    if(!motion)t=4.88;
@@ -471,6 +491,7 @@ const Aparicion=(()=>{
        encender(c,x,y,R,abiertos[i],colores[i],claros[i],rayos);
      conjuncion(c,W,H,rostros,colores,claros,motas,union,ritmo);
      c.restore();c.restore();
+     derivadas(c,...rostros[0],R,abiertos[0]);
      return {height:alturaGato,feet:pies,reach:postura*.87,
        pitch:.67-.173*apertura-.126*levantar,
        turn:(-.36+.11*sin(ritmo*.9))*(1-converger)+.1*converger,

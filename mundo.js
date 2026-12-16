@@ -262,7 +262,7 @@ function kitten(other=false){
  tramo(0,0,.177,.177,.339,coat,24,20);
  tramo(.026,.188,.161,.191,.144,fur,16,13);
  tramo(.006,-.19,.176,.168,.184,(x,y)=>y<-.43?fur:x>0?0xc3763c:backFur,16,12);
- body.mesh(rib);
+ const torso=body.mesh(rib);
  const head=new Model(0);
  head.ball(0,0,0,.205,.178,.177,(x,y,z)=>{
   if(!other&&z<-.5&&y>-.45)return hex(maskFur).map((c,i)=>mix(c,hex(0x80624d)[i],ease(-.56,-.93,z)));
@@ -317,8 +317,34 @@ function kitten(other=false){
    new Model(0).ball(0,0,-.029,r,r,.055,c,9,7).mesh(link);
    tail.push(link);link=group(link,0,0,-.054)
  }
- let phase=0;
+ const parpados=[];
+ if(!other)for(const ojo of eyes){
+   const linea=new Model(2);
+   const p=i=>[i*.01,.0011*i*i-.009,.021-.0005*i*i];
+   for(let i=-4;i<4;i++)linea.rod(p(i),p(i+1),.005,.005,0x0b0913,6);
+   const cerrado=linea.mesh(skull);
+   cerrado.position.copy(ojo.position);cerrado.rotation.copy(ojo.rotation);
+   cerrado.visible=false;parpados.push(cerrado)
+ }
+ // La lengua sólo asoma al acercar el dorso de la pata al hocico.
+ const lengua=other?null:new Model(0).ball(0,0,0,.019,.027,.009,0xf39096,10,7).mesh(skull,0,-.116,.189);
+ if(lengua)lengua.visible=false;
+ let phase=0,enReposo=false;
+ function dePie(){
+   torso.scale.set(1,1,1);skull.position.set(0,.144,.247);
+   lengua.visible=false;
+   for(const [i,p]of parpados.entries()){p.visible=false;eyes[i].visible=true}
+   tail[0].position.set(0,.035,-.299);
+   for(const hueso of tail)hueso.rotation.order='XYZ';
+   for(const {pivot,side,front} of legs){
+     pivot.position.set(.095*side,.288,.195*front);
+     pivot.rotation.z=0
+   }
+   for(const e of earParts)e.rotation.z=0;
+   enReposo=false
+ }
  function animate(time,dt,speed,air,mode,call){
+  if(enReposo)dePie();
   miau.visible=false;skull.rotation.order='XYZ';
   const k=sat(speed/1.5),jump=sat(abs(air)*.32);
   phase+=speed*dt*9.5;
@@ -343,6 +369,67 @@ function kitten(other=false){
     tail[i].rotation.x=(i===0?(.88-.57*k):i<4?.142:-.118)+.04*sin(time*2.8-i*.33);
     tail[i].rotation.y=(i===0?-.25:0)+.10*sin(time*1.98-i*.23)+.09*(1-k);
   }
+ }
+ function descansar(t,peso){
+   if(!peso||other)return;
+   enReposo=true;
+   // Sentarse, lamer la pata tres veces, pasarla por la oreja y recogerla.
+   const sentado=ease(0,.82,t)*peso;
+   const dormir=ease(8.7,10.35,t)*peso,acurrucarse=ease(9.18,10.91,t)*peso;
+   const erguido=sentado-dormir;
+   if(motion)base.rotation.y+=.32*acurrucarse;
+   const pata=(ease(.78,1.42,t)-ease(6.6,7.35,t))*peso;
+   const ciclo=max(0,t-1.42)%2.61;
+   const lavado=ease(1.34,1.87,ciclo)*(1-ease(1.98,2.52,ciclo))*pata;
+   const lamer=(.5-.5*cos(ciclo*PI*4))*pata*(1-ease(1.34,1.63,ciclo));
+   const respirar=motion?sin(2.36*t):0;
+   rib.position.y=mix(rib.position.y,.278+.004*respirar,sentado)-.096*dormir;
+   rib.rotation.x-=.425*erguido;
+   rib.rotation.z+=.044*pata-.055*acurrucarse;
+   torso.scale.set(1+.24*dormir,1+.019*dormir*respirar,1-.28*dormir);
+   skull.position.set(-.13*acurrucarse-.026*pata,.144-.037*pata-.125*dormir,.247-.065*acurrucarse);
+   skull.rotation.order='YXZ';
+   skull.rotation.x=mix(skull.rotation.x,.36+.025*respirar,sentado)+.19*pata+.122*lamer-.2*lavado-.49*dormir;
+   skull.rotation.y=mix(skull.rotation.y,-.11,sentado)-.35*pata+.23*lavado-1.27*acurrucarse;
+   skull.rotation.z+=.27*lavado+.29*acurrucarse;
+   const cerrado=max(.8*lamer,lavado,ease(7.62,9.42,t)*peso);
+   for(const [i,ojo]of eyes.entries()){
+     ojo.scale.y=mix(ojo.scale.y,.048,cerrado);
+     parpados[i].visible=cerrado>.87;ojo.visible=!parpados[i].visible
+   }
+   for(const [i,e]of earParts.entries()){
+     e.rotation.x=mix(e.rotation.x,.19,acurrucarse);
+     e.rotation.z=(i?-1:1)*(.38*dormir+(!i?.47*lavado:0))
+   }
+   lengua.visible=lamer>.06;lengua.scale.y=lamer;lengua.position.y=-.104-.021*lamer;
+   for(const {pivot,shin,front,side} of legs){
+     const mano=front>0&&side<0;
+     if(front<0){
+       pivot.position.y-=.107*sentado+.031*dormir;
+       pivot.position.z+=.047*dormir;
+       pivot.rotation.x-=1.29*sentado+.23*dormir;
+       shin.rotation.x+=1.18*sentado+.52*dormir
+     }else{
+       pivot.position.y-=.132*dormir;
+       pivot.position.z-=.084*dormir;
+       pivot.rotation.x+=1.17*dormir;
+       shin.rotation.x-=2.49*dormir;
+       if(mano){
+         pivot.position.y+=-.032*pata+.133*lavado;
+         pivot.rotation.x-=.59*pata+.93*lavado;
+         shin.rotation.x-=1.87*pata-.27*lavado;
+         pivot.rotation.z=-.42*lavado
+       }
+     }
+   }
+   // Los diez eslabones rodean los cuartos traseros y descansan junto al hocico.
+   tail[0].position.set(0,.035*(1-sentado),-.299+.076*dormir);
+   for(const [i,hueso]of tail.entries()){
+     const punta=i===9&&motion?.12*sin(2.1*t):0;
+     hueso.rotation.order='YXZ';
+     hueso.rotation.x=mix(hueso.rotation.x,i===0?-.735:i<5?.055:-.06-.065*erguido,sentado);
+     hueso.rotation.y=mix(hueso.rotation.y,(i===0?1.19:.235)+punta,sentado)
+   }
  }
  function chase(k,t){
    skull.rotation.y+=k*1.72;skull.rotation.x+=.43*k;
@@ -428,7 +515,7 @@ function kitten(other=false){
      g.rotation.y=(j?.11:.75)+.107*sin(5*t-j*.34)
    }
  }
- return {base,animate,chase,reactToName,vigilar,pedir,planear,atrapar}
+ return {base,animate,descansar,chase,reactToName,vigilar,pedir,planear,atrapar}
 }
 const {recibidor}=Noche;
 const X=2.2,Z=Noche.fachada,obstacles=[],walls=[],sparks3=[],floating=[],balls=[],glows=[],occlusion=[];
@@ -1246,7 +1333,7 @@ function listenStep(dt){
     if(distancia>=1.53){
       tiempoCoches=0;
       if(g.juntoACoches&&distancia>1.72)g.juntoACoches=false
-    }else if(!wide&&!advancing&&!g.juntoACoches&&!g.pole&&state.ground){
+    }else if(!wide&&!advancing&&!g.juntoACoches&&!Noche.victoria(g)&&state.ground){
       tiempoCoches+=dt;
       // Cambiar de escena al terminar este fotograma, nunca durante el dibujo.
       if(tiempoCoches>.19){
@@ -1275,7 +1362,7 @@ function trailOverlay(c,project){
  if(roaming&&!Noche.atRecord(g))return;
  c.save();
  c.globalAlpha=1;c.globalCompositeOperation='source-over';c.textAlign='center';c.textBaseline='middle';
-  if(nearStation==='mascara'&&!g.juicioVisto&&!wide&&cam.position.x>recibidor.kleeX){
+  if(nearStation==='mascara'&&!Noche.libre(g)&&!wide&&cam.position.x>recibidor.kleeX){
     const [x,y,r]=project(vec(recibidor.kleeX+.022,1.58,recibidor.kleeZ));
     if(r<=0||x<40||x>W-40||y<0||y>H){c.restore();return}
     const px=sat(x,60,W-60);
@@ -1309,7 +1396,30 @@ let roaming=false,clock=0,previous=0,frameId=0,mode='off',chapter=0,hunt=0,elaps
 let npc={x:.91,z:-1.54,a:0,t:0};
 const axes={x:0,y:0},keys=new Set();
 let joystick,screenTarget,cap,tip,stick,scrollX=0,scrollY=0;
+// El reloj de reposo pertenece sólo a la exploración. Girar la cámara no
+// despierta a Platón. El primer toque de salto o miau conserva su efecto.
+const teclasMovimiento=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+let quieto=0,tiempoReposo=0,giroReposo=0,pesoReposo=0;
+function reposo(dt,velocidad){
+ const activo=!state.ground||velocidad>.05||hypot(axes.x,axes.y)>.06||
+   teclasMovimiento.some(k=>keys.has(k))||
+   guiding||listening||advancing||petting||coverT||magicT>0;
+ if(activo)quieto=0;
+ else quieto+=dt;
+ if(quieto>6){
+   if(!pesoReposo){
+     const angulo=state.yaw+.65-state.angle;
+     giroReposo=motion?atan2(sin(angulo),cos(angulo)):0
+   }
+   tiempoReposo=motion?quieto-6:quieto<15?1.64:11;
+   pesoReposo=1
+ }else pesoReposo=motion?max(0,pesoReposo-dt*5.5):0;
+ if(!pesoReposo)return;
+ cat.base.rotation.y+=giroReposo*ease(0,1.08,tiempoReposo)*pesoReposo;
+ cat.descansar(max(0,tiempoReposo-.58),pesoReposo)
+}
 function reset(){
+ quieto=tiempoReposo=giroReposo=pesoReposo=0;
  Object.assign(state,{x:.34,y:0,z:1.707,yaw:0,angle:0,pitch:.23,vy:0,vx:0,vz:0,ground:true});
  wide=false;zoom=0;focus=null;magicT=0;userLook=false
 }
@@ -1362,12 +1472,7 @@ function meow(){
  }
  if(petting>.5&&g.stage!=='listen')return;
  petting=1;magicT=3.55;magicAge=0;ringCenter.set(state.x,state.y+.027,state.z);
- purr();if(sound&&audio){
-   let a=audio.createOscillator(),v=audio.createGain(),now=audio.currentTime;
-   a.type='triangle';a.frequency.setValueAtTime(532,now);a.frequency.exponentialRampToValueAtTime(930,now+.103);a.frequency.exponentialRampToValueAtTime(420,now+.53);
-   v.gain.setValueAtTime(.001,now);v.gain.exponentialRampToValueAtTime(.106,now+.06);v.gain.exponentialRampToValueAtTime(.0001,now+.64);
-   a.connect(v);v.connect(master);a.start();a.stop(now+.66)
- }
+ init();Surco.play('miau',.9);
  if(!roaming&&(g.stage==='listen'||g.stage==='search')){
   progress('meow');listening=.001;ringStage=0;setMap(true);
   $('.motor').classList.add('echoing');
@@ -1450,6 +1555,9 @@ function levity(){
  if(petTime<.44&&t>=.44)[50,57,62,69,76,81,86].forEach((n,j)=>tone(n,4.7,.148,j*.28));
  if(petTime<4.68&&t>=4.68)tone(88,1.3,.118);
  petTime=t;interludeStep(t,u)
+}
+function libroDescubierto(){
+ return !!(g.chosen||g.coordenadas)
 }
 function shelve(){
  resetTome();
@@ -2133,6 +2241,23 @@ function drawEffects(){
  if(mode==='found')haloK(c,project,star);
  if(mode==='folio')bookInk(c,project);
  if(playing){
+   if(libroDescubierto()&&lugar==='El salón'&&tome.pivot.visible&&cam.position.z> -2.7){
+     const p=tome.pivot.position;
+     const [x,y,r]=project(vec(p.x,p.y,p.z+.135));
+     if(r){
+       const t=motion?clock:0;
+       c.save();
+       for(const y0 of [-.105,0,.105]){
+         halo(x,y+y0*r,.215*r,'#ffb023',.56+.09*sin(t*2.7))
+       }
+       for(let j=0;j<7;j++){
+         const a=j*2.4+t*.81;
+         c.fillStyle='#ffe2a3';c.globalAlpha=.7+.3*sin(j*4+t*3);
+         star(x+cos(a)*r*.087,y+sin(a)*r*.186,sat(.021*r,2,7))
+       }
+       c.restore()
+     }
+   }
    if(magicT>0){
     const t=sat(magicAge*3)*sat(magicT*1.4);
     c.globalCompositeOperation='source-over';c.globalAlpha=.68*t;
@@ -2257,7 +2382,8 @@ function render(now){
  const realSpeed=hypot(s.vx,s.vz),title=mode==='menu'||mode==='eyes';
  cat.base.position.set(s.x,s.y-.024*landing,s.z);cat.base.rotation.y=title?.57:mix(s.angle,.57,coverT);
  cat.animate(clock,dt,title?0:realSpeed,s.vy,title||exhibit||mode==='found'||coverT>.68,petting);
- ballShadow.position.set(s.x,support()+.009,s.z);friend.base.visible=friendShadow.visible=mode==='play';ballShadow.rotation.y=s.angle;ballShadow.scale.setScalar(cat.base.scale.x*(1.11-.27*sat(s.y-support())));
+ if(mode==='play')reposo(min(.25,frameTime),realSpeed);
+ ballShadow.position.set(s.x,support()+.009,s.z);friend.base.visible=friendShadow.visible=mode==='play';ballShadow.rotation.y=cat.base.rotation.y;ballShadow.scale.setScalar(cat.base.scale.x*(1.11-.27*sat(s.y-support())));
  if(mode==='carta'&&chapter===2){
    // Baja la cola y levanta la mirada hacia quien está leyendo.
    const mira=motion?ease(.6,1.7,elapsed):1;
@@ -2356,6 +2482,7 @@ function start(kind,num=0,desdeArriba=false){
   renderer();montarCasa();cat=kitten();rastro(cat.base);friend=kitten(true);friend.base.scale.setScalar(.78);salon.add(friend.base);loaded=true
  }
  cam.layers.disable(1);
+ tome.pivot.position.z=tome.home.z+(kind==='play'&&libroDescubierto()?.115:0);
  petTime=0;cat.base.rotation.set(0,0,0);mode=kind;guiding=null;listening=0;ringStage=0;chapter=num;roaming=mode==='play'&&!!g.roam;elapsed=0;enabled=true;flourish=effect=0;petting=0;reset();coverT=0;
  cat.base.scale.setScalar(mode==='play'||mode==='vision'||mode==='calendario'?escalaPlaton:1);
  tiempoCoches=0;

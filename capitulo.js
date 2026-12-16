@@ -21,7 +21,7 @@ function approachStation(next){
  if(nearStation===next)return;
  nearStation=next;
  drawHUD();
- if(next==='mascara'&&!g.juicioVisto)susurrar()
+ if(next==='mascara'&&!T.libre(g))susurrar()
 }
 function callStation(next){
  if(scene!=='explore'||g.stage!=='found'||advancing)return;

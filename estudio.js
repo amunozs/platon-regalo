@@ -48,7 +48,7 @@ const Ampliacion=(()=>{
    }
    // Texturas dibujadas a mano para objetos pequeños. El renderizador sin
    // WebGL usa la misma paleta en una malla de menor resolución.
-   function papel(root,x,y,z,w,h,ang,dibujo,res=200){
+   function papel(root,x,y,z,w,h,ang,dibujo,res=200,dinamico=false){
      const canvas=document.createElement('canvas'),c=canvas.getContext('2d');
      if(!c)return;
      canvas.width=res;canvas.height=Math.round(res*h/w);
@@ -67,6 +67,18 @@ const Ampliacion=(()=>{
          if(i&&j)f.face(l-n-2,l-n-1,l,l-1)
        }
        o=f.mesh(root)
+     }
+     if(dinamico){
+       const color=o.geometry.attributes.color,n=Math.ceil(w*49)+3,k=Math.ceil(h*49)+3;
+       o.userData.redibujar=pintar=>{
+         c.save();pintar(c);c.restore();
+         if(gpu){o.material.map.needsUpdate=true;return}
+         const pix=c.getImageData(0,0,res,canvas.height).data;
+         for(let j=0;j<=k;j++)for(let i=0;i<=n;i++){
+           const p=4*(Math.floor(j/k*(canvas.height-1))*res+Math.floor(i/n*(res-1)));
+           color.setXYZ(j*(n+1)+i,pix[p]/255,pix[p+1]/255,pix[p+2]/255)
+         }
+       }
      }
      o.rotation.y=ang;o.position.set(x,y,z);return o
    }
@@ -243,7 +255,37 @@ const Ampliacion=(()=>{
    pared(klee,oeste,-3.905,1.23,PI/2);
    klee.wall(oeste+.037,1.74,kleeZ,.07,1.04,.768,negro);
    klee.wall(oeste+.079,1.74,kleeZ,.025,.995,.719,0xcaa783);
-   papel(fondo,kleeX,1.74,kleeZ,.719,.995,PI/2,mascara,350);
+   const cuadro=papel(fondo,kleeX,1.74,kleeZ,.719,.995,PI/2,mascara,350,true);
+   // Sólo se anima la zona pintada. Se conservan el marco y la firma del cartel.
+   let figura,pintarFigura,ultimoModo=0,ultimoTrazo=-1;
+   function actualizarKlee(t){
+     const libre=Noche.libre(g),musica=Disco.sonando;
+     const modo=libre?(musica?3:2):musica?1:0;
+     if(ultimoModo===modo&&(!modo||!motion||t-ultimoTrazo<1/15))return;
+     ultimoModo=modo;ultimoTrazo=t;
+     if(!modo){cuadro.userData.redibujar(mascara);return}
+     if(!figura){
+       figura=document.createElement('canvas');figura.width=380;figura.height=440;
+       figura.getContext('2d').scale(.5,.5);pintarFigura=retratoMiedoso(figura)
+     }
+     pintarFigura(t+1,0,libre);
+     cuadro.userData.redibujar(c=>{
+       c.beginPath();c.rect(5,6,90,81);c.clip();
+       c.fillStyle=libre?'#26454a':'#384347';c.fillRect(5,6,90,81);
+       c.fillStyle='#634737';c.fillRect(5,67,90,20);
+       const u=motion?sin(t*1.95):0;
+       if(musica){
+         for(let i=0;i<3;i++){
+           const f=(i/3+(motion?t*.39:0))%1;
+           letra(c,i===1?'♫':'♪',15+i*34+u*3,67-f*53,11,'#ffd472')
+         }
+       }
+       if(!libre){
+         c.translate(88+14*u,77);c.rotate(-.27-.08*u);c.translate(-50,-74)
+       }
+       c.drawImage(figura,6,7,88,81)
+     })
+   }
    klee.mesh(fondo);
 
    // Entrada de la calle, a la derecha del paso al salón al mirar desde el espejo.
@@ -429,7 +471,8 @@ const Ampliacion=(()=>{
    est.wall(3.646,1.42,-2.834,.065,2.84,.086,miel);
    est.wall(4.628,2.845,-2.838,2.044,.074,.09,miel);
    est.wall(3.665,1.53,-2.771,.346,.429,.026,nogal);
-   papel(discos,3.665,1.53,-2.738,.335,.418,0,c=>Calendario.hoja(c,0),360);
+   const almanaque=papel(discos,3.665,1.53,-2.738,.335,.418,0,c=>Calendario.hoja(c,0),360,true);
+   let febrero=false;
    for(const y of [1.737,2.28])est.wall(4.63,y,-2.75,1.964,.039,.266,miel,.006);
    const chaquetas=[
     ['ABBEY ROAD','#435040','#82a0b7'],['SONIC YOUTH','#e5daca','#1c1720'],['','#343642','#938068'],
@@ -627,19 +670,23 @@ const Ampliacion=(()=>{
      for(const y of [.12,.65,.76])bola(globo,x,y,z,.052,caoba);
    }
    const continentes=[[.08,.51,.47,.29],[.08,.03,.24,.46],[.92,.551,.69,.34],[1.33,.193,.22,.33],[1.84,-.537,.274,.197],[-1.95,.591,.465,.355],[-1.45,-.293,.251,.426]];
-   globo.ball(gx,.87,gz,.36,.36,.36,(x,y,z)=>{
+   const esfera=new Model();
+   esfera.ball(gx,.87,gz,.36,.36,.36,(x,y,z)=>{
      const a=Math.atan2(-z,-x),t=.16*sin(a*22+y*25)+.14*sin(a*10-y*42);
      const tierra=continentes.some(([u,v,r,b])=>((a-u)/r)**2+((y-v)/b)**2<1+t);
      return tierra?(t<-.13?0x834326:0xb55f2f):(t<-.21?0xc3864c:0xedb568)
    },56,32);
    const punto=(a,e,r=.362)=>[gx+r*sin(a)*cos(e),.87+r*sin(e),gz+r*cos(a)*cos(e)];
    for(let i=0;i<18;i++)for(let j=0;j<16;j++)
-     palo(globo,punto(i*TAU/18,(j-8)*PI/16),punto(i*TAU/18,(j-7)*PI/16),.0025,0x744026,4);
+     palo(esfera,punto(i*TAU/18,(j-8)*PI/16),punto(i*TAU/18,(j-7)*PI/16),.0025,0x744026,4);
    for(let j=-2;j<=2;j++)for(let i=0;i<28;i++)
-     palo(globo,punto(i*TAU/28,j*.418),punto((i+1)*TAU/28,j*.418),.002,0x744026,4);
+     palo(esfera,punto(i*TAU/28,j*.418),punto((i+1)*TAU/28,j*.418),.002,0x744026,4);
    globo.cyl(gx,1.251,gz,.015,.096,laton);bola(globo,gx,1.31,gz,.026,oro);
    for(let i=0;i<15;i++)palo(globo,punto(1.75,i*PI/30,.391),punto(1.75,(i+1)*PI/30,.391),.023,caoba);
-   registrar(globo.mesh(estudio),gx,gz,.839,.839,1.311);mueble(gx,gz,.727,.727,1.219);
+   const soporteGlobo=globo.mesh(estudio);
+   const eje=group(soporteGlobo,gx,.87,gz);
+   esfera.mesh(eje,-gx,-.87,-gz);
+   registrar(soporteGlobo,gx,gz,.839,.839,1.311);mueble(gx,gz,.727,.727,1.219);
    const pie=new Model(),pantalla=new Model(2);
    pie.cyl(5.48,1.003,pieZ,.014,2,laton);
    pie.cyl(5.48,.036,pieZ,.134,.05,laton);
@@ -702,7 +749,7 @@ const Ampliacion=(()=>{
    registrar(silla,bx-.308,bz,.204,.758,1.666);
    mueble(bx,bz,.689,.712,.598);block(bx-.318,bz,.211,.743,1.635);
    // Repisa de maquetas y láminas sobre el escritorio.
-   der.wall(5.495,2.1,ez-.346,.221,.038,1.01,miel);
+   der.wall(5.495,2.1,ez-.292,.221,.038,1.118,miel);
    der.wall(5.504,2.308,ez-.614,.105,.385,.252,0x183a40);
    papel(lateral,5.448,2.309,ez-.614,.249,.372,-PI/2,c=>{
      c.fillStyle='#192e2a';c.fillRect(0,0,100,100);
@@ -711,6 +758,27 @@ const Ampliacion=(()=>{
    });
    const maqueta=Circuito.coche(Model).mesh(lateral,5.489,2.4,ez-.17);
    maqueta.scale.setScalar(.102);
+   // Copa de dos asas, base de mármol y placa del dorsal.
+   const trofeo=new Model(0),dorado=0xf5b63b,ribete=0xffe595;
+   trofeo.wall(0,.026,0,.118,.052,.145,0x151828,.008);
+   trofeo.wall(-.06,.026,0,.003,.032,.085,dorado);
+   trofeo.cyl(0,.059,0,.062,.015,ribete,24,.051);
+   trofeo.cyl(0,.085,0,.047,.044,dorado,20,.014);
+   trofeo.cyl(0,.118,0,.015,.038,ribete);
+   trofeo.cyl(0,.143,0,.028,.021,dorado,24,.057);
+   trofeo.cyl(0,.188,0,.057,.073,dorado,28,.078);
+   trofeo.cyl(0,.227,0,.082,.01,ribete,28);
+   trofeo.cyl(0,.233,0,.072,.002,0xb97826,28);
+   for(const lado of [-1,1]){
+     const asa=t=>[0,.21-.058*t+.023*sin(t*PI*2),lado*(.063+.051*sin(t*PI))];
+     for(let i=0;i<16;i++)palo(trofeo,asa(i/16),asa((i+1)/16),.008,ribete)
+   }
+   const copa=trofeo.mesh(lateral,5.464,2.119,ez+.112);
+   copa.visible=false;
+   papel(copa,-.063,.026,0,.076,.03,-PI/2,c=>{
+     c.fillStyle='#eab750';c.fillRect(0,0,100,100);
+     letra(c,'05',50,78,79,'#282032')
+   },72);
    for(let j=0;j<2;j++){
      const y=2.133+j*.137;
      der.wall(5.497,y+.115,ez-.171,.187,.014,.559,negro);
@@ -784,6 +852,12 @@ const Ampliacion=(()=>{
      }
    }
    function mostrar(cam,s,mapa,tiempo,interior,autoPasillo=false,autoEstudio=false,jugando=false){
+     copa.visible=Noche.victoria(g);
+     eje.rotation.y=Noche.atlasCompleto(g)&&motion?tiempo*.38:0;
+     if(febrero!==!!g.calendarioVisto){
+       febrero=!!g.calendarioVisto;
+       almanaque.userData.redibujar(febrero?Calendario.febrero:c=>Calendario.hoja(c,0))
+     }
      vinilo.visible=!!g.vinilo;
      if(Disco.sonando&&motion)vinilo.rotation.y=-tiempo*TAU*33/60;
      brazo.rotation.y=g.vinilo?-.28-.08*(Disco.pista+Disco.avance):0;
@@ -820,6 +894,7 @@ const Ampliacion=(()=>{
      const dentro=interior&&!mapa&&s.z> -2.79&&p.z> -2.79;
      estudio.visible=suelo.visible=mapa||interior&&!(dentro&&s.x<2.2&&p.x<2.2);
      corredor.visible=!trasPuerta&&(interior||p.z> -3.28);
+     if(corredor.visible&&fondo.visible&&(mapa||s.z< -1.65||p.z< -2.75))actualizarKlee(tiempo);
      techo.visible=p.y<3.07;
      ventilador.visible=p.y<2.53;ventilador.rotation.y=tiempo*.14;
      return !trasPuerta&&!(dentro&&s.x>2.28&&(p.x>2.28||autoEstudio))

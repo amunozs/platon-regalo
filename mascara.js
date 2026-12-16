@@ -79,7 +79,7 @@ function retratoMiedoso(canvas){
   function linea(path,width,color){
     ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke(new Path2D(path));
   }
-  function ojo(x,y,mirada,parpado,susto){
+  function ojo(x,y,mirada,parpado,susto,feliz){
     ctx.save();ctx.translate(x,y);
     ctx.scale(1,parpado);
     ovalo(0,1,16,15+susto,'#71452c');
@@ -87,24 +87,26 @@ function retratoMiedoso(canvas){
     ovalo(mirada,1,6.1,7.1,'#31212b');
     ovalo(mirada+1.6,-1.7,1.9,1.9,'#fff5cd');
     ctx.restore();
+    if(feliz)return;
     // Cejas levantadas por el centro.
     const lado=x<180?-1:1;
     const alto=y-20-2*susto;
     linea(`M${x+lado*12} ${alto+5} q${-lado*8} -3 ${-lado*20} -11`,2.5,tinta);
   }
-  return function pintar(t,huida){
+  return function pintar(t,huida,feliz=false){
     const reloj=motion?t:2.55;
+    const paso=feliz&&motion?sin(reloj*(Disco.sonando?6.7:4)):0;
     const ciclo=reloj%5.3;
-    const susto=motion?pulso(ciclo,.7,.33)+pulso(ciclo,2.1,.42)+pulso(ciclo,4.2,.25):.35;
+    const susto=feliz?0:motion?pulso(ciclo,.7,.33)+pulso(ciclo,2.1,.42)+pulso(ciclo,4.2,.25):.35;
     // Un vistazo de reojo, dos pasitos en el sitio y una carrera de puntillas.
     const prepara=suave(huida*6),arranca=suave((huida-.19)*4);
     const carrera=Math.max(0,huida-.21),pasos=2*PI*(5.2*carrera+1.06*carrera*carrera);
-    const mira=6*Math.tanh(6*sin(reloj*3.1-1))*(1-prepara)+prepara*6.6;
+    const mira=feliz?paso*3:6*Math.tanh(6*sin(reloj*3.1-1))*(1-prepara)+prepara*6.6;
     const titubeo=motion?(sin(58*t)+sin(43*t))*(.36+1.3*susto):0;
     const entrar=motion?1-Math.pow(1-suave(t/.58),3):1;
     const desvio=motion?(-28*suave((ciclo-.64)*6)+33*suave((ciclo-2)*5)-5*suave((ciclo-4.1)*7)):0;
-    const x=(desvio+titubeo)*(1-prepara)+(1-entrar)*164-15*prepara+204*carrera*arranca+42*carrera*carrera;
-    const y=4*sin(3*reloj)+8*susto+titubeo+10*(prepara-arranca)-8*arranca*Math.abs(sin(pasos));
+    const x=feliz?paso*23:(desvio+titubeo)*(1-prepara)+(1-entrar)*164-15*prepara+204*carrera*arranca+42*carrera*carrera;
+    const y=feliz?-16*paso*paso:4*sin(3*reloj)+8*susto+titubeo+10*(prepara-arranca)-8*arranca*Math.abs(sin(pasos));
     ctx.clearRect(0,0,760,880);
     ctx.globalAlpha=1-.8*suave(carrera-.6);ctx.fillStyle=grad;ctx.fillRect(0,0,760,880);
     if(x>375){ctx.globalAlpha=1;return}
@@ -118,23 +120,24 @@ function retratoMiedoso(canvas){
     // Cuatro piernas finas. Un pie queda en el aire cuando retrocede.
     for(const [i,pie] of [-98,-53,51,92].entries()){
       const fase=pasos+i*PI+.33*i;
-      const salto=motion?Math.max(0,cos(reloj*10+i*PI))*(2+susto*11)*(1-prepara)+prepara*18*Math.max(0,cos(fase)):0;
-      const rodilla=pie+(i%2?7:-9)-susto*5+prepara*(11+7*sin(fase+.7));
+      const salto=feliz?Math.max(0,paso*(i%2?1:-1))*31:motion?Math.max(0,cos(reloj*10+i*PI))*(2+susto*11)*(1-prepara)+prepara*18*Math.max(0,cos(fase)):0;
+      const rodilla=pie+paso*19+(i%2?7:-9)-susto*5+prepara*(11+7*sin(fase+.7));
       const punta=pie+8*sin(i*7)+salto*.52+prepara*13*sin(fase);
       linea(`M${pie*.8} -88 L${rodilla} -30 L${punta} ${-salto}`,3,'#e5af7e');
       linea(`M${punta} ${-salto} l${i===0&&!prepara?-12:13} ${2-salto/3}`,5,'#fccb8e');
     }
     ctx.translate(0,-60+y);
-    ctx.rotate(.033*sin(2.6*reloj)+.12*susto+titubeo*.008-.085*prepara+.25*arranca+.029*arranca*sin(pasos));
-    ctx.scale(1+.024*susto-.22*arranca,1-.054*susto-.06*(prepara-arranca));
+    ctx.rotate(feliz?.21*paso:.033*sin(2.6*reloj)+.12*susto+titubeo*.008-.085*prepara+.25*arranca+.029*arranca*sin(pasos));
+    ctx.scale(1+.024*susto-.03*paso*paso-.22*arranca,1-.054*susto-.06*(prepara-arranca));
     ctx.translate(-160,-354);
     ctx.drawImage(cara,0,0,320,400);
     const lado=3*sin(reloj*2.7);
     ctx.translate(lado,0);
     const parpado=motion?1-.94*Math.max(pulso(ciclo,1.34,.09),pulso(ciclo,3.8,.11)):1;
     linea('M155 146 Q171 147 171 164 L174 315 M205 146 Q188 147 188 164 L188 315',1.45,'#553123');
-    ojo(154,149,mira,parpado,3*susto);
-    ojo(205,147,mira,parpado,3*susto);
+    ojo(154,149,mira,parpado,3*susto,feliz);
+    ojo(205,147,mira,parpado,3*susto,feliz);
+    if(feliz)linea('M181 294 Q203 319 228 284',3.3,tinta);
     const voz=motion&&t<4.6?Math.max(0,sin(t*16))*4:0;
     linea(`M174 315 C159 300 125 ${313-voz} 126 281 Q128 265 138 273 Q142 280 137 281`,2.1,tinta);
     // Unas líneas rápidas a lápiz subrayan el sobresalto.
@@ -149,15 +152,15 @@ function retratoMiedoso(canvas){
 function mascara(){
   registerExit();
   Surco.play('miau',.8);
-  const musica=Disco.sonando;
-  const frases=musica
+  const musica=Disco.sonando,libre=T.libre(g);
+  const frases=libre?[musica?'¡Ahora sí! ¡Sube el volumen!':'¡Por fin puedo bailar tranquilo!']:musica
     ? ['¡Muy bien! No sé de dónde has sacado este ruido infernal, pero puede que así no nos escuche.',
        'No estoy a salvo.', 'Él lo juzga todo.', 'Los Arcanos conocen el Juicio.']
     : ['No podemos hablar aquí.', 'Él nos está escuchando.', 'Haz algo de ruido y vuelve.'];
   play.innerHTML=`<section class="scene fill miedo">${exitNav()}
     <div class="encuentro">
       <div class="aparicion">
-        <canvas width="760" height="880" role="img" aria-label="Mask of Fear mira de un lado a otro"></canvas>
+        <canvas width="760" height="880" role="img" aria-label="${libre?'El Huidizo baila':'Mask of Fear mira de un lado a otro'}"></canvas>
       </div>
       <div class="confesion"><div class="frases">${frases.map((f,i)=>`<p${musica&&i===0?' class="preludio"':''}>${f}</p>`).join('')}</div></div>
     </div>
@@ -174,9 +177,9 @@ function mascara(){
     anterior=ahora;
     if(document.hidden||dialog.open)return;
     t+=Math.min(paso,.12);
-    const huida=musica?0:Math.max(0,t-5.22);
+    const huida=musica||libre?0:Math.max(0,t-5.22);
     if(!motion&&huida>0)$('.miedo canvas').style.opacity=Math.max(0,1-huida*3);
-    if(motion||!frase)pintar(t,huida);
+    if(motion||!frase)pintar(t,huida,libre);
     if(motion&&huida>.21&&huida<1.53){
       const paso=Math.floor((huida-.21)*11);
       if(paso!==pisada){pisada=paso;tone(67+(paso%2?4:0),.052,.033,0,'triangle')}

@@ -110,6 +110,10 @@ const Noche=(()=>{
  function prepare(g){
    g.stage='found';g.unlocked={...g.unlocked,vinyl:true};g.roam=true;
  }
- return {recibidor,station,interaction,distanciaCoches,fachada,coches,estudio,disco,globo,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,findScrap,pair,spots,near,next,echoes,onBookmark}
+ // Las partidas anteriores al circuito de casa guardaban la victoria con otros nombres.
+ const victoria=g=>!!(g.ganoGP||g.mejorTiempoCasa||g.mejorTiempoGP||g.pole);
+ const libre=g=>!!(g.juicioVisto||g.sellos?.[1]);
+ const atlasCompleto=g=>!!(g.coordenadas&&g.calendarioVisto);
+ return {victoria,libre,atlasCompleto,recibidor,station,interaction,distanciaCoches,fachada,coches,estudio,disco,globo,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,findScrap,pair,spots,near,next,echoes,onBookmark}
 })();
 if(typeof module!=='undefined')module.exports=Noche;

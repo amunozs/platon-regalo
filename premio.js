@@ -18,7 +18,7 @@ function premio(){
      g.mejorTiempoCasa=Number(localStorage.getItem(claveCarrera))||undefined;
    }catch{}
  }
- const telemetriaDisponible=()=>!!g.mejorTiempoCasa||!!g.mejorTiempoGP||g.ganoGP||verPremio;
+ const telemetriaDisponible=()=>T.victoria(g)||verPremio;
  const abort=new AbortController(),on=(n,e,f)=>n.addEventListener(e,f,{signal:abort.signal});
  const giro=(s)=>'<svg viewBox="0 0 42 32" width="42" height="32" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" style="transform:scaleX('+s+')"><path d="M37 16H5m13-12L5 16l13 12"/></svg>';
  play.innerHTML=`<section class="fill gp" data-fase="vuelo">
