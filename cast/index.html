@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c1124">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Platón · Prueba de Chromecast</title>
+  <link rel="icon" href="../huella.svg">
+  <link rel="stylesheet" href="cast.css?v=b4a651aa70d3">
+  <script defer src="cast.js?v=ddcdedf14d19"></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="cast" viewBox="0 0 24 24">
+        <path d="M2 8V5a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-7M2 11a9 9 0 0 1 9 9m-9-5a5 5 0 0 1 5 5M2 19v1h1"/>
+      </symbol>
+      <symbol id="moon" viewBox="0 0 24 24">
+        <path d="M21 15A9.3 9.3 0 0 1 9 3a9.3 9.3 0 1 0 12 12ZM17 3v6m-3-3h6"/>
+      </symbol>
+      <symbol id="sun" viewBox="0 0 24 24">
+        <path d="M2 17h20M6 21h12m-12-7a6 6 0 0 1 12 0M12 2v3M4 6l2 2m12 0 2-2M2 12h1m18 0h1"/>
+      </symbol>
+    </defs>
+  </svg>
+  <main>
+    <div id="scene" data-art="letter">
+      <div id="stars" aria-hidden="true"></div>
+      <header>
+        <span class="brand"><img src="../huella.svg" alt="" width="29" height="29">Platón</span>
+        <span id="state">Preparando</span>
+      </header>
+      <div class="art">
+        <button id="seal" disabled aria-label="Abrir el selector de Cast y reproducir La noche">
+          <img src="carta.svg?v=70702310c72b" alt="">
+        </button>
+        <div id="comet" aria-hidden="true"><i></i><i></i><i></i></div>
+        <img id="cat" src="platon.svg?v=aeb8eea07421" alt="Platón">
+      </div>
+      <img class="hills" src="reyes.svg?v=1b488c0fbfcf" alt="">
+    </div>
+    <section>
+      <div aria-live="polite" aria-atomic="true">
+        <div id="eyebrow">Prueba de Chromecast</div>
+        <h1 id="title">Una carta <em>de Oriente</em></h1>
+        <p id="message">Abre esta página en Chrome y conecta el móvil a la misma wifi que el Chromecast.</p>
+      </div>
+      <div id="progress" hidden>
+        <progress value="0" max="1" aria-label="Reproducción en la tele"></progress>
+        <span id="clock"></span>
+      </div>
+      <p id="wait" hidden></p>
+      <button id="connect" class="primary" disabled>
+        <svg aria-hidden="true"><use href="#cast"/></svg><span>Preparando Cast…</span>
+      </button>
+      <div id="remote" hidden>
+        <div class="clips">
+          <button id="night"><svg aria-hidden="true"><use href="#moon"/></svg>La noche</button>
+          <button id="day"><svg aria-hidden="true"><use href="#sun"/></svg>Amanecer</button>
+        </div>
+        <div class="commands">
+          <button id="pause">Pausar</button>
+          <button id="end">Desconectar</button>
+        </div>
+      </div>
+      <noscript>Activa JavaScript para usar esta prueba.</noscript>
+      <details>
+        <summary><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-4v.4"/></svg>Cómo hacer la prueba</summary>
+        <ol>
+          <li>Con la tele apagada, toca el sello y elige el Chromecast. Comprueba que se enciende y suena la música.</li>
+          <li>En la tele verás <b>La noche</b> (18 s). En el móvil, estrellas en movimiento. Tras la cuenta atrás debe aparecer Platón en el móvil.</li>
+          <li>Pulsa <b>Amanecer</b> (10 s). La tele debería cambiar de vídeo sin volver a elegir el Chromecast.</li>
+          <li>Al terminar, deja esta pestaña abierta cinco minutos. Si sigue conectada, toca <b>La noche</b>. Si se corta, fíjate en el tiempo de espera que indica el móvil.</li>
+          <li>Prueba a pausar, reanudar y cambiar de vídeo. Cuando termines, pulsa <b>Desconectar</b>.</li>
+        </ol>
+      </details>
+      <details id="diagnostics">
+        <summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M1 12h5l4-9 4 18 4-9h5"/></svg>Diagnóstico</summary>
+        <p>Registro local de esta pestaña. Puedes copiarlo o hacer una captura para revisar la prueba.</p>
+        <button id="copy">Copiar diagnóstico</button>
+        <pre id="log" tabindex="0"></pre>
+      </details>
+    </section>
+  </main>
+</body>
+</html>

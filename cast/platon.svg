@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 258" fill="none">
+ <defs>
+  <linearGradient id="fur" x1=".5" y1=".1" x2=".49" y2=".94">
+   <stop stop-color="#332d3e"/><stop offset="1" stop-color="#0e1020"/>
+  </linearGradient>
+  <linearGradient id="white" x2="0" y2="1">
+   <stop stop-color="#fff5da"/><stop offset="1" stop-color="#d5cdca"/>
+  </linearGradient>
+  <radialGradient id="blue" cx=".49" cy=".7" r=".66">
+   <stop stop-color="#ddfffd"/><stop offset=".57" stop-color="#7ed8f7"/><stop offset=".88" stop-color="#3881bc"/><stop offset="1" stop-color="#202140"/>
+  </radialGradient>
+  <g id="ear">
+   <path fill="#ad6f74" d="M70 97Q61 57 67 34Q82 42 110 75Z"/>
+   <path fill="#664356" d="M73 87L70 48L95 73L84 71L88 82Z"/>
+  </g>
+  <g id="eye">
+   <path d="M88 127Q106 104 136 128C139 162 95 161 88 127" fill="url(#blue)" stroke="#0a1120" stroke-width="5"/>
+   <ellipse cx="115" cy="133" rx="11" ry="17" fill="#0b1424"/>
+   <circle cx="108" cy="125" r="4.3" fill="white"/><circle cx="124" cy="141" r="2" fill="#fffbd8"/>
+  </g>
+  <g id="whiskers" stroke="#fff1d2" stroke-linecap="round" stroke-width="1.7" opacity=".85">
+   <path d="M123 177Q63 161 13 171M123 183Q65 179 28 193M126 190Q76 193 46 214"/>
+  </g>
+ </defs>
+ <path fill="url(#fur)" stroke="#edb475" stroke-width="3" d="M58 107Q43 42 59 16Q83 19 123 61Q157 50 193 60Q235 20 261 16Q274 45 260 107Q276 131 274 171L264 166L268 180Q257 218 197 228Q157 251 114 226Q72 219 49 181L57 177L46 174Q44 137 58 107Z"/>
+ <use href="#ear"/><use href="#ear" transform="translate(320) scale(-1 1)"/>
+ <path fill="url(#white)" d="M156 94Q157 129 132 151Q111 163 88 166L100 170Q82 176 74 188Q114 234 154 236Q188 242 245 190Q232 169 206 166L219 164Q183 156 171 128Z"/>
+ <use href="#eye"/><use href="#eye" transform="translate(320) scale(-1 1)"/>
+ <use href="#whiskers"/><use href="#whiskers" transform="translate(320) scale(-1 1)"/>
+ <path fill="#bd7570" d="M146 167Q160 162 174 167Q175 172 160 181Q145 173 146 167"/>
+ <path d="M160 180V185Q148 196 139 188M160 185Q170 195 181 188" stroke="#5d4249" stroke-width="2.7" stroke-linecap="round"/>
+</svg>
