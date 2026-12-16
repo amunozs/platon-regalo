@@ -18,7 +18,8 @@ const elapsed = start => Math.max(0, Math.floor((Date.now()-start)/1000));
 function time(s) {
   return [Math.floor(s/60), Math.floor(s%60)].map(n=>String(n).padStart(2,'0')).join(':');
 }
-const errorCode = e => String(e?.code || e?.name || e || 'desconocido').slice(0,64);
+const errorCode = e => String(e?.name || e?.code || e || 'desconocido').slice(0,64);
+$('diagnostics').querySelector('summary').append(' · R2');
 const key = 'platon-cast-log-v1';
 let events = [];
 try { events = JSON.parse(sessionStorage.getItem(key) || '[]'); } catch {}
@@ -123,6 +124,7 @@ document.addEventListener('visibilitychange',()=>{
 function clearTrack() {
   if (!current) return;
   clearTimeout(current.timer);
+  clearInterval(current.watch);
   current.media?.removeUpdateListener(current.listener);
   current = null;
 }
@@ -151,10 +153,23 @@ function onMedia(track, alive) {
     greet();
     return;
   }
+  if (playerState==='IDLE' && !idleReason && !track.started) {
+    // Al arrancar, Chrome puede retirar el primer objeto Media y crear otro.
+    // Mantener la petición original. Nunca reenviar el vídeo automáticamente.
+    track.media.removeUpdateListener(track.listener);
+    track.media = null;
+    track.state = 'LOAD';
+    controls();
+    return;
+  }
   if (!alive || (playerState==='IDLE' && idleReason)) return failTrack(idleReason || 'sin motivo de fin');
   if (track.state===playerState) return;
   track.state = playerState;
-  if (playerState==='PLAYING' || playerState==='PAUSED') clearTimeout(track.timer);
+  if (playerState==='PLAYING' || playerState==='PAUSED') {
+    track.started = true;
+    clearTimeout(track.timer);
+    clearInterval(track.watch);
+  }
   show('sky',track.clip.title+' · '+track.clip.duration+' s',
     playerState==='PAUSED' ? 'En pausa' : playerState==='PLAYING' ? 'Mira la tele' : 'Cargando vídeo…',
     'Cuando acabe la cuenta atrás de la tele, Platón debería aparecer aquí.');
@@ -165,7 +180,13 @@ function attachMedia(media) {
   if (!track || !media || track.media===media || closing) return;
   // El receptor puede comunicar el cierre del vídeo previo al cargar el siguiente.
   if (media.media?.contentId!==track.url || track.media) return;
-  if (media.playerState==='IDLE' && media.idleReason) return;
+  if (media.playerState==='IDLE') {
+    if (!media.idleReason && !track.waiting) {
+      track.waiting = true;
+      log('IDLE inicial · esperando reproducción');
+    }
+    return;
+  }
   track.media = media;
   track.listener = alive => onMedia(track,alive);
   media.addUpdateListener(track.listener);
@@ -184,6 +205,11 @@ async function send(index) {
   suggest(1-index);
   show('sky',clip.title+' · '+clip.duration+' s','Enviando a la tele…','El Chromecast está cargando el vídeo.');
   controls();
+  // El SDK no siempre vuelve a emitir MEDIA_SESSION al cambiar de objeto.
+  // Consultar únicamente el estado local mientras se completa la carga.
+  track.watch = setInterval(()=>{
+    if (track===current && session && !track.media) attachMedia(session.getMediaSession());
+  },250);
   track.timer = setTimeout(()=>{ if (track===current) failTrack('tiempo de carga agotado'); },25000);
   try {
     const api = chrome.cast.media;
@@ -195,7 +221,16 @@ async function send(index) {
     request.autoplay = true;
     await session.loadMedia(request);
     if (track===current) attachMedia(session.getMediaSession());
-  } catch(e) { if (track===current) failTrack(errorCode(e)); }
+  } catch(e) {
+    if (track!==current) return;
+    if (e?.code===11 || e?.name==='InvalidStateError' || String(e)==='11') {
+      log('Envío rechazado · '+errorCode(e)+' · 11');
+      disconnected();
+      show('letter','Reconectar','Sesión no disponible','Recarga la página y vuelve a elegir el Chromecast.');
+      sdkError = true;
+      controls();
+    } else failTrack(errorCode(e));
+  }
 }
 
 function connected(s) {
@@ -299,7 +334,7 @@ function unavailable(reason) {
 }
 function init() {
   const browser = navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0] || 'Otro navegador';
-  log('Inicio · '+browser+(navigator.userAgent.includes('Android')?' Android':'')+
+  log('Inicio R2 · '+browser+(navigator.userAgent.includes('Android')?' Android':'')+
     (navigator.presentation?' · Presentation API':' · sin Presentation API')+(isSecureContext?' · seguro':' · inseguro'));
   if (!isSecureContext) return unavailable('se requiere HTTPS');
   const timeout = setTimeout(()=>unavailable('tiempo agotado'),15000);
