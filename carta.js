@@ -76,12 +76,14 @@ const Carta=(()=>{
    </div>`
  }
  const mensaje=`<div class="fecha">6 de enero</div>
-   <p>Anoche, como cada año, entramos en vuestra casa por el balcón.</p>
-   <p>Todo estaba preparado. Los regalos, las cartas, la magia…</p>
-   <p>Lo que no habíamos previsto era que <em>alguien</em> estuviera despierto.</p>`;
- const encargo=`<h2>Tu regalo está escondido en este juego.</h2>
-   <p>Ponte en las patas de Platón, explora la casa y sigue las pistas que dejó anoche.</p>
-   <p>Cuando resuelvas los enigmas, descubrirás qué te hemos traído este año.</p>
+   <p>Anoche, cuando entramos por el balcón, Platón estaba en el sofá, mirando fijamente a la estantería.</p>
+   <p>Miramos nosotros también.</p>
+   <p>Nada.</p>
+   <p>Y entonces <em>maulló.</em></p>`;
+ const encargo=`<h2>Ahora jugáis los dos.</h2>
+   <p>En el móvil verás vuestra casa tal y como la ve Platón.</p>
+   <p>Cuando algo le llame la atención, mira a tu alrededor.</p>
+   <p>Puede que te toque levantarte del sofá e ir a buscarlo tú.</p>
    <div class="firma">Melchor, Gaspar y Baltasar</div>`;
 
  function pasar(texto){
@@ -95,8 +97,8 @@ const Carta=(()=>{
  </div>`;
  const planos=[
    '',
-   '<p>Platón quiso ayudarnos y acabó desperdigando las pistas de tu regalo por toda la casa.</p>',
-   '<p>Por suerte, recuerda dónde están.</p><p><i>O eso creemos.</i></p>'
+   '<p>Que conste que nosotros solo hemos preparado las pruebas y escondido las pistas.</p>',
+   '<p>Todo lo demás…</p><p><i>ya estaba así cuando llegamos.</i></p>'
  ];
 
  // La melodía empieza con el toque que abre el sobre. Se calla durante los pasos.
