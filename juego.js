@@ -7,7 +7,7 @@ const ensayos={
  cocina:{x:T.recibidor.puerta,y:0,z:-3.76,yaw:0,angle:Math.PI,pitch:.16},
  mascara:{x:-2.39,y:0,z:-3.86,yaw:Math.PI/2,angle:-Math.PI/2,pitch:.16},
  camara:{x:-.97,y:0,z:-2.09,yaw:.05,angle:Math.PI+.05,pitch:.23},
- plano:T.estudio,coches:T.coches,globo:T.globo,cascabeles:true,
+ plano:T.estudio,estrellas:T.coches,coches:T.coches,globo:T.globo,cascabeles:true,
  entrada:{x:3.16,y:0,z:-2.42,yaw:3.26,angle:.118,pitch:.18},
  puerta:{x:2.44,y:0,z:-3.84,yaw:-Math.PI/2,angle:Math.PI/2,pitch:.155},
  libros:{x:.24,y:0,z:-1.19,yaw:-.31,angle:2.86,pitch:.42},
@@ -16,6 +16,7 @@ const ensayos={
  espejos:{x:1.08,y:.905,z:-2.18,yaw:-1.19,angle:1.51,pitch:.47},
  redondo:{x:-.924,y:0,z:-3.32,yaw:.053,angle:Math.PI,pitch:.166}
 };
+const ensayoCielo=test&&rehearsal==='estrellas';
 const ensayoCarta=test&&rehearsal==='carta';
 const ensayoNariz=test&&rehearsal==='platon';
 const scenePreview=test&&(ensayoNariz||ensayoCarta||rehearsal==='mirada'||rehearsal==='florencia'||Object.prototype.hasOwnProperty.call(ensayos,rehearsal));
@@ -182,7 +183,7 @@ function go(name,despertar=false){
  if(g.stage==='found'&&['explore','vinyl','found','folio','balcon','vision','compra'].includes(name))T.prepare(g);
  clearTimeout(delay);if(cleanup)cleanup(name);cleanup=resizeWorld=solucionTemporal=null;advancing=false;
  if(dialog.open)dialog.close();$('#live').className='';
- scene=name;vigilarPantalla();
+ scene=name;vigilarPantalla();Tele.sincronizar();
  document.title=(name==='carta'?'Una carta de Oriente':'El teorema de Platón')+' · Noche de Reyes';
 
  if(name!=='reyes'&&name!=='cover'&&name!=='room'&&name!=='carta'){
@@ -372,7 +373,7 @@ function menu(){
  if(scene==='explore')Casa.stash();
  modal(test?'Partida de ensayo':'El teorema de Platón','',
  btn('close','Seguir')+(solucionTemporal?textbtn('resolver','Resolver al instante'):'')+
- (test?'':textbtn('tele','Tele del salón'))+textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
+ (test&&!ensayoCielo?'':textbtn('tele','Tele del salón'))+textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
 }
 function askRestart(){modal('¿Volver al principio?','<p>Se borrará el progreso de esta partida en este dispositivo.</p>',btn('new','Empezar de nuevo')+textbtn('close','Cancelar'))}
 function restart(){Disco.reiniciar();g=fresh();destinoCarta='intro';hasSave=false;
@@ -394,6 +395,7 @@ document.addEventListener('click',e=>{
   start(){if(scenePreview&&!ensayoCarta){
     if(rehearsal==='florencia'){go('viaje');return}
     Disco.reiniciar();g=fresh();T.prepare(g);
+    if(ensayoCielo){g.avatar={...T.coches};g.mensajera=true;go('premio');Tele.panel();return}
     if(rehearsal==='compra'){
       g.avatar={...ensayos.cuadros};g.sellos=[true,true];go('compra');return
     }
@@ -421,5 +423,9 @@ if(ensayoCast){
  document.head.append(css);
  T.prepare(g);g.avatar={...ensayos.libros};
  go('explore')
+}else if(ensayoCielo){
+ // El ensayo entra en el mismo volante sin leer ni escribir las partidas.
+ g.avatar={...T.coches};g.mensajera=true;
+ go('premio');Tele.panel()
 }else if(ensayoNariz)go('reyes');
 else go(primeraVisita()?(test?'carta':'reyes'):'cover');

@@ -118,7 +118,7 @@ const Firmamento = (() => {
   }
 
   // La prueba de cifras sigue admitiendo giros y se lee de arriba abajo.
-  const paso=.182;
+  const pasoCifras=.182;
   const huecos=[[-2,-2],[0,1],[1,-1],[2,0]];
   const tabla=['58132','32968','17495','86342','95617'];
   function visibles(giro){
@@ -182,7 +182,7 @@ const Firmamento = (() => {
     c.save();c.rotate(PI/4);estrella(c,0,0,40,oro);c.restore();
     estrella(c,0,0,79,oro);punto(c,0,0,7,'#161723');
     for(const [u,v] of huecos){
-      const x=u*paso*1000,y=v*paso*1000;
+      const x=u*pasoCifras*1000,y=v*pasoCifras*1000;
       c.beginPath();c.arc(x,y,74,0,vuelta);c.lineWidth=2.4;c.stroke();
       c.save();c.globalCompositeOperation='destination-out';punto(c,x,y,66,'#000');c.restore();
       c.beginPath();c.arc(x,y,67,0,PI);c.strokeStyle='#ffffff3d';c.stroke();c.strokeStyle=oro;
@@ -191,7 +191,7 @@ const Firmamento = (() => {
   }
 
   function montar(canvas,reyes,atlas){
-    const mapa=atlas?.tabla||tabla;
+    const mapa=atlas?.tabla||tabla,paso=atlas?.paso||pasoCifras;
     const c=canvas.getContext('2d',{alpha:false});
     const hojas=atlas?Cartulinas.crear(paso):{luna:recortar()};
     let w,h,ratio,fondo,lado,cx,cy,alto,ancho,centro,panorama;

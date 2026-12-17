@@ -14,6 +14,8 @@ canvas{height:95vh;width:95vh} video{position:absolute;inset:0;width:100%;height
 #noche{position:fixed;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 108%,#994f46,#322448 25%,#101930 52%,#030714 88%)}
 #noche img{position:absolute;width:100%;bottom:-1%;left:0}
 #noche b{position:absolute;top:31%;left:49%;font-size:7vh;animation:latido 5s ease-in-out infinite;color:#ffdf9a;text-shadow:0 0 4vh #ffb13e}
+#tapiz{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+#noche.cartaCeleste b{display:none}
 #noche i{position:absolute;top:0;left:0;width:20vw;height:3px;background:linear-gradient(90deg,transparent,#ffe9a8);opacity:0}
 #noche i:after{content:'✦';position:absolute;right:-2vh;top:-3vh;line-height:6vh;font-size:6vh;text-shadow:0 0 2vh gold}
 @keyframes latido{50%{transform:scale(.7);opacity:.54}}
@@ -27,7 +29,7 @@ main canvas{transition:transform .6s ease}
 </style>
 <main><canvas></canvas><video hidden playsinline preload="none" src="../cast/reyes.mp4?v=a4836f7f3f01"></video></main>
 <div id="sala" hidden></div>
-<div id="noche" hidden><b>✦</b><img alt="" src="../cast/reyes.svg"></div>
+<div id="noche" hidden><b>✦</b><img alt="" src="../cast/reyes.svg"><canvas hidden id="tapiz"></canvas></div>
 <div id="movil">Ahora mira tu móvil</div>
 <div id="info">✦ &nbsp; Platón &nbsp; ✦</div>
 <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
@@ -37,5 +39,7 @@ main canvas{transition:transform .6s ease}
 <script src="../cast/casa.js?v=59ee17f2ccf7"></script>
 <script src="cuadros.js?v=9a40414bbaa0"></script>
 <script src="galeria.js?v=d8647585d5e5"></script>
-<script src="tv.js?v=23ccb87d6261"></script>
+<script src="../cast/constelaciones.js?v=011d92528086"></script>
+<script src="cielo.js?v=c1eb915b73a8"></script>
+<script src="tv.js?v=5825faeeadd9"></script>
 </html>

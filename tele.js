@@ -6,6 +6,19 @@ const Tele=(()=>{
  let ctx,sesion,cargando=false,fallo=false,objetivo='wait',fase='',cara,transicion,detenerCharla;
  let espera=0,seq=0,ultima=0,ultimoEnvio=0,respuesta=0,segundos=0,ms=0,aviso='',inicio=0;
  const pendientes=new Map();
+ let tamano=null,ajuste,revision=0,receptorAntiguo=false;
+ function conCielo(){
+   return !!g.mensajera&&!g.parrilla&&!T.victoria(g)
+ }
+ function sincronizar(){
+   if(fase||scene==='cover'||scene==='reyes'||test&&!ensayoCielo)return;
+   const orden=conCielo()?'sky':'wait';
+   if(objetivo===orden)return;
+   objetivo=orden;
+   clearTimeout(ajuste);
+   if(sesion)enviar(orden==='wait'?'star':orden);
+   actualizar()
+ }
  // La partida y la preferencia de Cast tienen ciclos de vida independientes.
  const claveTV='platon-cast-B1A2DE0A';
  let anterior='',buscando=false,solicitada=false,plazo;
@@ -33,7 +46,7 @@ const Tele=(()=>{
  function portada(){
    const b=$('#volverTV');
    if(!b)return;
-   b.onclick=()=>sesion||!ctx?panel():conectar('wait');
+   b.onclick=()=>sesion||!ctx?panel():conectar(conCielo()?'sky':'wait');
    b.hidden=!anterior&&!sesion;
    b.textContent=sesion&&respuesta&&!caducada()?'Tele conectada':buscando||sesion?'Conectando…':'Reconectar tele'
  }
@@ -64,13 +77,13 @@ const Tele=(()=>{
    document.head.append(sdk);
    setTimeout(()=>{if(!ctx)window.__onGCastApiAvailable(false)},12000)
  }
- function enviar(action){
+ function enviar(action,datos={}){
    if(!sesion)return;
    const n=++seq;
    ultimoEnvio=performance.now();
-   pendientes.set(n,{action,t:ultimoEnvio});
+   pendientes.set(n,{action,t:ultimoEnvio,revision});
    if(pendientes.size>12)pendientes.delete(pendientes.keys().next().value);
-   sesion.sendMessage(channel,{seq:n,action}).catch(()=>{
+   sesion.sendMessage(channel,{seq:n,action,...datos}).catch(()=>{
      if(pendientes.has(n)){aviso='No ha llegado la orden. Comprueba la conexión.';actualizar()}
    })
  }
@@ -81,6 +94,7 @@ const Tele=(()=>{
    const restaurada=!solicitada;
    clearTimeout(plazo);buscando=solicitada=false;
    recordar(id);
+   tamano=null;receptorAntiguo=false;
    sesion=s;inicio=performance.now();respuesta=0;aviso='';segundos=0;
    sesion.addMessageListener(channel,recibir);
    if(restaurada&&fase==='sobre')fase='recuperando';
@@ -108,10 +122,10 @@ const Tele=(()=>{
  function perder(){
    if(!sesion)return;
    sesion.removeMessageListener(channel,recibir);
-   sesion=null;pendientes.clear();respuesta=0;
+   clearTimeout(ajuste);tamano=null;sesion=null;pendientes.clear();respuesta=0;
    if(['envio','video','recuperando'].includes(fase))fase='sobre';
    aviso='Se ha desconectado la tele.';
-   if(!fase&&scene!=='ending')toast('Tele desconectada. Puedes conectarla desde el menú.');
+   if(!fase&&!dialog.open&&scene!=='ending')toast('Tele desconectada. Puedes conectarla desde el menú.');
    actualizar()
  }
  function recibir(ns,raw){
@@ -120,15 +134,25 @@ const Tele=(()=>{
    const p=pendientes.get(m?.seq);
    if(!p||!sesion||m.seq<=ultima)return;
    pendientes.delete(m.seq);ultima=m.seq;
-   respuesta=performance.now();ms=Math.round(respuesta-p.t);segundos=m.uptime;espera=m.waitSeconds;
+   respuesta=performance.now();ms=Math.round(respuesta-p.t);segundos=m.uptime;espera=m.scene==='sky'?null:m.waitSeconds;
    if(p.action==='ping'&&aviso.startsWith('No ha llegado'))aviso='';
    if(m.issue){aviso=m.issue;actualizar();return}
    if(m.uptime===undefined){aviso='Desconecta y vuelve a elegir la tele para cargar la actualización.';actualizar();return}
+   if(p.action==='sky'&&m.scene!=='sky'&&objetivo==='sky'){
+     receptorAntiguo=true;
+     aviso='Desconecta y vuelve a elegir la tele para cargar las constelaciones.';
+   }
+   if(m.scene==='sky'&&Number.isFinite(m.skySize)&&p.revision===revision){
+     receptorAntiguo=false;tamano=m.skySize;
+     const barra=$('#tamanoTV');
+     if(barra&&document.activeElement!==barra)barra.value=tamano;
+     medida();
+   }
    if(fase==='recuperando'){
      if(m.scene==='cat'||m.scene==='film')fase='video';
      else fase='sobre';
    }
-   if(p.action==='star'&&m.scene==='wait')aviso='Estrella enviada · '+ms+' ms';
+   if(p.action==='star'&&m.scene==='wait'&&aviso==='Esperando a la tele…')aviso='Estrella enviada · '+ms+' ms';
    if(fase==='envio'&&m.scene==='film'){fase='video';aviso=''}
    if(fase==='envio'&&p.action==='ping'&&m.scene!=='film'&&!aviso){
      aviso='El vídeo no ha arrancado. Desconecta y vuelve a elegir la tele.'
@@ -136,7 +160,9 @@ const Tele=(()=>{
    if(fase==='video'&&m.scene==='cat'){fase='nariz';aviso='';mostrarCara()}
    // Si se perdió el aviso, repetirlo sin volver a activar el gesto de la nariz.
    if(fase==='charla'&&p.action==='ping'&&m.scene==='cat'&&m.phone===false)enviar('phone');
-   if(!fase&&objetivo==='wait'&&m.scene!=='wait'&&p.action==='ping'&&scene!=='cover')enviar('wait');
+   // Tras una reconexión se restaura el progreso sin reiniciar una animación en curso.
+   if(!fase&&p.action==='ping'&&!document.hidden&&scene!=='cover'&&
+       (objetivo==='wait'||objetivo==='sky')&&m.scene!==objetivo&&!receptorAntiguo)enviar(objetivo);
    actualizar()
  }
  function caducada(){return sesion&&performance.now()-(respuesta||inicio)>(fase?10000:26000)}
@@ -163,11 +189,16 @@ const Tele=(()=>{
    boton.textContent=ctx?'Conectar a la tele':fallo?'Cast no disponible':'Buscando la tele…';
    salir.hidden=!sesion;
    const tiempo=t=>Math.floor(t/60)+' min '+t%60+' s';
-   estado.textContent=!sesion?(fallo?'Cast no está disponible en este navegador.':aviso||'Puedes conectar la tele sin reiniciar la partida.'):
+   estado.textContent=!sesion?(fallo?'Cast no está disponible en este navegador.':aviso||(ensayoCielo?'Prueba el cielo y el volante sin cambiar tu partida.':'Puedes conectar la tele sin reiniciar la partida.')):
      caducada()?'Sin respuesta':!respuesta?'Esperando respuesta…':segundos===undefined?'Actualiza la conexión':
+     objetivo==='sky'&&tamano!==null?'Constelaciones en la tele':
      'Tele conectada · '+tiempo(segundos)+' · '+ms+' ms'+(espera!=null?' · En espera '+tiempo(espera):'');
+   estado.hidden=ensayoCielo&&estado.textContent==='Constelaciones en la tele';
    $('#avisoTV').textContent=sesion?problema:'';
-   $('#estrellaTV').hidden=!sesion;
+   const mapa=objetivo==='sky';
+   $('#estrellaTV').hidden=!sesion||receptorAntiguo;
+   $('#estrellaTV').textContent=mapa?'Repetir constelaciones':'Lanzar una estrella';
+   $('#escalaTV').hidden=!sesion||!mapa||tamano===null||receptorAntiguo;
  }
  function pulso(forzar=false){
    if(!sesion)return;
@@ -244,17 +275,49 @@ const Tele=(()=>{
    }
    return ()=>{clearTimeout(transicion);detenerCharla?.();detenerCharla=null;cara?.dispose();cara=null;fase='';objetivo='wait'}
  }
+ function medida(){
+   const etiqueta=$('#medidaTV');
+   if(etiqueta)etiqueta.textContent=(Number($('#tamanoTV').value)/10).toFixed(1).replace('.',',')+' %';
+ }
+ function ajustar(valor){
+   const barra=$('#tamanoTV');
+   barra.value=valor;medida();
+   const size=Number(barra.value);
+   clearTimeout(ajuste);
+   const id=++revision;
+   ajuste=setTimeout(()=>{
+     if(sesion&&objetivo==='sky'&&id===revision)enviar('sky',{size})
+   },75);
+ }
  function panel(){
-   modal('La tele del salón','<p id="estadoTV" role="status"></p><p id="avisoTV"></p>',
-     '<button class="primary" id="conectarTV">Conectar a la tele</button><button class="primary" id="estrellaTV" hidden>Lanzar una estrella</button><button class="text" id="salirTV" hidden>Desconectar</button>'+btn('close','Seguir jugando','text'));
-   $('#conectarTV').onclick=()=>conectar('wait');
+   const orden=conCielo()?'sky':'wait';
+   if(objetivo!==orden){objetivo=orden;if(sesion)enviar(orden)}
+   modal(ensayoCielo?'Constelaciones en la tele':'La tele del salón',
+     `<p id="estadoTV" role="status"></p><p id="avisoTV"></p>
+      <section id="escalaTV" hidden>
+       <label for="tamanoTV">Lado del cuadrado <output id="medidaTV"></output></label>
+       <div><button class="circle" id="menosTV" aria-label="Reducir cuadrado">−</button>
+       <input id="tamanoTV" type="range" min="80" max="450" step="1" value="${tamano||175}">
+       <button class="circle" id="masTV" aria-label="Ampliar cuadrado">+</button></div>
+       <p>Haz coincidir las cuatro esquinas con las de la cartulina.</p>
+      </section>`,
+     '<button class="primary" id="conectarTV">Conectar a la tele</button><button class="primary" id="estrellaTV" hidden>Lanzar una estrella</button><button class="text" id="salirTV" hidden>Desconectar</button>'+btn('close',ensayoCielo&&$('.gp')?.dataset.fase==='volante'?'Al volante':'Seguir jugando','text'));
+   medida();
+   $('#menosTV').onclick=()=>ajustar(Number($('#tamanoTV').value)-1);
+   $('#masTV').onclick=()=>ajustar(Number($('#tamanoTV').value)+1);
+   $('#tamanoTV').oninput=e=>ajustar(e.target.value);
+   $('#conectarTV').onclick=()=>conectar(objetivo);
    $('#salirTV').onclick=desconectar;
-   $('#estrellaTV').onclick=()=>{aviso='Esperando a la tele…';enviar('star');actualizar()};
+   $('#estrellaTV').onclick=()=>{
+     if(objetivo==='sky'){aviso='';enviar('sky',{replay:true})}
+     else{aviso='Esperando a la tele…';enviar('star')}
+     actualizar()
+   };
    aviso='';cargar();pulso(true);actualizar()
  }
  function alVolver(){
    if(hasSave&&!g.completed)recuperar();
    portada()
  }
- return {abrir,panel,alVolver}
+ return {abrir,panel,alVolver,sincronizar,conCielo}
 })();

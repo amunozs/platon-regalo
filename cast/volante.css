@@ -5,7 +5,7 @@
   margin:0;user-select:none;-webkit-user-select:none;animation:entrar .28s both
 }
 #garaje::backdrop{background:#050916}
-#puesto,#recta,#vitrina{position:absolute;inset:0;width:100%;height:100%}
+#gpCabina,#recta,#vitrina{position:absolute;inset:0;width:100%;height:100%}
 #recta{pointer-events:none}
 #garaje button{font-weight:bold;text-shadow:0 2px 3px #0005}
 #garaje button.oro{text-shadow:none}
@@ -45,17 +45,17 @@
 .pulsador:after{height:79%;background:linear-gradient(160deg,#33465c,#060b15 73%);box-shadow:0 0 0 1px #0e0e0f,inset 0 1px 1px #8da3b8}
 .pulsador img{height:62%;width:62%;position:relative;object-fit:contain;z-index:1;pointer-events:none}
 .pulsador.toque:after,.pulsador:active:after{box-shadow:inset 0 0 12px var(--anillo),0 0 13px var(--anillo)}
-#aviso{margin:0 0 12px;min-height:2.9em;max-width:min(91vw,460px);display:grid;align-content:center;font-size:clamp(15px,2.1vh,18px);font-weight:bold;color:#faecd3;text-shadow:0 2px 7px black;text-wrap:balance}
+#garaje #aviso{margin:0 0 12px;min-height:2.9em;max-width:min(91vw,460px);display:grid;align-content:center;font-size:clamp(15px,2.1vh,18px);font-weight:bold;color:#faecd3;text-shadow:0 2px 7px black;text-wrap:balance}
 #contacto{display:flex;gap:14px;justify-content:center}
 #borrar,#arrancar{min-height:50px;padding:0 22px}
-#puesto.error #aviso{color:#ffac93}
-#puesto.error #secuencia{background:#7d262b8a;animation:temblor .21s linear 2}
-#puesto.encendido #recta{animation:salida 2.45s both}
+#gpCabina.error #aviso{color:#ffac93}
+#gpCabina.error #secuencia{background:#7d262b8a;animation:temblor .21s linear 2}
+#gpCabina.encendido #recta{animation:salida 2.45s both}
 @keyframes salida{0%,62%{transform:none;filter:blur(0)}100%{transform:scale(1.7);transform-origin:50% 32%;filter:blur(3px)}}
-#puesto.encendido #secuencia{background:#076c5966;box-shadow:0 0 22px #55f8c933}
-#puesto.encendido #aro{animation:temblor .115s linear infinite}
-#puesto.encendido .barra,#puesto.encendido #contacto{opacity:0;pointer-events:none}
-#puesto.encendido #aviso{color:#89ffda;letter-spacing:.07em}
+#gpCabina.encendido #secuencia{background:#076c5966;box-shadow:0 0 22px #55f8c933}
+#gpCabina.encendido #aro{animation:temblor .115s linear infinite}
+#gpCabina.encendido .barra,#gpCabina.encendido #contacto{opacity:0;pointer-events:none}
+#gpCabina.encendido #aviso{color:#89ffda;letter-spacing:.07em}
 #vitrina{background:radial-gradient(ellipse at 50% 46%,#275489,#122749 45%,#060b1e 78%);animation:entrar .32s both}
 #vitrina:before{content:'';position:absolute;inset:0;background:repeating-radial-gradient(circle at center,transparent 0 57px,#a4d5ff19 58px,transparent 59px 83px);mask-image:linear-gradient(transparent,#000 38%,#000 62%,transparent)}
 #cabecera,#herramientas{position:absolute;left:0;right:0;display:grid;justify-items:center}
@@ -71,7 +71,7 @@
   #tablero{inset:0;display:block}
   #aro{position:absolute;bottom:11%;width:min(65vw,105vh,930px);left:50%;translate:-50% 0}
   .barra{z-index:1}
-  #aviso{position:absolute;bottom:1.9%;min-height:2em;font-size:clamp(14px,2.1vh,18px);width:62%;max-width:620px;left:50%;transform:translateX(-50%);margin:0}
+  #garaje #aviso{position:absolute;bottom:1.9%;min-height:2em;font-size:clamp(14px,2.1vh,18px);width:62%;max-width:620px;left:50%;transform:translateX(-50%);margin:0}
   #contacto{position:absolute;bottom:var(--abajo);left:var(--borde);right:var(--borde);justify-content:space-between;pointer-events:none}
   #contacto button{min-height:44px;font-size:15px;padding:0 13px;pointer-events:auto}
   #cabecera,#herramientas{width:25%;left:auto;right:2%;top:17%;align-content:center}
@@ -83,7 +83,7 @@
 @media(max-height:650px) and (max-aspect-ratio:6/5){
   #tablero{bottom:var(--abajo)}
   #aro{width:min(102vw,70vh)}
-  #aviso{margin-bottom:5px}
+  #garaje #aviso{margin-bottom:5px}
   #herramientas{bottom:var(--abajo);gap:6px}
   #cabecera{top:var(--arriba)}
   #maqueta{height:56%}
@@ -91,7 +91,7 @@
 @media(min-aspect-ratio:6/5) and (max-width:780px){
   #contacto button svg,#herramientas button svg{display:none}
   #herramientas button{font-size:14px;padding:0 10px}
-  #aviso{width:56%}
+  #garaje #aviso{width:56%}
   #cabecera .etiqueta{letter-spacing:.065em;font-size:11px}
   #cabecera h2{font-size:20px}
   #contacto button{padding:0 12px}
@@ -100,11 +100,11 @@
   #cabecera{top:10%}#herramientas{bottom:9%}
 }
 @media(prefers-reduced-motion:reduce){
-  #garaje,#aro,#puesto.encendido #aro,#puesto.encendido #recta,#puesto.error #secuencia,#secuencia img,#vitrina{animation:none}
+  #garaje,#aro,#gpCabina.encendido #aro,#gpCabina.encendido #recta,#gpCabina.error #secuencia,#secuencia img,#vitrina{animation:none}
 }
-#puesto.buscar #verCoche{background:#ffdc94;color:#131d2b;text-shadow:none;box-shadow:0 0 18px #ffa6474d}
-#puesto.buscar #verCoche svg{color:inherit}
-#puesto.buscar .pulsador{opacity:.7}
+#gpCabina.buscar #verCoche{background:#ffdc94;color:#131d2b;text-shadow:none;box-shadow:0 0 18px #ffa6474d}
+#gpCabina.buscar #verCoche svg{color:inherit}
+#gpCabina.buscar .pulsador{opacity:.7}
 
 /* Las dos cartulinas tienen el mismo marco en las tres vistas. */
 #rotulo{

@@ -1,15 +1,79 @@
 'use strict';
-// Ensayo de las dos pistas físicas. La vista del piloto y la maqueta no acceden a la partida.
-function crearCabina({atlas,poco,campana,final,motor}){
+// El volante se comparte con la demo. Solo el ensayo de las cartulinas incluye
+// una vitrina virtual. En casa se mira bajo el coche de verdad.
+function crearCabina({atlas,poco,campana,final,motor,acierto}){
   const $=id=>document.getElementById(id);
   const {min,max,sin,cos,PI}=Math;
   const suave=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
-  const box=$('garaje'),puesto=$('puesto'),vitrina=$('vitrina'),aviso=$('aviso');
+  const box=$('garaje'),puesto=$('gpCabina'),vitrina=$('vitrina');
+  puesto.insertAdjacentHTML('beforeend',`
+      <div id="tablero">
+        <div id="aro">
+          <svg id="chasis" viewBox="0 0 560 364" aria-hidden="true">
+            <defs>
+              <linearGradient id="titanio" x1="0" x2=".28" y1="0" y2="1">
+                <stop stop-color="#f0ebc9"/><stop offset=".08" stop-color="#54677b"/><stop offset=".21" stop-color="#131a26"/><stop offset=".52" stop-color="#5a7189"/><stop offset=".72" stop-color="#1b1e2b"/><stop offset="1" stop-color="#080c11"/>
+              </linearGradient>
+              <linearGradient id="caucho" x2="1" y2=".23">
+                <stop stop-color="#05080e"/><stop offset=".12" stop-color="#293446"/><stop offset=".38" stop-color="#101721"/><stop offset=".74" stop-color="#080a10"/><stop offset="1" stop-color="#374053"/>
+              </linearGradient>
+              <pattern id="carbono" patternUnits="userSpaceOnUse" width="12" height="12" patternTransform="rotate(32)">
+                <rect width="12" height="12" fill="#12171e"/>
+                <path d="M0 0h6v6H0ZM6 6h6v6H6Z" fill="#1e252d"/>
+                <path d="M2 0v6m2-6v6m4 0v6m2-6v6" stroke="#516174" stroke-width=".65" opacity=".35"/>
+              </pattern>
+              <linearGradient id="barniz" x1=".2" y1="0" x2=".4" y2="1">
+                <stop stop-color="#c1d9ff" stop-opacity=".2"/><stop offset=".29" stop-color="#6a87b6" stop-opacity=".03"/><stop offset="1" stop-color="#060811" stop-opacity=".62"/>
+              </linearGradient>
+              <g id="perno">
+                <circle r="8" fill="#02040a"/><circle r="5.6" fill="url(#titanio)" stroke="#8194a1" stroke-width=".8"/>
+                <path d="M-3 0-1.6-2.6H1.5L3 0 1.5 2.6h-3Z" fill="#0b0c11"/>
+              </g>
+              <g id="grip">
+                <path d="M105 67Q56 24 29 82L16 108 28 148 87 166 75 119 110 104Z" fill="url(#titanio)" stroke="#0a0a13" stroke-width="8"/>
+                <path d="M99 77Q37 3 19 103Q1 182 18 261Q29 328 70 309L121 281 103 243 71 249Q56 211 73 171L60 128Z" fill="url(#caucho)" stroke="#05080d" stroke-width="8"/>
+                <path d="M80 66Q37 23 25 107Q11 218 31 275" fill="none" stroke="#737d8b" stroke-width="2"/>
+                <path d="M54 77Q39 121 39 166Q34 238 54 286" fill="none" stroke="#647284" stroke-dasharray="4 5" stroke-width="1.5"/>
+                <path d="M23 92Q46 81 72 102L66 123Q41 105 19 113Z" fill="#0d98e5"/>
+                <path d="M19 113Q45 105 66 123L65 129Q41 113 18 120Z" fill="#f3c622"/>
+                <path d="M24 267L54 259 57 267 26 276Z" fill="#fdc631"/>
+              </g>
+              <path id="perfil" d="M121 35Q140 19 182 18L378 18Q420 19 439 35L480 78Q502 97 491 135L482 179 494 252Q498 288 466 304L381 338Q365 346 333 346H227Q195 346 179 338L94 304Q62 288 66 252L78 179 69 135Q58 97 80 78Z"/>
+            </defs>
+            <use href="#grip"/><use href="#grip" transform="translate(560 0) scale(-1 1)"/>
+            <use href="#perfil" transform="translate(0 7)" fill="#040608" stroke="#000" stroke-width="8"/>
+            <use href="#perfil" fill="url(#carbono)" stroke="url(#titanio)" stroke-width="9"/>
+            <use href="#perfil" fill="url(#barniz)" stroke="#030814" stroke-width="2"/>
+            <rect x="131" y="12" width="298" height="40" rx="18" fill="#080b12" stroke="url(#titanio)" stroke-width="4"/>
+            <rect x="96" y="59" width="368" height="79" rx="12" fill="#020610" stroke="url(#titanio)" stroke-width="4"/>
+            <rect x="103" y="66" width="354" height="65" rx="8" fill="#071729" stroke="#214869" stroke-width="2"/>
+            <path d="M378 70V127" stroke="#6da4c8" stroke-opacity=".6" stroke-width="2"/>
+            <g fill="#dbe4e9" font-family="system-ui,sans-serif" font-weight="800" text-anchor="middle" font-size="16" letter-spacing="3">
+              <text x="280" y="332">RENAULT</text>
+            </g>
+            <path d="M145 315 195 324 207 331 147 320Z M415 315 365 324 353 331 413 320Z" fill="#05a5ff"/>
+            <path d="M190 319 211 323 219 331 209 331Z M370 319 349 323 341 331 351 331Z" fill="#ffda40"/>
+            <use href="#perno" x="85" y="107"/><use href="#perno" x="475" y="107"/>
+            <use href="#perno" x="83" y="247"/><use href="#perno" x="477" y="247"/>
+            <use href="#perno" x="118" y="295"/><use href="#perno" x="442" y="295"/>
+          </svg>
+          <div id="rpm" aria-hidden="true"></div>
+          <div id="secuencia" role="img"></div>
+          <div id="botonera" role="group" aria-label="Constelaciones"></div>
+        </div>
+        <p id="aviso" role="status"></p>
+        <div id="contacto">
+          <button id="borrar"><svg viewBox="0 0 24 24"><path d="M9 5h12v14H9l-7-7zM11 9l6 6m-6 0 6-6"/></svg>Borrar</button>
+          <button id="arrancar" class="oro"><svg viewBox="0 0 24 24"><path d="M12 2v10M7 5a9 9 0 1 0 10 0"/></svg>Arrancar</button>
+        </div>
+      </div>
+  `);
+  const aviso=$('aviso');
   const lienzo=$('maqueta'),pista=$('recta');
   const leds=[],casillas=[];
   const clave=Cartulinas.clave(atlas);
   let cadena='',fallo=false,marcha=false,inicio=0,fotograma;
-  let vista,accion=null,angulo=0,objetivo=0,desde=0,inspeccionado=false;
+  let vista,accion=null,angulo=0,objetivo=0,desde=0,inspeccionado=!vitrina;
   const momento=()=>performance.now()/1000;
 
   // Amanecer desde el asiento. Los cinco semáforos se encienden al dar el contacto.
@@ -204,41 +268,43 @@ function crearCabina({atlas,poco,campana,final,motor}){
     lienzo.setAttribute('aria-label','Renault de Fernando Alonso');
     angulo=objetivo=0;orientar(0);$('voltear').focus();
   }
-  $('verCoche').onclick=verCoche;
-  $('voltear').onclick=()=>orientar(1-objetivo);
-  lienzo.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
-  lienzo.addEventListener('pointerdown',e=>{
-    if(!e.isPrimary||e.button!==0)return;
-    cancelAnimationFrame(fotograma);lienzo.setPointerCapture(e.pointerId);
-    accion={id:e.pointerId,x:e.clientX,y:e.clientY,a:angulo,fin:objetivo};
-  });
-  lienzo.addEventListener('pointermove',e=>{
-    if(accion?.id!==e.pointerId)return;
-    const dx=e.clientX-accion.x,dy=e.clientY-accion.y;
-    const d=Math.hypot(dx,dy)/min(lienzo.clientWidth,lienzo.clientHeight);
-    angulo=min(1,max(0,accion.a+(accion.fin?-1:1)*d*2.35));pintarCoche(angulo);
-  });
-  function soltar(e){
-    if(accion?.id!==e.pointerId)return;
-    const f=accion.fin;accion=null;
-    const vuelta=Math.abs(angulo-f);
-    orientar(e.type==='pointerup'&&(vuelta>.32||vuelta<.045)?1-f:f);
+  if(vitrina){
+    $('verCoche').onclick=verCoche;
+    $('voltear').onclick=()=>orientar(1-objetivo);
+    lienzo.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+    lienzo.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0)return;
+      cancelAnimationFrame(fotograma);lienzo.setPointerCapture(e.pointerId);
+      accion={id:e.pointerId,x:e.clientX,y:e.clientY,a:angulo,fin:objetivo};
+    });
+    lienzo.addEventListener('pointermove',e=>{
+      if(accion?.id!==e.pointerId)return;
+      const dx=e.clientX-accion.x,dy=e.clientY-accion.y;
+      const d=Math.hypot(dx,dy)/min(lienzo.clientWidth,lienzo.clientHeight);
+      angulo=min(1,max(0,accion.a+(accion.fin?-1:1)*d*2.35));pintarCoche(angulo);
+    });
+    function soltar(e){
+      if(accion?.id!==e.pointerId)return;
+      const f=accion.fin;accion=null;
+      const vuelta=Math.abs(angulo-f);
+      orientar(e.type==='pointerup'&&(vuelta>.32||vuelta<.045)?1-f:f);
+    }
+    for(const nombre of ['pointerup','pointercancel','lostpointercapture'])lienzo.addEventListener(nombre,soltar);
+    function volver(){
+      cancelAnimationFrame(fotograma);accion=null;
+      puesto.hidden=false;vitrina.hidden=true;
+      recta();actualizar();$('verCoche').focus();
+    }
+    $('alVolante').onclick=volver;
+    $('verCielo').onclick=()=>{if(!marcha)box.close()};
+    box.addEventListener('cancel',e=>{
+      if(marcha||!vitrina.hidden)e.preventDefault();
+      if(!vitrina.hidden)volver();
+    });
   }
-  for(const nombre of ['pointerup','pointercancel','lostpointercapture'])lienzo.addEventListener(nombre,soltar);
-  function volver(){
-    cancelAnimationFrame(fotograma);accion=null;
-    puesto.hidden=false;vitrina.hidden=true;
-    recta();actualizar();$('verCoche').focus();
-  }
-  $('alVolante').onclick=volver;
-  $('verCielo').onclick=()=>{if(!marcha)box.close()};
-  box.addEventListener('cancel',e=>{
-    if(marcha||!vitrina.hidden)e.preventDefault();
-    if(!vitrina.hidden)volver();
-  });
   const tamano=new ResizeObserver(()=>{
-    if(!box.open)return;
-    if(vitrina.hidden)recta();else pintarCoche(angulo);
+    if(!box.offsetWidth)return;
+    if(!vitrina||vitrina.hidden)recta();else pintarCoche(angulo);
   });tamano.observe(box);
 
   function imagen(id){
@@ -262,7 +328,7 @@ function crearCabina({atlas,poco,campana,final,motor}){
     }
   }
   function exito(){
-    marcha=true;inicio=momento();actualizar();
+    marcha=true;inicio=momento();acierto?.();actualizar();
     acelerar();navigator.vibrate?.([20,70,23]);
     let prev=-1;
     const animar=()=>{
@@ -274,7 +340,8 @@ function crearCabina({atlas,poco,campana,final,motor}){
       const n=t>1.55?15:Math.ceil(3+min(1,t/1.49)*12);
       leds.forEach((v,i)=>v.classList.toggle('luz',i<n));
       if(t>(poco?.55:2.31)){
-        box.close();final();
+        if(vitrina)box.close();else box.hidden=true;
+        final();
       }else fotograma=requestAnimationFrame(animar);
     };animar();
   }
@@ -291,7 +358,7 @@ function crearCabina({atlas,poco,campana,final,motor}){
     aviso.textContent=marcha?'Motor en marcha':fallo?'Secuencia incorrecta. Vuelve a intentarlo.':
       n===5?'Todo listo para el arranque.':
       n===4&&!inspeccionado?'Falta la quinta estrella.':
-      n===4?'Falta el símbolo de la maqueta.':
+      n===4?(vitrina?'Falta el símbolo de la maqueta.':'Falta la quinta estrella.'):
       '¿En qué orden brillan las estrellas?';
   }
   for(let i=0;i<15;i++)leds.push($('rpm').appendChild(document.createElement('i')));
@@ -320,12 +387,17 @@ function crearCabina({atlas,poco,campana,final,motor}){
   };
   function reiniciar(){
     cancelAnimationFrame(fotograma);
-    if(box.open)box.close();cadena='';marcha=fallo=inspeccionado=false;
+    if(vitrina&&box.open)box.close();
+    if(!vitrina)box.hidden=true;
+    cadena='';marcha=fallo=false;inspeccionado=!vitrina;
     accion=null;angulo=objetivo=0;actualizar();
   }
   function abrir(){
-    puesto.hidden=false;vitrina.hidden=true;box.showModal();
+    puesto.hidden=false;
+    if(vitrina){vitrina.hidden=true;box.showModal()}else box.hidden=false;
     recta();actualizar();campana(285,.37,.11);
   }
-  return {abrir,reiniciar,abierta:()=>box.open};
+  return {abrir,reiniciar,abierta:()=>vitrina?box.open:!box.hidden,
+    cerrar(){cancelAnimationFrame(fotograma);tamano.disconnect();box.hidden=true}
+  };
 }

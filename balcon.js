@@ -572,7 +572,7 @@ function balcon(){
      if(al(.94)){aleteo();tone(35,.33,.23);tone(48,.17,.12)}
      if(al(1.34))aleteo();
      if(al(2.42))tone(68,.42,.085);
-     if(al(4.32))chime(1);
+     if(al(4.32)){chime(1);Tele.sincronizar()}
      if(gesto.toques.some(al)){tone(97,.112,.12);tone(78,.096,.073,0,'triangle')}
      if(al(gesto.miau))Surco.play('miau',.95);
      if(t>=gesto.espera)pasar('suelo')

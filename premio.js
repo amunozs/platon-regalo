@@ -32,13 +32,12 @@ function premio(){
      </div>
    </div>
    <nav class="goSalon">${circle('discWalk','back','Volver al estudio')}</nav>
-   <header class="gpNombre"><span class="kicker">Renault · Nº 5</span><h2>Fernando Alonso</h2></header>
-   <form id="bajos" hidden autocomplete="off">
-    <label for="serie">Código</label>
-    <input id="serie" inputmode="numeric" pattern="[0-9]{4}" aria-describedby="gpError" placeholder="····" required type="text" maxlength="4" autocomplete="off">
-    <button aria-label="Comprobar código" type="submit">${giro(-1)}</button>
-   </form>
-   <span id="gpError" role="status"></span>
+   <div id="garaje" hidden>
+    <article id="gpCabina" aria-label="Volante de Fernando Alonso">
+      <canvas id="recta" aria-hidden="true"></canvas>
+      ${Tele.conCielo()?'<button class="mini" id="gpTele" data-a="tele">'+ico('sparkle')+'Tele</button>':''}
+    </article>
+   </div>
    <section id="gpEmision" hidden>
      <div class="gpTitulo"><small>Circuito de casa</small><h2>Gran Premio<br>de Vallecas</h2><b>1 vuelta</b></div>
      <div id="gpPiloto" aria-live="polite"></div>
@@ -51,24 +50,23 @@ function premio(){
     <button data-dir="1" aria-label="Derecha">${giro(-1)}</button>
    </div>
    <div id="gpPanel" hidden></div></section>`;
- const root=$('.gp'),form=$('#bajos'),input=$('#serie'),panel=$('#gpPanel'),mandos=$('#gpMandos'),marcador=$('#gpMarcador');
- const puesto=$('#puesto'),vuelta=$('#vuelta'),error=$('#gpError');
+ const root=$('.gp'),panel=$('#gpPanel'),mandos=$('#gpMandos'),marcador=$('#gpMarcador');
+ const puesto=$('#puesto'),vuelta=$('#vuelta');
  g.juntoACoches=true;save();
- let fase='vuelo',motor,soporte,origen,cam,visor,circuito,pista,p,oscilador,volumen;
+ let fase='vuelo',cabina,motor,soporte,origen,cam,visor,circuito,pista,p,oscilador,volumen;
  let tiempo=0,celebracion=0,resto=0,cuenta=0,luces=0,ultimo=0;
  const conTema=()=>['previa','parrilla','luces','carrera'].includes(fase);
  const mando=new Map();
  function faseNueva(f){
    fase=root.dataset.fase=f;
-   form.hidden=f!=='codigo';
+   if(f!=='volante'&&cabina){cabina.cerrar();cabina=null}
    emision.hidden=f!=='parrilla';
    tabla.hidden=!['luces','carrera'].includes(f);
    if(!conTema())tema?.pause();
    panel.hidden=!['previa','fin','telemetria'].includes(f);
    marcador.hidden=mandos.hidden=!['luces','carrera'].includes(f);
-   error.textContent='';
    solucionTemporal=f==='telemetria'||f==='victoria'?null:()=>{
-     g.parrilla=true;g.ganoGP=true;save();
+     g.parrilla=true;g.ganoGP=true;save();Tele.sincronizar();
      if(volumen)volumen.gain.value=0;
      telemetria(true)
    };
@@ -90,26 +88,27 @@ function premio(){
  on(window,'keydown',e=>{
    if(dialog.open)return;
    if(e.key==='Escape'){leavePuzzle();return}
-   if(fase==='codigo'||e.repeat)return;
+   if(fase==='volante'||e.repeat)return;
    if((e.key==='Enter'||e.code==='Space')&&(fase==='previa'||fase==='fin')&&e.target===document.body){e.preventDefault();salida();return}
    if(e.code in teclado&&!mandos.hidden){e.preventDefault();pulsar(e.code,teclado[e.code])}
  });
  on(window,'keyup',e=>pulsar(e.code));
  on(window,'blur',soltar);on(document,'visibilitychange',soltar);
  on(document,'click',e=>{if(e.target.closest('[data-a="menu"]'))soltar()});
- on(input,'input',()=>{input.value=input.value.replace(/[^0-9]/g,'');error.textContent='';input.removeAttribute('aria-invalid')});
- on(form,'submit',e=>{
-   e.preventDefault();init();
-   if(fase!=='codigo')return;
-   if(!Parrilla.acepta(input.value)){
-     input.setAttribute('aria-invalid','true');input.select();
-     error.textContent='El código no coincide';tone(42,.28,.14);
-     if(motion)input.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:120,iterations:2});
-     return
-   }
-   input.blur();g.parrilla=true;save();chord();
-   previa()
- });
+ function volante(){
+   restaurar();faseNueva('volante');
+   cabina=crearCabina({
+     atlas:Constelaciones,poco:!motion,
+     campana(f,d,v,lag){init();tone(69+12*Math.log2(f/440),d,v*.55,lag)},
+     motor(){init();return sound&&audio?{audio,bus:master}:null},
+     acierto(){
+       // Guardar al pulsar Arrancar, incluso si se cierra durante los semáforos.
+       g.parrilla=true;save();Tele.sincronizar()
+     },
+     final:previa
+   });
+   cabina.abrir()
+ }
  on(panel,'click',e=>{
    if(e.target.closest('#gpSalir')){init();salida()}
    if(e.target.closest('#gpRepetir')){init();previa()}
@@ -125,6 +124,7 @@ function premio(){
    if(probarParrilla)previa();
    else if(telemetriaDisponible())telemetria();
    else if(g.parrilla)previa();
+   else if(ensayoCielo)volante();
    else if(motion){tone(62,.64,.085,.38);tone(69,.8,.075,.63);tone(78,.93,.06,1.08)}
  }
  function ease(a,b,t){const u=min(1,max(0,(t-a)/(b-a)));return u*u*(3-2*u)}
@@ -155,7 +155,7 @@ function premio(){
      c.fillStyle='rgba(12,21,38,'+(t<1.29?ease(1.08,1.29,t):1-ease(1.29,1.53,t))+')';
      c.fillRect(0,0,w,h)
    }
-   if(t>=3.37&&fase==='vuelo')faseNueva('codigo');
+   if(t>=3.95&&fase==='vuelo')volante();
    return {mundo:aislado?visor:scene3,cam}
  }
  function restaurar(){
@@ -396,8 +396,8 @@ function premio(){
  function absLateral(){return Math.abs(p.l)>Parrilla.ancho-.35}
  function frame(dt,w,h,c){
    tiempo+=dt;c.clearRect(0,0,w,h);
-   if(fase==='previa')return {mundo:visor,cam};
-   if(fase==='codigo'||fase==='vuelo')return maquetaEnVuelo(w,h,c);
+   if(fase==='previa'||fase==='volante')return {mundo:visor,cam};
+   if(fase==='vuelo')return maquetaEnVuelo(w,h,c);
    if(fase==='parrilla')return presentar(dt,w,h,c);
    const teclas=[...mando.values()],freno=teclas.includes(0),dir=+teclas.includes(1)-teclas.includes(-1);
    if(fase==='luces'||fase==='carrera'){
@@ -452,7 +452,7 @@ function premio(){
  registerExit();
  const stop=Casa.start('premio',{frame,iniciar});
  cleanup=()=>{
-   observarMenu.disconnect();
+   cabina?.cerrar();observarMenu.disconnect();
    if(tema){tema.pause();tema.removeAttribute('src');tema.load()}
    abort.abort();oscilador?.stop();volumen?.disconnect();stop();restaurar();circuito?.dispose();unregisterExit()
  }

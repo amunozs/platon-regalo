@@ -15,13 +15,6 @@ const Parrilla=(()=>{
  const alonso=pilotos.at(-1);
  const cajones=pilotos.map((piloto,i)=>({piloto,d:-3-i*31/(pilotos.length-1),l:i%2?2.3:-2.3}));
  const recorta=(x,a,b)=>min(b,max(a,x));
- // La comprobación es local. No se guarda el texto que escribe la jugadora.
- function acepta(s){
-   if(typeof s!=='string'||!/^[0-9]{4}$/.test(s))return false;
-   let h=2166136261;
-   for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);
-   return (h>>>0)===154529568
- }
  function trazado(M){
    // La distancia del simulador se mide en unidades de coche. Los puntos
    // del recorrido están en la misma planta y a las mismas alturas que la casa.
@@ -123,6 +116,6 @@ const Parrilla=(()=>{
      p.meta=true
    }
  }
- return {trazado,salida,paso,acepta,vueltas,ancho,pilotos,alonso,cajones}
+ return {trazado,salida,paso,vueltas,ancho,pilotos,alonso,cajones}
 })();
 if(typeof module!=='undefined')module.exports=Parrilla;

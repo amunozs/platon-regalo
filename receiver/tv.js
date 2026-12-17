@@ -4,6 +4,7 @@ const film=document.querySelector('video');
 let screenCat=document.querySelector('canvas'),cuadro;
 let house,cat,receiver,esperaDesde,issue='';
 const cielo=document.getElementById('noche');
+let tapiz;
 const arranque=performance.now();
 const puntos=document.createElement('span');
 puntos.style.cssText='position:absolute;top:0;left:0;width:2px;height:2px;border-radius:50%;box-shadow:'+Array.from({length:105},(_,i)=>
@@ -15,7 +16,8 @@ function reply(id,seq){
   receiver.sendCustomMessage(channel,id,{
     seq,issue,phone:document.body.classList.contains('miraMovil'),uptime:Math.floor((now-arranque)/1000),
     waitSeconds:cielo.hidden?null:Math.floor((now-esperaDesde)/1000),
-    scene:!cielo.hidden?'wait':cuadro?cuadro.nombre:house?'house':film.hidden?'cat':'film',
+    skySize:tapiz&&tapiz.activo?tapiz.lado:null,
+    scene:tapiz&&tapiz.activo?'sky':!cielo.hidden?'wait':cuadro?cuadro.nombre:house?'house':film.hidden?'cat':'film',
     stats:cuadro?cuadro.stats:house?house.platon.stats:cat?cat.stats:null
   });
 }
@@ -39,7 +41,7 @@ function receive(event){
     if(house)house.platon.pose(m.p);
     return;
   }
-  const cambio=['wait','star','robot','mask','cat','house','film'].includes(m.action);
+  const cambio=['wait','sky','star','robot','mask','cat','house','film'].includes(m.action);
   if(m.action==='phone'&&!document.body.classList.contains('miraMovil')&&cat&&film.hidden&&cielo.hidden&&!cuadro&&!house){
     document.body.classList.add('miraMovil');
     cat.gesto('abajo')
@@ -49,13 +51,22 @@ function receive(event){
       document.body.classList.remove('miraMovil');
       cat.gesto('')
     }
-    const espera=m.action==='wait'||m.action==='star';
+    const mapa=m.action==='sky';
+    const espera=mapa||m.action==='wait'||m.action==='star';
+    if(!mapa&&tapiz)tapiz.ocultar();
+    cielo.classList.toggle('cartaCeleste',mapa);
     if(espera&&cielo.hidden)esperaDesde=performance.now();
     cielo.hidden=!espera;
   }
   if(!cielo.hidden&&cambio){
     film.hidden=screenCat.hidden=true;film.pause();
     info.textContent=issue='';
+    if(m.action==='sky'){
+      try{
+        if(!tapiz)tapiz=crearCieloTV(document.getElementById('tapiz'));
+        tapiz.mostrar(m);
+      }catch(e){issue='No se pudo dibujar el cielo. Desconecta y vuelve a elegir la tele.'}
+    }
     if(m.action==='star'){
       const luz=document.createElement('i');
       luz.style.animation='fugaz 2.4s ease-in-out both';

@@ -53,5 +53,26 @@ const Constelaciones=(()=>{
   function dibujar(c,id,x,y,lado){
     c.drawImage(recursos[id].imagen,x-lado/2,y-lado/2,lado,lado);
   }
-  return {orden,tabla,bajo,dibujar,nombre:id=>recursos[id].nombre,icono:id=>recursos[id].uri};
+  // En receptores de 720 líneas un icono puede ocupar solo 15 píxeles.
+  // Al trazar las líneas a su resolución final conservan al menos un píxel.
+  function dibujarTV(c,id,x,y,lado){
+    if(lado>=32)return dibujar(c,id,x,y,lado);
+    const k=lado/112;
+    c.save();c.translate(x-50*k,y-50*k);c.scale(k,k);
+    c.strokeStyle='#ffdc90';c.lineJoin=c.lineCap='round';c.lineWidth=Math.max(1.13/k,5);
+    for(const ruta of trazos[id][1]){
+      c.beginPath();
+      for(let j=0;j<ruta.length;j+=2)c.lineTo(ruta[j],ruta[j+1]);
+      c.stroke();
+    }
+    if(id==='b'){
+      c.fillStyle='#ffdc90';c.fillRect(25,16,25,21);c.fillRect(50,37,25,20);c.fillRect(75,21,17,20)
+    }
+    c.fillStyle='#fff9de';
+    for(const ruta of trazos[id][1])for(let i=0;i<ruta.length;i+=2){
+      c.beginPath();c.arc(ruta[i],ruta[i+1],Math.max(.7/k,4),0,2*Math.PI);c.fill()
+    }
+    c.restore()
+  }
+  return {orden,tabla,bajo,paso:.182,dibujar,dibujarTV,nombre:id=>recursos[id].nombre,icono:id=>recursos[id].uri};
 })();

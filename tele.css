@@ -46,3 +46,11 @@
 #volverTV{position:absolute;z-index:3;left:var(--edge);top:var(--top);font-size:.84rem;padding:0 12px}
 #volverTV[hidden]{display:none}
 @media(max-width:500px){.heroCopy:has(~ #volverTV:not([hidden])){padding-top:calc(var(--top) + 52px)}}
+#escalaTV{margin:18px auto 8px;padding:14px 0;border-block:1px solid var(--line);width:100%}
+#escalaTV label,#escalaTV div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#escalaTV label{color:var(--gold);font-size:.98rem}
+#escalaTV output{font-variant-numeric:tabular-nums}
+#escalaTV div{margin:7px 0}
+#escalaTV .circle{font-size:1.55rem}
+#tamanoTV{flex:1;min-width:0;height:44px;accent-color:var(--gold);touch-action:pan-y}
+#dialog #escalaTV p{font-size:.94rem;color:var(--dim)}
