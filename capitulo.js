@@ -10,7 +10,7 @@ function flightTime(t){
 }
 function orbitTime(t){return Math.min(6,t)+Math.max(0,t-6)*.37}
 function panelBlend(t){
- if(!filmDone)return 0;
+ if(!filmDone||!T.autorDisponible(g))return 0;
  const k=motion?Math.min(1,Math.max(0,(t-6.92)/.72)):1;
  const fade=returnAt===null?1:Math.max(0,1-(t-returnAt)/.6);
  return k*k*(3-2*k)*fade
@@ -25,7 +25,10 @@ function approachStation(next){
 }
 function callStation(next){
  if(scene!=='explore'||g.stage!=='found'||advancing)return;
- Casa.stash();go(next==='found'&&g.coordenadas?'folio':next)
+ Casa.stash();
+ // Al volver a los cuadros resueltos se puede consultar el candado sin repetir el viaje.
+ if(next==='vision'&&g.sellos?.[0]&&g.sellos[1])next='compra';
+ go(next==='found'&&(g.chosen||g.coordenadas)?'folio':next)
 }
 function registerExit(){
  try{if(!history.state?.platonFlight)history.pushState({platonFlight:true},'');portalOpen=true}catch{}
@@ -36,7 +39,7 @@ function unregisterExit(){
 }
 function leavePuzzle(){
  if(scene==='found'){endFlight('explore');return}
- if(['globo','tray','vinyl','folio','balcon','vision','premio','mascara','calendario'].includes(scene)){if(scene!=='premio')T.visitSalon(g);go('explore')}
+ if(['globo','tray','vinyl','folio','balcon','vision','premio','mascara','compra'].includes(scene)){if(scene!=='premio')T.visitSalon(g);go('explore')}
 }
 function measureFlight(){
  const panel=$('#authorForm');
@@ -51,13 +54,14 @@ function measureFlight(){
  flightWindow={x:usableW*.5,y:(usableH+pad)*.5,diameter:Math.max(108,Math.min(usableW*.834,(usableH-pad)*.843))}
 }
 const exitNav=()=>`<nav class="goSalon">${btn('discWalk','Atrás','mini','back')}</nav>`;
+const pistaAutor='El autor del libro se ha colado en la lista de la compra.';
 function found(){
  filmDone=false;shortFilm=!motion;returnAt=null;lastFrame=0;afterFlight='';swat=-10;
  play.innerHTML=`<section class="scene fill descent"><div id="immersive"></div>
  ${exitNav()}
- <div id="reel"><div class="foot landingCopy"><p>El libro que buscas describe lo que acabas de presenciar.</p>
+ <div id="reel"><div class="foot landingCopy"><p>${T.autorDisponible(g)?pistaAutor:'Los libros esperan a que los dos cuadros se pongan de acuerdo.'}</p>
  ${textbtn('skipFilm','Saltar escena')}</div></div></section>`;
- solucionTemporal=()=>{g.chosen=true;go('folio')};
+ if(T.autorDisponible(g))solucionTemporal=()=>{g.chosen=true;go('folio')};
  registerExit();
  const stop=Casa.start('found');
  Surco.play('miau',.8);
@@ -95,7 +99,12 @@ function interludeStep(t,u){
    return
  }
  if(t<6.92||filmDone)return;
- filmDone=true;askAuthor();measureFlight();
+ filmDone=true;
+ if(!T.autorDisponible(g)){
+   $('#reel .landingCopy button').remove();
+   return
+ }
+ askAuthor();measureFlight();
  addEventListener('resize',measureFlight);
  window.visualViewport?.addEventListener('resize',measureFlight);
  window.visualViewport?.addEventListener('scroll',measureFlight)
@@ -104,8 +113,8 @@ function askAuthor(){
  const reel=$('#reel');
  reel.className='reading';
  reel.innerHTML=`<form id="authorForm" autocomplete="off">
- <p class="verse">El libro que buscas describe lo que acabas de presenciar.</p>
- <label for="authorName">¿Quién lo escribió?</label>
+ <p class="verse">${pistaAutor}</p>
+ <label for="authorName">¿Quién es?</label>
  <div class="inkLine">
  <svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 24 20 8M7 21C6 13 14 4 25 3c0 3-1 6-3 9l-5 1 3 1c-4 5-9 7-13 7Z"/></svg>
  <input id="authorName" type="text" enterkeyhint="send" autocapitalize="words" autocorrect="off" autocomplete="off" spellcheck="false" aria-describedby="bookPrompt" placeholder="Nombre del autor">

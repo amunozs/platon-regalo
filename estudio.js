@@ -435,14 +435,24 @@ const Ampliacion=(()=>{
    izq.wall(2.654,.657,-1.777,.042,.022,.152,negro,.01);
    block(2.654,-1.777,.43,.38,.66);
    const inicio=-1.539,largo=fachada-inicio,medio=inicio+largo/2,hoja=largo/10;
-   izq.wall(2.598,1.525,medio,.636,3.05,largo,roble);
+   // Las dos hojas más próximas al pasillo se abren sobre un módulo hueco.
+   const centroCompra=inicio+hoja,puertas=[];
+   izq.wall(2.598,1.525,medio+hoja,.636,3.05,largo-2*hoja,roble);
    izq.wall(2.614,3.031,medio,.693,.08,largo,miel,.008);
    for(let j=0;j<10;j++){
-     let z=inicio+(j+.5)*hoja;
-     izq.wall(2.93,1.537,z,.048,2.932,hoja-.009,j%2?0xc7864b:0xc08349,.006);
-     bola(izq,2.986,1.333,z+(j%2?-.185:.185),.031,0x85421e);
-     for(let i=0;i<11;i++)izq.wall(2.955,1.534,z+(azar()-.5)*(hoja-.036),.002,2.91,.004,i%2?0xc68a54:0xbb7d4a)
+     const z=inicio+(j+.5)*hoja,tabla=j<2?new Model():izq;
+     tabla.wall(2.93,1.537,z,.048,2.932,hoja-.009,j%2?0xc7864b:0xc08349,.006);
+     bola(tabla,2.986,1.333,z+(j%2?-.185:.185),.031,0x85421e);
+     for(let i=0;i<11;i++)tabla.wall(2.955,1.534,z+(azar()-.5)*(hoja-.036),.002,2.91,.004,i%2?0xc68a54:0xbb7d4a);
+     if(j<2){
+       if(!j)tabla.wall(2.898,1.53,z+hoja*.5,.014,2.95,.029,0x492835);
+       const ejeZ=inicio+2*j*hoja;
+       const puerta=tabla.mesh(armario,2.93,0,ejeZ);
+       puerta.geometry.translate(-2.93,0,-ejeZ);
+       puertas.push(puerta)
+     }
    }
+   const compra=Compra.armario({Model,group,armario,centro:centroCompra,hoja,puertas,gpu});
    mueble(2.616,medio,.692,largo,3.1);
    izq.mesh(armario);
    // Una pared exterior bañada por la luz de la ventana.
@@ -470,9 +480,6 @@ const Ampliacion=(()=>{
    const est=paredDiscos,pal=[0x495d72,0xf2deb3,0x3e3739,0xc13e28,0x967447,0xc08757,0xffd697,0x372b36];
    est.wall(3.646,1.42,-2.834,.065,2.84,.086,miel);
    est.wall(4.628,2.845,-2.838,2.044,.074,.09,miel);
-   est.wall(3.665,1.53,-2.771,.346,.429,.026,nogal);
-   const almanaque=papel(discos,3.665,1.53,-2.738,.335,.418,0,c=>Calendario.hoja(c,0),360,true);
-   let febrero=false;
    for(const y of [1.737,2.28])est.wall(4.63,y,-2.75,1.964,.039,.266,miel,.006);
    const chaquetas=[
     ['ABBEY ROAD','#435040','#82a0b7'],['SONIC YOUTH','#e5daca','#1c1720'],['','#343642','#938068'],
@@ -854,10 +861,6 @@ const Ampliacion=(()=>{
    function mostrar(cam,s,mapa,tiempo,interior,autoPasillo=false,autoEstudio=false,jugando=false){
      copa.visible=Noche.victoria(g);
      eje.rotation.y=Noche.atlasCompleto(g)&&motion?tiempo*.38:0;
-     if(febrero!==!!g.calendarioVisto){
-       febrero=!!g.calendarioVisto;
-       almanaque.userData.redibujar(febrero?Calendario.febrero:c=>Calendario.hoja(c,0))
-     }
      vinilo.visible=!!g.vinilo;
      if(Disco.sonando&&motion)vinilo.rotation.y=-tiempo*TAU*33/60;
      brazo.rotation.y=g.vinilo?-.28-.08*(Disco.pista+Disco.avance):0;
@@ -900,7 +903,7 @@ const Ampliacion=(()=>{
      return !trasPuerta&&!(dentro&&s.x>2.28&&(p.x>2.28||autoEstudio))
    }
    const interiores=[corredor,norte,fondo,final,techo,estudio,suelo,ventilador,armario,paredTV,ventana,lateral,paso,discos,lampara,tolva,entrada];
-   return {suelo,mostrar,corredor,margen,trasEntrada,contorno,interiores,maqueta}
+   return {suelo,mostrar,corredor,margen,trasEntrada,contorno,interiores,maqueta,compra}
  }
  return {crear,luz,salientes}
 })();

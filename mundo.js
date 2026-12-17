@@ -1904,9 +1904,8 @@ function positionCamera(dt){
    cam.lookAt(2.118,mix(1.47,2.067,k),.41);
    const extent=mix(max(2.97,1.76/cam.aspect),max(1.22,1.29/cam.aspect),k);
    cam.fov=360/PI*Math.atan(extent/(2*(2.118-cam.position.x)))
- }else if(mode==='calendario'){
-   const t=motion?Math.min(elapsed,Calendario.llegada):Calendario.llegada;
-   Calendario.camara(M,cam,t,W,H)
+ }else if(mode==='compra'){
+   anexo.compra.mover(cam,chapter.tiempo(elapsed))
  }else if(mode==='found'){
    const t=orbitTime(elapsed),u=flightTime(elapsed),wideShot=ease(.31,3.53,u)*(1-ease(6.61,9.25,u));
    const cx=.222+.154*sin(t*.739);
@@ -2047,12 +2046,12 @@ function positionCamera(dt){
   cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
  }
  cam.updateMatrixWorld();
- const interior=(mode==='play'&&!intro)||mode==='calendario',mapa=zoom>.001;
+ const interior=(mode==='play'&&!intro)||mode==='compra',mapa=zoom>.001;
  if(interior&&obstacles.some(o=>o.bottom>s.y+.57*escalaPlaton&&nearBox(o,s.x,s.z,.27)))cam.layers.enable(1);
  else cam.layers.disable(1);
  const autoPasillo=mode==='play'&&automatica&&roaming&&s.z< -1.74&&cam.position.y<3.12;
  const autoEstudio=mode==='play'&&automatica&&roaming&&s.x>2.28&&s.z> -2.87&&cam.position.y<3.12;
- salon.visible=anexo.mostrar(cam,mode==='calendario'?cam.position:s,mapa,clock,interior,autoPasillo,autoEstudio,mode==='play'&&!intro&&!mapa);
+ salon.visible=anexo.mostrar(cam,mode==='compra'?cam.position:s,mapa,clock,interior,autoPasillo,autoEstudio,mode==='play'&&!intro&&!mapa);
  for(const [object,k,limit,sign]of walls){
   // Los objetos que sobresalen de la pared también pueden tapar la cámara.
   const airConditioner=limit===Z&&cam.position.y>2.31&&abs(cam.position.x+1.52)<.87;
@@ -2353,11 +2352,11 @@ function render(now){
    dt=min(dt,.055)
  }else if(mode==='premio'){
    if(dt<(gpu?.012:.026))return
- }else if(mode==='calendario'||mode==='viaje'){
+ }else if(mode==='compra'||mode==='viaje'){
    if(dt<(gpu?.011:.026))return
  }else if(!gpu&&dt<.026||mode!=='play'&&dt<.033)return;
  if(mode==='vision')dt=min(dt,.083);
- const cinematic=mode==='calendario'||mode==='viaje';
+ const cinematic=mode==='compra'||mode==='viaje';
  const sceneDt=cinematic?frameTime:dt;
  previous=now;clock+=dt;elapsed+=sceneDt;
  if(mode==='viaje'){
@@ -2414,7 +2413,7 @@ function render(now){
  if(mode==='found')levity();
  if(mode==='folio')openTome(fastBook?6:elapsed);
 
- cat.base.visible=ballShadow.visible=!['folio','calendario'].includes(mode);
+ cat.base.visible=ballShadow.visible=!['folio','compra'].includes(mode);
  if(mode==='play'&&!castRoom&&!despertar)accionesCercanas(sceneDt);
  const exhibit=mode==='shelf'||mode==='room'||mode==='carta';
  if(exhibit){
@@ -2441,8 +2440,8 @@ function render(now){
  if(gpu)gpu.render(scene3,cam);else fallback.render();
  if(castRoom)castRoom.draw(now,s,petting,gpu,board);
  if(tele)return;
- if(mode==='calendario'){
-   fxc.clearRect(0,0,W,H);chapter.frame(motion?elapsed:Calendario.llegada+7)
+ if(mode==='compra'){
+   fxc.clearRect(0,0,W,H);chapter.frame(fxc,W,H,cam,anexo.compra,elapsed)
  }else drawEffects()
 }
 
@@ -2520,7 +2519,7 @@ function start(kind,num=0,desdeArriba=false){
  cam.layers.disable(1);
  tome.pivot.position.z=tome.home.z+(kind==='play'&&libroDescubierto()?.115:0);
  petTime=0;cat.base.rotation.set(0,0,0);mode=kind;guiding=null;chapter=num;roaming=mode==='play'&&!!g.roam;elapsed=0;enabled=true;flourish=0;petting=0;reset();coverT=0;
- cat.base.scale.setScalar(mode==='play'||mode==='vision'||mode==='calendario'?escalaPlaton:1);
+ cat.base.scale.setScalar(mode==='play'||mode==='vision'||mode==='compra'?escalaPlaton:1);
  tiempoCoches=0;
  if(mode==='premio')chapter.iniciar({M,Model,vec,scene3,maqueta:anexo.maqueta,kitten,
    apartar(){
@@ -2582,6 +2581,7 @@ function start(kind,num=0,desdeArriba=false){
      scene3.add(cat.base);cat.base.scale.setScalar(1);
      ventana.dispose();ventana=null
    }
+   if(mode==='compra')anexo.compra.cerrar();
    if(mode==='found'||mode==='folio')shelve();
    if(iluminacion)iluminacion.plano.visible=false;
    mode='off';board.remove();fx.remove();resizeWorld=null

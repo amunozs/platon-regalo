@@ -36,7 +36,7 @@ const Atlas=(()=>{
  let hallazgo;
  function recoger(){const copia=hallazgo;hallazgo=null;return copia}
  function iniciar(){
-   const listo=!!g.coordenadas;
+   const listo=Noche.atlasCompleto(g);
    play.innerHTML='<section class="scene fill atlas">'+exitNav()+
     '<div class="geoEsfera"><canvas aria-label="Bola del mundo" tabindex="0"></canvas>'+
     '<svg class="geoMira" viewBox="-30 -30 60 60" aria-hidden="true"><circle r="15"/><path d="M0 -27V-9M0 9V27M-27 0H-9M9 0H27"/><circle r="3" fill="#b64126"/></svg></div>'+

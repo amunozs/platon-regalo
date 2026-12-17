@@ -93,7 +93,9 @@ const Noche=(()=>{
  // Las partidas anteriores al circuito de casa guardaban la victoria con otros nombres.
  const victoria=g=>!!(g.ganoGP||g.mejorTiempoCasa||g.mejorTiempoGP||g.pole);
  const libre=g=>!!(g.juicioVisto||g.sellos?.[1]);
- const atlasCompleto=g=>!!(g.coordenadas&&g.calendarioVisto);
- return {victoria,libre,atlasCompleto,recibidor,station,interaction,distanciaCoches,fachada,coches,estudio,disco,globo,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,pair,spots}
+ // Los lectores que ya habían identificado a Dante conservan su avance.
+ const autorDisponible=g=>!!(g.carroVisto||g.chosen||g.coordenadas);
+ const atlasCompleto=g=>!!g.coordenadas;
+ return {victoria,libre,autorDisponible,atlasCompleto,recibidor,station,interaction,distanciaCoches,fachada,coches,estudio,disco,globo,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,pair,spots}
 })();
 if(typeof module!=='undefined')module.exports=Noche;

@@ -24,15 +24,10 @@
 @media (max-width:360px){.vision .cerrojo>svg{width:15px;margin-left:7px}.vision .cerrojo button{width:38px}}
 @media(prefers-reduced-motion:reduce){.vision .sellos,.vision .errado .cerrojo{animation:none}}
 
-.vision .mensajeSellos{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:clamp(20px,7vw,72px);text-align:center;background:radial-gradient(ellipse,#0c1027ef,#070915bd 61%,#07091533);animation:appear .84s both}
-.vision .mensajeSellos[hidden],.vision .verFechas[hidden],.calendario [hidden]{display:none}
-.vision .mensajeSellos p{font:400 clamp(25px,min(7.7vw,8.5dvh),49px)/1.21 Fra,Georgia,serif;text-wrap:balance;color:#fff4d6;max-width:16em;text-shadow:0 2px 6px #030607}
-.vision .mensajeSellos strong{display:block;color:#ffdd9b;margin-top:.56em;font-weight:400}
-.vision .verFechas{position:absolute;z-index:6;left:50%;bottom:27%;transform:translateX(-50%);white-space:nowrap}
-.calendario #hojaViaje{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(87vw,59.306dvh);height:auto;max-height:74dvh;pointer-events:none}
-.calendario .vueltaCalendario{position:absolute;bottom:var(--bot);left:50%;transform:translateX(-50%)}
-.srCalendario{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(prefers-reduced-motion:reduce){.vision .mensajeSellos{animation:none}}
+.compra [hidden]{display:none}
+.compra .volver{position:absolute;bottom:var(--bot);left:50%;transform:translateX(-50%)}
+.compra .lectura{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (orientation:landscape){.compra .volver{left:var(--edge);transform:none}}
 .vision .consulta{flex-direction:column;height:auto;gap:6px;padding:8px 4px 5px}
 .vision .consulta p{font:clamp(16px,2.4dvh,21px)/1.1 Ital,serif;text-wrap:balance;color:#e3fcff}
 .vision .consulta button{width:94%;height:40px;border-radius:6px;background:#a6f5ee;color:#082534}
@@ -48,15 +43,9 @@
  .vision .sellos{width:min(96vw,177vh);justify-content:space-between;bottom:max(5.5%,calc(var(--teclado,0px) + 5px))}
  .vision form{width:min(36%,52vh,250px)}
  .vision label,.vision .abierto span{font-size:clamp(15px,4.35vh,22px)}
- .vision .mensajeSellos p{font-size:clamp(18px,7.3dvh,44px)}
 }
 @media(orientation:portrait) and (max-height:700px){
  .vision .consulta{padding-block:5px;gap:4px}
  .vision .consulta p{font-size:15px}
  .vision label{margin-bottom:4px}
-}
-
-@media(orientation:portrait){
- .vision .mensajeSellos{padding:16dvh 6vw 6vw;background:linear-gradient(#06091b0a 28%,#090f23ec 45%,#090f23eb 67%,#06091b66)}
- .vision .mensajeSellos p{font-size:clamp(18px,min(7.3vw,3.8dvh),44px)}
 }

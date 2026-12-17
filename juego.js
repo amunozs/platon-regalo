@@ -11,7 +11,7 @@ const ensayos={
  entrada:{x:3.16,y:0,z:-2.42,yaw:3.26,angle:.118,pitch:.18},
  puerta:{x:2.44,y:0,z:-3.84,yaw:-Math.PI/2,angle:Math.PI/2,pitch:.155},
  libros:{x:.24,y:0,z:-1.19,yaw:-.31,angle:2.86,pitch:.42},
- cuadros:{x:.85,y:0,z:-.12,yaw:-1.38,angle:1.75,pitch:.16},
+ compra:true,cuadros:{x:.85,y:0,z:-.12,yaw:-1.38,angle:1.75,pitch:.16},
  balcon:Palomar.punto,disco:T.disco,estudio:T.estudio,pasillo:T.pasillo,
  espejos:{x:1.08,y:.905,z:-2.18,yaw:-1.19,angle:1.51,pitch:.47},
  redondo:{x:-.924,y:0,z:-3.32,yaw:.053,angle:Math.PI,pitch:.166}
@@ -101,7 +101,7 @@ function purr(){
 function chord(full=false){(full?[48,55,60,64,67,72,76,79,84]:[64,69,71,76]).forEach((n,j)=>tone(n,2.4,.15,j*(full?.21:.12)))}
 setInterval(()=>{
  if(scene==='viaje'||scene==='reyes'||Disco.sonando||document.body.classList.contains('despertando'))return;
- if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['carta','globo','found','vinyl','folio','vision','premio','mascara','calendario'].includes(scene)||performance.now()<quietUntil)return;
+ if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['carta','globo','found','vinyl','folio','vision','premio','mascara','compra'].includes(scene)||performance.now()<quietUntil)return;
  const bars=[[50,57,62,64,69,66,64,57],[47,54,59,62,66,69,62,54],[43,50,59,62,69,71,66,62],[45,52,59,61,64,69,61,52]];
  const note=bars[Math.floor(tick/8)%4][tick%8];if(tick%8!==7)tone(note,2.45,tick%8===0?.0792:.0528);tick++;
 },630);
@@ -170,6 +170,8 @@ function go(name,despertar=false){
    g.avatar={x:-1.245,y:.551,z:1.005,yaw,angle:yaw+Math.PI,pitch:.23};
    if(despertar)despertar='sofa'
  }
+ // Una partida interrumpida en el antiguo travelling continúa en el armario.
+ if(name==='calendario')name='compra';
  if(name==='author')name='vinyl'; // Partidas anteriores al lector QR.
  // Las partidas guardadas en las huellas ya habían resuelto los cascabeles.
  if(name==='pads'){T.prepare(g);g.coordenadas=true;g.chosen=true;name='folio'}
@@ -177,7 +179,7 @@ function go(name,despertar=false){
  Disco.escena(name);
  Surco.stop();
  if(name!=='reyes'&&name!=='cover'&&name!=='room'&&name!=='carta')Surco.warm();
- if(g.stage==='found'&&['explore','vinyl','found','folio','balcon','vision','calendario'].includes(name))T.prepare(g);
+ if(g.stage==='found'&&['explore','vinyl','found','folio','balcon','vision','compra'].includes(name))T.prepare(g);
  clearTimeout(delay);if(cleanup)cleanup(name);cleanup=resizeWorld=solucionTemporal=null;advancing=false;
  if(dialog.open)dialog.close();$('#live').className='';
  scene=name;vigilarPantalla();
@@ -190,7 +192,7 @@ function go(name,despertar=false){
    g.completed=g.page==='ending';save()
  }
  toolBar();
- const screens={reyes:()=>{cleanup=Tele.abrir()},carta,cover,explore:()=>explore(despertar),premio,balcon,vision,mascara,calendario,found,vinyl,folio,tray,globo,viaje,ending,room};
+ const screens={reyes:()=>{cleanup=Tele.abrir()},carta,cover,explore:()=>explore(despertar),premio,balcon,vision,mascara,compra,found,vinyl,folio,tray,globo,viaje,ending,room};
  screens[name]();
 }
 
@@ -392,6 +394,10 @@ document.addEventListener('click',e=>{
   start(){if(scenePreview&&!ensayoCarta){
     if(rehearsal==='florencia'){go('viaje');return}
     Disco.reiniciar();g=fresh();T.prepare(g);
+    if(rehearsal==='compra'){
+      g.avatar={...ensayos.cuadros};g.sellos=[true,true];go('compra');return
+    }
+    if(rehearsal==='libros')g.carroVisto=true;
     if(rehearsal==='globo'){g.chosen=true;g.coordenadas=true}
     if(rehearsal==='cascabeles'){g.chosen=true;g.avatar={...ensayos.libros};go('tray');return}
     if(rehearsal==='balcon')try{g.mensajera=localStorage.getItem(claveBalcon)==='1'}catch{}
@@ -402,7 +408,6 @@ document.addEventListener('click',e=>{
   pet(){Casa.caress();sparks(e.clientX,e.clientY);toast('Platón ronronea. El universo sigue en orden.')},
   menu,close:()=>dialog.close(),home:()=>go('cover'),restart:askRestart,new:restart,
   book:()=>go('tray'),
-  verCalendario:()=>go('calendario'),
   repetirVuelo:()=>go('viaje'),
   gallery(){galleryView=0;go('room')},cycle(){galleryView=(galleryView+1)%4;go('room')}
  };

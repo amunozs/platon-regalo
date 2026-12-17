@@ -518,17 +518,12 @@ function vision(){
       inputmode="numeric" maxlength="6" enterkeyhint="go" required>
     <button aria-label="Probar código de ${name}">${flecha}</button></div>`}
     <span role="status"></span></form>`).join('')}</div>
-   <div class="mensajeSellos" hidden><p>Cerca estás de encontrar tu regalo, pero aún no te será desvelado. <strong>Eso sí, debes guardar estas fechas.</strong></p></div>
-   <div class="verFechas" hidden>${btn('verCalendario','Ver las fechas','mini')}</div>
  </section>`;
  const ui=$('.vision'),luz=$('.resplandor'),panel=$('.sellos');
  const forms=[...panel.querySelectorAll('form')];
  const sellos=g.sellos??[false,false];
  if(g.juicioVisto&&!sellos[1]){sellos[1]=true;g.sellos=sellos;save()}
- const mensaje=$('.mensajeSellos'),verFechas=$('.verFechas');
- let ahora=0,anterior=0,union=sellos.every(Boolean)&&g.calendarioVisto?-10:Infinity;
- let saliendo=false;
- const repetirCierre=sellos.every(Boolean)&&!g.calendarioVisto;
+ let ahora=0,anterior=0,union=Infinity,saliendo=false;
  const fechas=sellos.map(ok=>ok?-10:Infinity);
  const sonar=(notas,dur,vol)=>notas.forEach(n=>tone(n,dur,vol));
  const viewport=window.visualViewport;
@@ -651,10 +646,9 @@ function vision(){
        [74,81,86,90].forEach((n,j)=>tone(n,2.7,.083,.176*j))
      }
    }else if(!motion&&paso(union+.18))chord(true);
-   if(union>=0&&tiempoUnion>=(motion?4.92:.42))mensaje.hidden=false;
-   if(!saliendo&&union>=0&&tiempoUnion>=(motion?10.19:5.7)){
+   if(!saliendo&&tiempoUnion>=(motion?5.08:.65)){
      saliendo=true;
-     queueMicrotask(()=>{if(ui.isConnected)go('calendario')})
+     queueMicrotask(()=>{if(ui.isConnected)go('compra')})
    }
    anterior=ahora;
    if(t<1.72)return null;
@@ -662,8 +656,7 @@ function vision(){
      panel.hidden=false;ajustar();
      if(sellos.every(Boolean)){
        panel.classList.add('resuelto');
-       if(repetirCierre&&union===Infinity)union=ahora;
-       if(union<0)verFechas.hidden=false
+       if(union===Infinity)union=ahora;
      }
    }
    return pintar(c,W,H,t-1.72,clock,fechas.map(x=>ahora-x),ahora-union)
@@ -677,6 +670,6 @@ function vision(){
    cerrarLector?.();
    viewport?.removeEventListener('resize',ajustar);
    viewport?.removeEventListener('scroll',ajustar);
-   stop();if(destino!=='calendario')unregisterExit()
+   stop();if(destino!=='compra')unregisterExit()
  }
 }
