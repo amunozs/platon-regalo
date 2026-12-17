@@ -3,10 +3,10 @@
 // comparten las posiciones físicas. El orden de la lista es solo el de arriba abajo.
 const Cartulinas=(()=>{
   const ventanas=[
-    {x: 2,y:-2,puesto:3},
-    {x:-1,y: 0,puesto:1},
-    {x: 1,y: 1,puesto:4},
-    {x: 0,y: 2,puesto:2}
+    {x: 2,y:-2,puesto:2},
+    {x:-1,y: 0,puesto:4},
+    {x: 1,y: 1,puesto:3},
+    {x: 0,y: 2,puesto:1}
   ];
   const versos=['Cuatro estrellas brillan en el cielo.','La quinta viaja con Alonso,','entre su coche y el asfalto.'];
   function dibujos(atlas){
