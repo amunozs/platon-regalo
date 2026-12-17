@@ -36,15 +36,15 @@ function closeRoom(){
   $('monitor').hidden=true;
 }
 if(cuadros){
-  document.title='Platón · Cuadros R9';
-  $('eyebrow').textContent='Cast · Cuadros R9';
+  document.title='Platón · Cuadros R10';
+  $('eyebrow').textContent='Cast · Cuadros R10';
   $('title').textContent='Los cuadros cobran vida';
   $('k').textContent='Robot juzgón';
   $('film').textContent='Mask of Fear';
   $('react').onclick=()=>send('react');
   document.querySelector('ol').innerHTML='<li>Elige tu Chromecast. Verás al robot en la tele.</li><li>Enciende sus ojos, cambia a Mask of Fear y hazle bailar.</li><li>Los FPS los mide la tele. Los milisegundos indican la ida y vuelta del mensaje.</li>';
 }
-log((cuadros?'R9':casa?'R8':'R7')+' · '+appId);
+log((cuadros?'R10':casa?'R8':'R7')+' · '+appId);
 $('copy').onclick=async()=>{
   try{
     await navigator.clipboard.writeText($('log').textContent);
@@ -93,6 +93,11 @@ function receive(ns,raw){
       return;
     }
     const nombre=robot?'El robot juzgón':'Mask of Fear';
+    if(m.firstMs===undefined){
+      scene('sky','La tele sigue en R9','Desconecta, espera un minuto y vuelve a conectar para cargar R10.');
+      $('react').hidden=true;
+      return;
+    }
     const parado=elapsed-previousStats?.time>=3&&m.frames===previousStats?.frames&&previousStats?.nombre===nombre;
     const aviso=parado?'La animación se ha detenido. Prueba el otro cuadro.':!m.frames?'Esperando el primer fotograma…':robot?'Mira sus ojos en la tele.':'Mira cómo se mueve en la tele.';
     scene('sky',nombre,aviso);
@@ -101,9 +106,12 @@ function receive(ns,raw){
     $('react').hidden=false;
     $('react').textContent=robot?'Encender los ojos':'Hacerle bailar';
     $('meter').textContent=(m.fps||'…')+' FPS · '+ms+' ms · '+m.frames+' fotogramas';
-    if(!previousStats||previousStats.nombre!==nombre||elapsed-previousStats.time>=10||ping.action==='react'||(!previousStats.fps&&m.fps)||parado){
+    if(m.secondMs!=null&&previousStats?.secondMs==null){
+      log(nombre+' · TV · primer fotograma '+m.firstMs+' ms · segundo '+m.secondMs+' ms');
+    }
+    if(!previousStats||m.secondMs!=null&&previousStats.secondMs==null||previousStats.nombre!==nombre||elapsed-previousStats.time>=10||ping.action==='react'||(!previousStats.fps&&m.fps)||parado){
       log(nombre+' · '+$('meter').textContent+(parado?' · detenido':''));
-      previousStats={nombre,time:elapsed,fps:m.fps,frames:m.frames};
+      previousStats={nombre,secondMs:m.secondMs,time:elapsed,fps:m.fps,frames:m.frames};
     }
     return;
   }

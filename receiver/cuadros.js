@@ -1,14 +1,7 @@
 // Generado por receiver/cuadros.mjs a partir de vision.js y mascara.js.
 'use strict';
 const retratos=(()=>{
- const motion=true,Disco={sonando:false};
- const {PI,sin,cos,min,max}=Math,tau=2*PI;
- const clamp=x=>max(0,min(1,x)),mix=(a,b,k)=>a+(b-a)*k;
- function ease(a,b,x){const k=clamp((x-a)/(b-a));return k*k*(3-2*k)}
- function random(s){return ()=>((s=(1664525*s+1013904223)>>>0)/4294967296)}
- function lienzo(w,h){
-   const el=document.createElement('canvas');el.width=w;el.height=h;return el.getContext('2d')
- }
+ const motion=true,Disco={sonando:false},tau=Math.PI*2;
  function luz(c,x,y,r,color,k=1){
    if(k<=0||r<=0)return;
    const grad=c.createRadialGradient(x,y,0,x,y,r);
@@ -17,45 +10,6 @@ const retratos=(()=>{
  }
  function oval(c,x,y,w,h,tinta){
    c.fillStyle=tinta;c.beginPath();c.ellipse(x,y,w,h,0,0,tau);c.fill()
- }
- function pincel(c){
-   c.lineJoin='round';c.lineCap='round';
-   const forma=(d,f,s,w=2)=>{
-     const p=new Path2D(d);
-     if(f){c.fillStyle=f;c.fill(p)}
-     if(s){c.strokeStyle=s;c.lineWidth=w;c.stroke(p)}
-   };
-   const linea=(d,s,w)=>forma(d,null,s,w);
-   function grad(x,y,u,v,...colores){
-     const g=c.createLinearGradient(x,y,u,v);colores.forEach((f,i)=>g.addColorStop(i/(colores.length-1),f));return g
-   }
-   return {forma,linea,grad}
- }
- function grano(c,seed,intensidad){
-   const azar=random(seed),im=c.getImageData(0,0,c.canvas.width,c.canvas.height),v=im.data;
-   for(let i=0;i<v.length;i+=4){
-     const n=(azar()-.5)*intensidad;
-     for(let j=0;j<3;j++)v[i+j]+=n
-   }
-   c.putImageData(im,0,0)
- }
- function klee(){
-   const c=lienzo(530,720),{forma,linea,grad}=pincel(c),azar=random(72);
-   forma('M202 394L327 390L321 626L193 627Z',grad(0,450,0,600,'#462c2b','#ce863c','#ffe1a0','#916350'),'#492e25');
-   forma('M-5 721L5 649Q42 584 238 581Q410 580 525 642L535 722Z',grad(0,570,0,715,'#674139','#efcf99','#99604a','#442936'),'#3c262a',4);
-   forma('M77 126 Q101 83 126 43 Q154 3 260 7 Q369 6 401 44 Q449 91 453 139 L449 461 Q445 511 400 525 Q268 534 118 523 Q68 516 71 473Z',grad(67,52,448,460,'#efd59c','#f5d6a5','#c49173','#ecd6aa','#9c6254'),'#402832',4);
-   forma('M75 132 Q130 154 217 136Q347 117 452 152L453 183Q339 152 77 176Z','#a94438a6');
-   forma('M75 132L125 143L255 131Q388 107 453 152L450 121L414 61Q355 -11 224 7Q132 8 109 77Z',grad(191,0,259,155,'#ab6854','#ffe3b6','#f4d0a1','#b07c61'),'#4b322b',2);
-   forma('M260 130L246 383L285 381L264 377L273 126Z','#4a31308f');
-   linea('M264 139L254 376L302 379M246 382L283 383L286 400','#55322f',3);
-   forma('M175 443Q209 435 248 436L266 430L340 447L289 447L330 455L201 459Z','#3d3034');
-   linea('M182 445Q224 457 285 447','#c69779',2);
-   c.globalCompositeOperation='source-atop';
-   for(let i=0;i<5100;i++){
-     const x=azar()*560,y=azar()*720;
-     linea('M'+x+' '+y+'l'+(-azar()*156)+' '+(azar()*13-5),i%4?'#22142921':'#fff3c435',azar()*2.2)
-   }
-   c.globalCompositeOperation='source-over';grano(c,73,53);return c.canvas
  }
  function ojos(c,k,abre){
    for(const [x,y,s] of [[177,176,1],[351,180,-1]]){
@@ -66,43 +20,8 @@ const retratos=(()=>{
      c.restore()
    }
  }
-function retratoMiedoso(canvas){
-  const cara=document.createElement('canvas');
-  cara.width=640;cara.height=800;
+function retratoMiedoso(canvas,cara){
   const tinta='#412720';
-  const pincel=cara.getContext('2d');
-  pincel.scale(2,2);
-  const contorno=new Path2D('M31 168 C30 83 63 31 153 28 C240 22 285 69 287 168 L284 287 Q282 368 171 375 Q42 378 34 301 Z');
-  const pintura=pincel.createRadialGradient(177,130,28,139,203,212);
-  pintura.addColorStop(0,'#ffdea1');
-  pintura.addColorStop(.58,'#e1ac75');
-  pintura.addColorStop(.86,'#bc795b');
-  pintura.addColorStop(1,'#774143');
-  pincel.fillStyle=pintura;
-  pincel.fill(contorno);
-  pincel.save();
-  pincel.clip(contorno);
-  pincel.fillStyle='#88492236';
-  pincel.fillRect(0,0,320,111);
-  pincel.fillStyle='#89473546';
-  pincel.fillRect(0,315,320,85);
-  for(let i=0;i<22000;i++){
-    const x=Math.random()*320,y=Math.random()*400;
-    pincel.fillStyle=i%3?'#5a29251b':'#ffedb833';
-    pincel.fillRect(x,y,Math.random()*2,.45+Math.random()*1.7);
-  }
-  for(let i=0;i<670;i++){
-    pincel.fillStyle=i%2?'#45191611':'#ffffde17';
-    pincel.fillRect(Math.random()*295,Math.random()*385,Math.random()*65,.65);
-  }
-  pincel.restore();
-  pincel.lineCap='round';
-  pincel.strokeStyle=tinta;
-  pincel.lineWidth=1.6;
-  pincel.stroke(contorno);
-  pincel.stroke(new Path2D('M36 112 L282 110 M40 315 L278 316'));
-  pincel.fillStyle=tinta;
-  pincel.fill(new Path2D('M89 44 L89 26 L79 28 L95 6 L111 25 L100 24 L100 41 Z'));
   const ctx=canvas.getContext('2d');
   const {sin,cos,PI}=Math;
   const grad=ctx.createRadialGradient(380,438,34,380,438,349);
@@ -187,5 +106,5 @@ function retratoMiedoso(canvas){
     ctx.restore();
   };
 }
- return {klee,ojos,retratoMiedoso};
+ return {ojos,retratoMiedoso};
 })();
