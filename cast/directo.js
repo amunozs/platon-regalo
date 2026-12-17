@@ -1,6 +1,7 @@
 'use strict';
 
-const casa=new URLSearchParams(location.search).has('casa');
+const cuadros=new URLSearchParams(location.search).has('cuadros');
+const casa=!cuadros&&new URLSearchParams(location.search).has('casa');
 const $ = id => document.getElementById(id);
 for (let i=1; i<=114; i++) {
   const star = document.createElement('i');
@@ -34,7 +35,16 @@ function closeRoom(){
   document.body.classList.remove('playing');
   $('monitor').hidden=true;
 }
-log((casa?'R8':'R7')+' · '+appId);
+if(cuadros){
+  document.title='Platón · Cuadros R9';
+  $('eyebrow').textContent='Cast · Cuadros R9';
+  $('title').textContent='Los cuadros cobran vida';
+  $('k').textContent='Robot juzgón';
+  $('film').textContent='Mask of Fear';
+  $('react').onclick=()=>send('react');
+  document.querySelector('ol').innerHTML='<li>Elige tu Chromecast. Verás al robot en la tele.</li><li>Enciende sus ojos, cambia a Mask of Fear y hazle bailar.</li><li>Los FPS los mide la tele. Los milisegundos indican la ida y vuelta del mensaje.</li>';
+}
+log((cuadros?'R9':casa?'R8':'R7')+' · '+appId);
 $('copy').onclick=async()=>{
   try{
     await navigator.clipboard.writeText($('log').textContent);
@@ -69,8 +79,33 @@ function receive(ns,raw){
   const elapsed=Math.floor((last-start)/1000);
   $('state').textContent='Conectado';
   if(msg.scene!==lastScene){
+    previousStats=null;
     lastScene=msg.scene;
     log('Tele · '+lastScene);
+  }
+  if(cuadros){
+    const robot=msg.scene==='robot',m=msg.stats;
+    if(msg.issue||(!robot&&msg.scene!=='mask')){
+      const aviso=msg.issue||'La tele sigue con la versión anterior. Desconecta, espera un minuto y vuelve a conectar.';
+      scene('sky','Sin cuadro',aviso);
+      $('react').hidden=true;
+      if(!previousStats){log(aviso);previousStats={time:elapsed}}
+      return;
+    }
+    const nombre=robot?'El robot juzgón':'Mask of Fear';
+    const parado=elapsed-previousStats?.time>=3&&m.frames===previousStats?.frames&&previousStats?.nombre===nombre;
+    const aviso=parado?'La animación se ha detenido. Prueba el otro cuadro.':!m.frames?'Esperando el primer fotograma…':robot?'Mira sus ojos en la tele.':'Mira cómo se mueve en la tele.';
+    scene('sky',nombre,aviso);
+    $('k').classList.toggle('next',!robot);
+    $('film').classList.toggle('next',robot);
+    $('react').hidden=false;
+    $('react').textContent=robot?'Encender los ojos':'Hacerle bailar';
+    $('meter').textContent=(m.fps||'…')+' FPS · '+ms+' ms · '+m.frames+' fotogramas';
+    if(!previousStats||previousStats.nombre!==nombre||elapsed-previousStats.time>=10||ping.action==='react'||(!previousStats.fps&&m.fps)||parado){
+      log(nombre+' · '+$('meter').textContent+(parado?' · detenido':''));
+      previousStats={nombre,time:elapsed,fps:m.fps,frames:m.frames};
+    }
+    return;
   }
   if(casa){
     const m=msg.stats;
@@ -117,6 +152,7 @@ async function awake(){
 document.addEventListener('visibilitychange',awake);
 function attach(s){
   if(!s||session===s)return;
+  $('react').hidden=true;
   session=s;lastScene=previousStats=null;
   start=last=performance.now();
   buttons(false);
@@ -124,7 +160,7 @@ function attach(s){
   scene('sky','Conectando…','Esperando la primera respuesta de Platón.');
   session.addMessageListener(channel,receive);
   awake();
-  send(casa?'house':'cat');
+  send(cuadros?'robot':casa?'house':'cat');
 }
 setInterval(()=>{
   if(!session)return;
@@ -133,11 +169,11 @@ setInterval(()=>{
     $('state').textContent='Sin respuesta';
     $('message').textContent='Comprueba que el Ultra está registrado y reiniciado. Desconecta y vuelve a probar.';
   }
-  send(casa&&lastScene!=='house'?'house':'ping');
+  send(cuadros&&!lastScene?'robot':casa&&lastScene!=='house'?'house':'ping');
 },2000);
 $('nose').onclick=()=>{cat?.tap();log('Nariz');send('tap')};
-$('film').onclick=()=>send('film');
-$('k').onclick=()=>send('cat');
+$('film').onclick=()=>send(cuadros?'mask':'film');
+$('k').onclick=()=>send(cuadros?'robot':'cat');
 $('monitor').onclick=$('end').onclick=()=>ctx.endCurrentSession(true);
 $('connect').onclick=$('seal').onclick=async()=>{
   if(!ctx)return location.reload();

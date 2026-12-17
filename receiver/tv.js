@@ -1,20 +1,25 @@
 'use strict';
 const info=document.getElementById('info');
-const film=document.querySelector('video'), screenCat=document.querySelector('canvas');
+const film=document.querySelector('video');
+let screenCat=document.querySelector('canvas'),cuadro;
 let house,cat,receiver,issue='';
 function reply(id,seq){
   if(!receiver)return;
-  receiver.sendCustomMessage(channel,id,{seq,scene:house?'house':film.hidden?'cat':'film',issue,stats:house?house.platon.stats:cat?cat.stats:null});
+  receiver.sendCustomMessage(channel,id,{seq,scene:cuadro?cuadro.nombre:house?'house':film.hidden?'cat':'film',issue,stats:cuadro?cuadro.stats:house?house.platon.stats:cat?cat.stats:null});
 }
 function back(problem){
   film.pause();
   film.hidden=true;
+  if(!cat){
+    try{cat=portrait(screenCat,true);screenCat=document.querySelector('main canvas')}
+    catch(e){problem='Error 3D · '+e.message}
+  }
   screenCat.hidden=false;
   issue=problem||'';
   info.textContent=cat?'':'No se pudo dibujar a Platón';
 }
-film.onended=()=>back();
-film.onerror=()=>back('Error de vídeo');
+film.onended=()=>!film.hidden&&back();
+film.onerror=()=>!film.hidden&&back('Error de vídeo');
 function receive(event){
   const m=event.data;
   if(!m || typeof m.seq!=='number')return;
@@ -22,12 +27,19 @@ function receive(event){
     if(house)house.platon.pose(m.p);
     return;
   }
-  if(m.action==='house'&&!house){
-    back();screenCat.hidden=true;
-    house=abrirCasa(true);
+  const cambio=['robot','mask','cat','house','film'].includes(m.action);
+  if(cambio&&cuadro&&cuadro.nombre!==m.action){cuadro.cerrar();cuadro=null}
+  if(cambio&&house&&m.action!=='house'){house.remove();house=null}
+  if((m.action==='robot'||m.action==='mask')&&!cuadro){
+    film.pause();film.hidden=screenCat.hidden=true;
+    info.textContent=issue='';
+    const error=texto=>{info.textContent=issue=texto};
+    try{cuadro=mostrarRetrato(m.action,error)}catch(e){error('Error de cuadro · '+e.message)}
   }
-  if(house&&(m.action==='film'||m.action==='cat')){
-    house.remove();house=null;
+  if(m.action==='react'&&cuadro)cuadro.reaccion();
+  if(m.action==='house'&&!house){
+    film.pause();film.hidden=screenCat.hidden=true;info.textContent=issue='';
+    house=abrirCasa(true);
   }
   if(m.action==='film'){
     issue='';
@@ -49,7 +61,3 @@ try{
   options.customNamespaces={[channel]:cast.framework.system.MessageType.JSON};
   receiver.start(options);
 }catch(e){info.textContent='Error de Cast · '+e.message}
-try{
-  cat=portrait(screenCat,true);
-  info.textContent='';
-}catch(e){issue='Error 3D · '+e.message;info.textContent=issue}

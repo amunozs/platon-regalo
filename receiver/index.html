@@ -6,13 +6,21 @@ body{background:black;color:#ffdda0;font:4vh Georgia,serif;margin:0;text-align:c
 main{height:100vh;display:flex;align-items:center;justify-content:center}
 canvas{height:95vh;width:95vh} video{position:absolute;inset:0;width:100%;height:100%;background:black}
 #info{position:absolute;top:44%;width:100%;left:0}
+#sala{position:fixed;inset:0;--halo:#277477;background:radial-gradient(ellipse at center,var(--halo),#10182e 60%,#040714)}
+#sala.mask{--halo:#954433}
+#sala canvas{position:absolute;height:86vh;width:auto;left:50%;top:7vh;transform:translateX(-50%)}
+#sala:before,#sala:after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid #ffdfa655;border-radius:50%;width:77vh;height:77vh;box-shadow:0 0 6vh #ffd98a16}
+#sala:after{width:93vh;height:93vh;border-style:dashed;opacity:.5}
 </style>
 <main><canvas></canvas><video hidden playsinline preload="none" src="../cast/reyes.mp4?v=a4836f7f3f01"></video></main>
+<div id="sala" hidden></div>
 <div id="info">✦ &nbsp; Platón &nbsp; ✦</div>
 <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
 <script src="../three.min.js"></script>
 <script src="modelo.js"></script>
 <script src="escena.js"></script>
 <script src="../cast/casa.js?v=8"></script>
-<script src="tv.js?v=8"></script>
+<script src="cuadros.js?v=9"></script>
+<script src="galeria.js?v=9"></script>
+<script src="tv.js?v=9"></script>
 </html>
