@@ -218,11 +218,13 @@ function premio(){
        <svg aria-hidden="true" viewBox="0 0 28 20"><path d="M1 1h7l6 9-6 9H1l6-9zm12 0h7l6 9-6 9h-7l6-9z"/></svg>
      </button>
    </div>`;
-   if(tema){tema.currentTime=0;tema.volume=.65}
+   if(tema){tema.currentTime=0;nivelTema(previo)}
    sonidoGP()
  }
  // La música empieza con el cartel y continúa sin cortes hasta la meta.
  const tema=rutaTemaGP?new Audio(rutaTemaGP):null;
+ const previo=.45,enPista=.25;
+ const nivelTema=tema&&entradaMusical(tema,previo);
  if(tema){tema.loop=true;tema.preload='auto'}
  let presentacion=0,anunciado=-1,orden='',directa=false;
  const emision=$('#gpEmision'),nombre=$('#gpPiloto'),tabla=$('#gpOrden');
@@ -316,7 +318,7 @@ function premio(){
    presentacion=0;orden='';anunciado=-1;
    panel.replaceChildren();
    if(directa){
-     if(tema){tema.currentTime=0;tema.volume=.29}
+     if(tema){tema.currentTime=0;nivelTema(enPista)}
      semaforo()
    }
    else{
@@ -400,7 +402,7 @@ function premio(){
    const teclas=[...mando.values()],freno=teclas.includes(0),dir=+teclas.includes(1)-teclas.includes(-1);
    if(fase==='luces'||fase==='carrera'){
      cuenta+=dt;
-     if(tema&&tema.volume>.29)tema.volume=max(.29,tema.volume-dt*.24);
+     if(tema&&!directa&&fase==='luces')nivelTema(previo+(enPista-previo)*ease(0,1.5,cuenta));
      if(fase==='luces'){
        if(oscilador){
          oscilador.frequency.setTargetAtTime(82+cuenta*58+23*Math.sin(cuenta*13),audio.currentTime,.05);

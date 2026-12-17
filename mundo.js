@@ -1380,7 +1380,7 @@ function meow(){
  if(!enabled||mode!=='play'||dialog.open||guiding||advancing)return;
  // El aviso y la acción comparten el objetivo del último fotograma visible.
  const objetivo=objetivoMiau();
- if(objetivo){callStation(objetivo);return}
+ if(objetivo){aprender('miau');callStation(objetivo);return}
  if(petting>.5)return;
  petting=1;magicT=3.55;magicAge=0;ringCenter.set(state.x,state.y+.027,state.z);
  init();Surco.play('miau',.9);
@@ -1400,6 +1400,7 @@ function movement(dt){
  let norm=hypot(x,z);
  if(norm>1){x/=norm;z/=norm}
  if(!enabled||dialog.open||advancing){x=z=0;norm=0}
+ if(norm>.15&&g.gestos&&!g.gestos.pasos)aprender('pasos');
  const giroTeclas=Number(keys.has('KeyQ'))-Number(keys.has('KeyE'));
  if(giroTeclas&&!wide&&enabled&&!advancing)girarVista(giroTeclas*dt*2,0);
  const referencia=referenciaMando(x,z);
@@ -1633,7 +1634,8 @@ function mostrarCamara(){
  const boton=$('#autoCam');
  boton.setAttribute('aria-pressed',String(automatica&&!wide));
  boton.setAttribute('aria-label',automatica&&!wide?'Pasar a cámara libre':'Activar cámara automática');
- $('#orbit').classList.toggle('sinGiro',wide)
+ $('#orbit').classList.toggle('sinGiro',wide);
+ mostrarGesto()
 }
 function cambiarCamara(){
  if(guiding||advancing)return;
@@ -1670,6 +1672,7 @@ function referenciaMando(x,z){
 // El arrastre parte del encuadre actual y comparte el mismo brazo de cámara.
 // Al soltar, sólo el desplazamiento real de Platón devuelve el control al seguimiento.
 function girarVista(dx,dy){
+ aprender('camara');
  const f=seguimiento;
  if(automatica){
    let m=f.manual;
@@ -2449,6 +2452,7 @@ function render(now){
 let loaded=false,unbind=null;
 function controls(){
  const pad=$('#joy'),knob=$('#knob'),view=$('#orbit');
+ mostrarGesto();
  const abort=new AbortController(),on=(node,event,callback)=>node.addEventListener(event,callback,{signal:abort.signal});
  let drive=null,look=null,px=0,py=0;
  function moveStick(e){

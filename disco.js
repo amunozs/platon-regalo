@@ -68,18 +68,45 @@ const Surco=(()=>{
 })();
 
 
+// El fundido comienza cuando el audio ya tiene datos. El volumen de destino
+// puede cambiar durante la entrada (p. ej. al pasar del cartel al semáforo).
+function entradaMusical(media,nivel){
+  let factor=0,cuadro;
+  const aplicar=()=>{media.volume=nivel*factor};
+  function silenciar(){
+    cancelAnimationFrame(cuadro);
+    factor=0;aplicar()
+  }
+  silenciar();
+  media.addEventListener('pause',silenciar);
+  media.addEventListener('emptied',silenciar);
+  media.addEventListener('playing',()=>{
+    if(factor===1||media.paused)return;
+    cancelAnimationFrame(cuadro);
+    const inicio=performance.now()-factor*800;
+    function subir(){
+      factor=Math.min(1,(performance.now()-inicio)/800);
+      aplicar();
+      if(factor<1)cuadro=requestAnimationFrame(subir)
+    }
+    subir()
+  });
+  return valor=>{nivel=valor;aplicar()}
+}
+
 // Un reproductor para toda la casa.
 const Disco=(()=>{
   const media=new Audio(),temas=CaraA.tracks;
+  const maximo=.60,ajustar=entradaMusical(media,maximo);
   let pista=0,version=0,activo=false,inicio=0,segundos=0,anterior=0;
-  let volumen=.85,cambio=0,temporizador,fuente=null,ganancia=null;
+  let volumen=maximo,cambio=0,temporizador,fuente=null,ganancia=null;
   const grabacion=()=>temas[pista].recordings[pista===0?version:0];
   const tiempo=()=>grabacion().src?media.currentTime:segundos+(activo&&!document.hidden?(performance.now()-inicio)/1000:0);
   const duracion=()=>grabacion().src?media.duration:180;
   function volumenActual(){
     media.muted=!sound||volumen===0;
     if(ganancia)ganancia.gain.setTargetAtTime(volumen,audio.currentTime,.12);
-    else media.volume=volumen;
+    else ajustar(volumen);
   }
   function preparar(){
     init();
@@ -87,7 +114,8 @@ const Disco=(()=>{
       fuente=audio.createMediaElementSource(media);
       ganancia=audio.createGain();
       fuente.connect(ganancia).connect(audio.destination);
-      media.volume=1;
+      ganancia.gain.value=volumen;
+      ajustar(1);
     }
     volumenActual();
   }
@@ -130,12 +158,12 @@ const Disco=(()=>{
   media.onerror=()=>{if(activo&&media.error&&grabacion().src)fallo()};
   function escena(nombre){
     if(['cover','intro','carta','viaje','ending','room'].includes(nombre))pausa();
-    volumen=nombre==='vision'||nombre==='premio'?0:nombre==='vinyl'?.85:nombre==='mascara'?.21:nombre==='explore'?.5:.09;
+    volumen=nombre==='vision'||nombre==='premio'?0:nombre==='vinyl'?maximo:nombre==='mascara'?.21:nombre==='explore'?.35:.09;
     volumenActual();
   }
   function distancia(x,z){
     if(!activo||scene!=='explore')return;
-    const nuevo=.85/(1+.066*Math.hypot(x-4.04,z+2.55)**2);
+    const nuevo=maximo/(1+.066*Math.hypot(x-4.04,z+2.55)**2);
     if(Math.abs(volumen-nuevo)>.008){volumen=nuevo;volumenActual()}
   }
   function visibilidad(){

@@ -103,7 +103,7 @@ setInterval(()=>{
  if(scene==='viaje'||scene==='reyes'||Disco.sonando||document.body.classList.contains('despertando'))return;
  if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['carta','globo','found','vinyl','folio','vision','premio','mascara','calendario'].includes(scene)||performance.now()<quietUntil)return;
  const bars=[[50,57,62,64,69,66,64,57],[47,54,59,62,66,69,62,54],[43,50,59,62,69,71,66,62],[45,52,59,61,64,69,61,52]];
- const note=bars[Math.floor(tick/8)%4][tick%8];if(tick%8!==7)tone(note,2.45,tick%8===0?.066:.044);tick++;
+ const note=bars[Math.floor(tick/8)%4][tick%8];if(tick%8!==7)tone(note,2.45,tick%8===0?.0792:.0528);tick++;
 },630);
 document.addEventListener('visibilitychange',()=>{Disco.visibilidad();if(audio&&document.hidden)audio.suspend().catch(()=>{});else if(audio)init()});
 
@@ -164,6 +164,7 @@ function toolBar(){
 }
 function go(name,despertar=false){
  if(name==='intro'){name='explore';despertar=true} // Partidas anteriores y entrada sin tele.
+ if(name==='explore'&&despertar&&!hasSave)g.gestos={};
  if(name==='explore'&&!g.avatar){
    const yaw=-.56;
    g.avatar={x:-1.245,y:.551,z:1.005,yaw,angle:yaw+Math.PI,pitch:.23};
@@ -252,6 +253,40 @@ const nombresMiau={
  vision:'Cuadros',mascara:'Mask of Fear',premio:'Coches de F1',vinyl:'Tocadiscos',globo:'Bola del mundo'
 };
 function objetivoMiau(){return ensayoCast?null:nearStation}
+// Las ayudas pertenecen a la partida. Se puede aprender en cualquier orden.
+function aprender(accion){
+ if(!g.gestos||g.gestos[accion])return;
+ g.gestos[accion]=true;
+ if(g.gestos.camara&&g.gestos.pasos&&g.gestos.miau)delete g.gestos;
+ save();
+ mostrarGesto()
+}
+function mostrarGesto(){
+ const anterior=$('#gesto'),hecho=g.gestos;
+ if(!hecho||document.body.classList.contains('despertando')){
+   anterior?.remove();return
+ }
+ const camara=!hecho.camara&&!$('#orbit').classList.contains('sinGiro');
+ const paso=objetivoMiau()&&!hecho.miau?'miau':camara?'camara':!hecho.pasos?'pasos':null;
+ if(anterior?.className===paso)return;
+ anterior?.remove();
+ if(!paso)return;
+ const aviso=document.createElement('span');
+ aviso.id='gesto';aviso.className=paso;
+ aviso.setAttribute('role','status');
+ if(paso==='miau'){
+   aviso.textContent='Pulsa para maullar';
+   $('#miaow b').append(aviso);
+   return
+ }
+ const mirar=paso==='camara';
+ aviso.innerHTML=`<span>${mirar?'Desliza para mirar alrededor':'Arrastra para mover a Platón'}</span>
+   <svg aria-hidden="true" viewBox="0 0 52 60" fill="none">
+    <circle cx="19" cy="12" r="10" stroke="#ffe6ab" stroke-width="2"/>
+    <path d="M15 34V13a4 4 0 0 1 8 0v12a4 4 0 0 1 8 0v2a4 4 0 0 1 8 1v3a4 4 0 0 1 8 1v7q0 8-7 16H21L6 36c-3-5 2-9 6-5Z" fill="#fff3d4" stroke="#192337" stroke-width="2" stroke-linejoin="round"/>
+   </svg>`;
+ $(mirar?'#orbit':'#joy').append(aviso)
+}
 function drawHUD(){
  const target=objetivoMiau();
  const button=$('#miaow'),badge=button.querySelector('b');
@@ -260,6 +295,7 @@ function drawHUD(){
  button.querySelector('span').textContent=target?'¡Miau!':'Miau';
  badge.hidden=!target;
  badge.textContent=nombresMiau[target]||'';
+ mostrarGesto()
 }
 let galleryView=0;
 function room(){
