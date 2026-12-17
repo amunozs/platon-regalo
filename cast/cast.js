@@ -3,7 +3,7 @@
 // Esta página nunca inicia el juego ni abre su partida.
 const $ = id => document.getElementById(id);
 const clips = [
-  { title: 'La noche', src: 'noche.mp4', duration: 18 },
+  { title: 'Los Reyes', src: 'reyes.mp4', duration: 61 },
   { title: 'Amanecer', src: 'amanecer.mp4', duration: 10 }
 ];
 const loopClip = {title:'Platón', src:'espera.mp4', duration:24};
@@ -29,7 +29,7 @@ function time(s) {
   return [Math.floor(s/60), Math.floor(s%60)].map(n=>String(n).padStart(2,'0')).join(':');
 }
 const errorCode = e => String(e?.name || e?.code || e || 'desconocido').slice(0,64);
-$('diagnostics').querySelector('summary').append(' · R3');
+$('diagnostics').querySelector('summary').append(' · R4');
 const key = 'platon-cast-log-v1';
 let events = [];
 try { events = JSON.parse(sessionStorage.getItem(key) || '[]'); } catch {}
@@ -189,7 +189,7 @@ function onMedia(track, alive) {
       idleAt = Date.now();
       show('cat','Espera en bucle', 'Platón te mira', nextClip ?
         'Toca su nariz para enviar Amanecer a la tele.' :
-        'Espera 15 minutos. Después toca su nariz para volver a La noche.');
+        'Espera 15 minutos. Después toca su nariz para volver a ver a los Reyes.');
       face.currentTime = 0;
       face.play().catch(()=>log('No se pudo reproducir la espera local'));
     }
@@ -198,7 +198,7 @@ function onMedia(track, alive) {
   }
   show('sky',track.clip.title+' · '+track.clip.duration+' s',
     playerState==='PAUSED' ? 'En pausa' : playerState==='PLAYING' ? 'Mira la tele' : 'Cargando vídeo…',
-    'Cuando acabe la cuenta atrás de la tele, Platón debería aparecer aquí.');
+    'Al acabar el vídeo, Platón aparecerá aquí y en la tele.');
   controls();
 }
 function attachMedia(media) {
@@ -299,7 +299,7 @@ function disconnected() {
   wake?.release().catch(()=>{});
   wake = null;
   show('letter','Prueba de Chromecast',manually?'Sesión cerrada':'Se perdió la conexión',
-    manually?'Puedes repetir la prueba o copiar el diagnóstico.':'Consulta el diagnóstico antes de volver a conectar. El siguiente intento empezará por La noche.');
+    manually?'Puedes repetir la prueba o copiar el diagnóstico.':'Consulta el diagnóstico antes de volver a conectar. El siguiente intento empezará por Los Reyes.');
   controls();
 }
 function sessionChanged(e) {
@@ -308,7 +308,7 @@ function sessionChanged(e) {
   if (e.sessionState==='SESSION_STARTED' || e.sessionState==='SESSION_RESUMED') {
     connected(e.session);
     if (!current && !idleAt) {
-      show('sky','Prueba de Chromecast','Tele conectada','Pulsa La noche para empezar.');
+      show('sky','Prueba de Chromecast','Tele conectada','Pulsa «Los Reyes» para empezar.');
       suggest(0);
     }
   }
@@ -375,7 +375,7 @@ function unavailable(reason) {
 }
 function init() {
   const browser = navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0] || 'Otro navegador';
-  log('Inicio R3 · '+browser+(navigator.userAgent.includes('Android')?' Android':'')+
+  log('Inicio R4 · '+browser+(navigator.userAgent.includes('Android')?' Android':'')+
     (navigator.presentation?' · Presentation API':' · sin Presentation API')+(isSecureContext?' · seguro':' · inseguro'));
   if (!isSecureContext) return unavailable('se requiere HTTPS');
   const timeout = setTimeout(()=>unavailable('tiempo agotado'),15000);
