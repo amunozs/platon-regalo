@@ -1,6 +1,7 @@
 'use strict';
 // La escena conserva la maqueta de la balda y la devuelve al salir.
 // Sólo se carga el circuito al desbloquear la parrilla.
+const rutaTemaGP=document.currentScript?.dataset.tema;
 function premio(){
  const {min,max,PI}=Math;
  const ensayoCoches=test&&rehearsal==='coches';
@@ -31,6 +32,11 @@ function premio(){
     <button aria-label="Comprobar código" type="submit">${giro(-1)}</button>
    </form>
    <span id="gpError" role="status"></span>
+   <section id="gpEmision" hidden>
+     <div class="gpTitulo"><small>Circuito de casa</small><h2>Gran Premio<br>de Reyes</h2><b>1 vuelta</b></div>
+     <div id="gpPiloto" aria-live="polite"></div>
+   </section>
+   <ol id="gpOrden" aria-label="Clasificación" hidden></ol>
    <div id="gpMarcador" hidden><div><span>Posición</span><b id="puesto"></b></div><div><span>Vuelta</span><b id="vuelta"></b></div></div>
    <div id="gpMandos" hidden>
     <button data-dir="-1" aria-label="Izquierda">${giro(1)}</button>
@@ -47,6 +53,9 @@ function premio(){
  function faseNueva(f){
    fase=root.dataset.fase=f;
    form.hidden=f!=='codigo';
+   emision.hidden=f!=='parrilla';
+   tabla.hidden=!['luces','carrera'].includes(f);
+   if(!['parrilla','luces','carrera'].includes(f))tema?.pause();
    panel.hidden=!['previa','fin','telemetria'].includes(f);
    marcador.hidden=mandos.hidden=!['luces','carrera'].includes(f);
    error.textContent='';
@@ -180,13 +189,113 @@ function premio(){
      <button id="gpSalir" class="primary">${g.mejorTiempoCasa?'Volver a correr':'Ir a la parrilla'}</button>
    </div>`
  }
- function salida(){
-   p=Parrilla.salida();celebracion=0;cuenta=0;luces=0;resto=0;ultimo=0;
-   panel.replaceChildren();faseNueva('luces');
-   if(sound&&audio&&!oscilador){
-     oscilador=audio.createOscillator();oscilador.type='triangle';volumen=audio.createGain();volumen.gain.value=0;
-     oscilador.connect(volumen);volumen.connect(master);oscilador.start()
+ // El audio se activa con el toque de salida. El reloj de la carrera
+ // no depende de la red, de la duración del tema ni de la carga del MP3.
+ const tema=rutaTemaGP?new Audio(rutaTemaGP):null;
+ if(tema){tema.loop=true;tema.preload='auto'}
+ let presentacion=0,anunciado=-1,orden='',directa=false;
+ const emision=$('#gpEmision'),nombre=$('#gpPiloto'),tabla=$('#gpOrden');
+ const color=piloto=>'#'+piloto.color.toString(16).padStart(6,'0');
+ const bandera=piloto=>`<i class="gpPais ${piloto.bandera}" role="img" aria-label="${piloto.pais}"></i>`;
+ const filas=Parrilla.pilotos.map((piloto,i)=>{
+   const fila=document.createElement('li');
+   fila.style.setProperty('--equipo',color(piloto));
+   fila.innerHTML=`<b>${i+1}</b><span>${piloto.sigla}</span><strong>${piloto.apellido}</strong>${bandera(piloto)}`;
+   if(piloto===Parrilla.alonso)fila.classList.add('renault');
+   tabla.appendChild(fila);
+   return fila
+ });
+ function sonidoGP(){
+   const pausa=dialog.open||document.hidden||!sound;
+   if(pausa&&volumen)volumen.gain.value=0;
+   if(!tema)return;
+   if(pausa||!['parrilla','luces','carrera'].includes(fase)){
+     tema.pause();return
    }
+   if(tema.paused)tema.play().catch(()=>{})
+ }
+ function prepararMotor(){
+   if(!audio||oscilador)return;
+   oscilador=audio.createOscillator();oscilador.type='triangle';volumen=audio.createGain();volumen.gain.value=0;
+   oscilador.connect(volumen);volumen.connect(master);oscilador.start()
+ }
+ function mostrarFila(i){
+   if(i===anunciado)return;
+   anunciado=i;
+   tabla.hidden=i<0;
+   if(i<0){nombre.replaceChildren();return}
+   const piloto=Parrilla.pilotos[i];
+   filas.forEach((f,j)=>{
+     f.hidden=j>i;f.classList.toggle('actual',j===i);
+     f.querySelector('b').textContent=j+1;
+     f.style.order=j
+   });
+   nombre.style.setProperty('--equipo',color(piloto));
+   nombre.innerHTML=`<div class="gpFicha">
+     <b class="gpPos">${String(i+1).padStart(2,'0')}</b>
+     <div><small>${bandera(piloto)}${piloto.nombre}</small><strong>${piloto.apellido}</strong></div>
+     <span>${piloto.equipo}</span></div>`;
+   tone(55+i*2,.24,.055)
+ }
+ function presentar(dt,w,h,c){
+   presentacion+=dt;
+   // En movimiento reducido se conserva la información, con un único plano.
+   const t=motion?presentacion:14;
+   const i=motion?min(Parrilla.pilotos.length-1,Math.floor((t-4)/2)):Parrilla.pilotos.length-1;
+   mostrarFila(max(-1,i));
+   emision.classList.toggle('aerea',t<4);
+   emision.style.opacity=tabla.style.opacity=motion?1-ease(16.2,17.4,t):1;
+   const toma=circuito.vista(p,w,h,false,tiempo,0,0,t);
+   if(t<4){
+     // La línea crece sobre la misma curva tridimensional de la carrera.
+     const v=new motor.M.Vector3(),limite=Math.floor(ease(.22,3.55,t)*(pista.eje.length-1));
+     c.save();c.lineJoin=c.lineCap='round';c.beginPath();
+     for(let j=0;j<=limite;j+=5){
+       const punto=pista.eje[j];
+       v.set(punto.x,punto.y+.42,punto.z).multiplyScalar(1/pista.escala).project(toma.cam);
+       c.lineTo((1+v.x)*w*.5,(1-v.y)*h*.5)
+     }
+     c.strokeStyle='#101932bf';c.lineWidth=6;c.stroke();
+     c.strokeStyle='#ffd453';c.lineWidth=2.8;c.stroke();
+     c.beginPath();c.arc((1+v.x)*w*.5,(1-v.y)*h*.5,5,0,PI*2);
+     c.fillStyle='white';c.fill();c.restore()
+   }
+   if(motion&&Math.abs(t-4)<.22){
+     c.fillStyle='rgba(6,14,30,'+(1-ease(.025,.22,Math.abs(t-4)))+')';c.fillRect(0,0,w,h)
+   }
+   if(presentacion>=(motion?18:3))semaforo();
+   return toma
+ }
+ function clasificacion(){
+   const ordenados=[...p.rivales,p].sort((a,b)=>b.d-a.d);
+   const clave=ordenados.map(o=>o.piloto.sigla).join();
+   if(clave===orden)return;
+   orden=clave;
+   ordenados.forEach((o,j)=>{
+     const fila=filas[Parrilla.pilotos.indexOf(o.piloto)];
+     fila.style.order=j;
+     fila.querySelector('b').textContent=j+1
+   })
+ }
+ function salida(){
+   directa=fase==='fin';
+   p=Parrilla.salida();celebracion=0;cuenta=0;luces=0;resto=0;ultimo=0;
+   presentacion=0;orden='';anunciado=-1;
+   panel.replaceChildren();
+   if(tema){tema.currentTime=0;tema.volume=directa?.29:.65}
+   if(directa)semaforo();
+   else{
+     tabla.hidden=true;emision.classList.toggle('aerea',motion);
+     emision.style.opacity=1;
+     faseNueva('parrilla')
+   }
+   prepararMotor();sonidoGP()
+ }
+ function semaforo(){
+   faseNueva('luces');
+   filas.forEach(f=>{f.hidden=false;f.classList.remove('actual')});
+   tabla.hidden=false;tabla.style.opacity=1;
+   clasificacion()
  }
  function fin(){
    if(volumen)volumen.gain.value=0;
@@ -195,7 +304,7 @@ function premio(){
      g.mejorTiempoCasa=min(g.mejorTiempoCasa||Infinity,p.t);g.ganoGP=true;
      if(ensayoCoches)try{localStorage.setItem(claveCarrera,String(g.mejorTiempoCasa))}catch{}
      save();
-     if(!motion){telemetria(true);return}
+     if(!motion){telemetria(true);Platon.comentar('victoria');return}
      celebracion=0;faseNueva('victoria');
      [62,66,69,74,78].forEach((n,j)=>tone(n,1.66,.102,.069*j));
      return
@@ -220,13 +329,14 @@ function premio(){
    for(const r of [...p.rivales,p]){
      const a=pista.punto(min(pista.largo,r.d));
      c.beginPath();c.arc(-a.x,-a.z,(r===p?5.5:3.3)/k,0,2*PI);
-     c.fillStyle=r===p?'#ffd03c':'#ff716c';c.strokeStyle='#10162a';c.lineWidth=1.6/k;c.stroke();c.fill()
+     c.fillStyle=r===p?'#ffd03c':color(r.piloto);c.strokeStyle='#10162a';c.lineWidth=1.6/k;c.stroke();c.fill()
    }
    c.restore()
  }
  function hud(c,w,h){
    const valor=(e,v)=>{if(e.textContent!==v)e.textContent=v};
-   valor(puesto,p.puesto+' / 5');valor(vuelta,p.vuelta+' / '+Parrilla.vueltas);
+   clasificacion();
+   valor(puesto,p.puesto+' / '+Parrilla.pilotos.length);valor(vuelta,p.vuelta+' / '+Parrilla.vueltas);
    mapa(c,w,h);
    const alto=h<=550;
    c.save();c.textAlign='center';c.shadowColor='#080c22';c.shadowBlur=6;c.fillStyle='#fff7e2';
@@ -238,7 +348,7 @@ function premio(){
      c.fillStyle='#0a1429ee';c.beginPath();c.roundRect(w/2-7.5*radio,y-1.64*radio,15*radio,3.28*radio,radio);c.fill();
      for(let j=0;j<5;j++){
        c.beginPath();c.arc(w/2+(j-2)*2.8*radio,y,radio,0,2*PI);
-       c.shadowColor=c.fillStyle=cuenta>=3?'#5effaf':j<luces?'#ff3b4c':'#354056';c.fill()
+       c.shadowColor=c.fillStyle=cuenta<3&&j<luces?'#ff3b4c':'#354056';c.fill()
      }
    }else if(p.golpe>.22||absLateral()){
      const aviso=p.golpe>.22?'¡Contacto!':'Fuera de pista';
@@ -250,10 +360,16 @@ function premio(){
  function frame(dt,w,h,c){
    tiempo+=dt;c.clearRect(0,0,w,h);
    if(fase==='codigo'||fase==='vuelo')return maquetaEnVuelo(w,h,c);
+   if(fase==='parrilla')return presentar(dt,w,h,c);
    const teclas=[...mando.values()],freno=teclas.includes(0),dir=+teclas.includes(1)-teclas.includes(-1);
    if(fase==='luces'||fase==='carrera'){
      cuenta+=dt;
+     if(tema&&tema.volume>.29)tema.volume=max(.29,tema.volume-dt*.24);
      if(fase==='luces'){
+       if(oscilador){
+         oscilador.frequency.setTargetAtTime(82+cuenta*58+23*Math.sin(cuenta*13),audio.currentTime,.05);
+         volumen.gain.value=sound?.012+.009*cuenta:0
+       }
        if(cuenta>=3){fase=root.dataset.fase='carrera';tone(84,.48,.15)}
        else if(cuenta>=.3+luces*.5&&luces<5){luces++;tone(58,.174,.15)}
      }
@@ -275,6 +391,7 @@ function premio(){
    if(fase==='victoria'){
      const previo=celebracion;
      celebracion+=dt;
+     if(previo<1.53&&celebracion>=1.53)Platon.comentar('victoria');
      if(previo<3.02&&celebracion>=3.02)Surco.play('miau',.83);
      if(previo<3.08&&celebracion>=3.08)tone(70,.38,.1,0,'triangle');
      if(celebracion>4.78)telemetria(true);
@@ -284,15 +401,23 @@ function premio(){
    if(fase==='telemetria')return {mundo:visor,cam};
    // Acercamiento al juguete y plano de salida sin corte entre ambos.
    const detalle=1-ease(0,.92,tiempo-entrada);
-   const zoom=motion?(fase==='previa'?1+detalle:fase==='luces'?1+detalle-ease(0,1.39,cuenta):0):0;
+   const zoom=motion?(fase==='previa'?1+detalle:fase==='luces'&&directa?1+detalle-ease(0,1.39,cuenta):0):0;
    return circuito.vista(p,w,h,freno,tiempo,zoom,celebracion)
  }
- function silencio(){if(volumen)volumen.gain.value=0}
- on(document,'visibilitychange',silencio);
- on(document,'click',()=>{if(dialog.open||!sound)silencio()});
+ const observarMenu=new MutationObserver(sonidoGP);
+ observarMenu.observe(dialog,{attributes:true,attributeFilter:['open']});
+ on(document,'visibilitychange',sonidoGP);
+ on(document,'click',e=>{
+   if(e.target.closest('[data-a="audio"]')){
+     if(sound&&['parrilla','luces','carrera'].includes(fase))prepararMotor();
+     sonidoGP()
+   }
+ });
  registerExit();
  const stop=Casa.start('premio',{frame,iniciar});
  cleanup=()=>{
+   observarMenu.disconnect();
+   if(tema){tema.pause();tema.removeAttribute('src');tema.load()}
    abort.abort();oscilador?.stop();volumen?.disconnect();stop();restaurar();circuito?.dispose();unregisterExit()
  }
 }

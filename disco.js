@@ -130,7 +130,7 @@ const Disco=(()=>{
   media.onerror=()=>{if(activo&&media.error&&grabacion().src)fallo()};
   function escena(nombre){
     if(['cover','intro','carta','viaje','ending','room'].includes(nombre))pausa();
-    volumen=nombre==='vision'?0:nombre==='vinyl'?.85:nombre==='mascara'?.21:nombre==='explore'?.5:.09;
+    volumen=nombre==='vision'||nombre==='premio'?0:nombre==='vinyl'?.85:nombre==='mascara'?.21:nombre==='explore'?.5:.09;
     volumenActual();
   }
   function distancia(x,z){

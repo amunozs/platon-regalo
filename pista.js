@@ -3,7 +3,7 @@
 // primer plano y la carrera, con colores de vértice para ambos motores.
 const Circuito=(()=>{
  const {sin,cos,PI,abs,min,max}=Math;
- function coche(Model,azul=0x218edc,oro=0xffcf18,detalle=true){
+ function coche(Model,azul=0x218edc,oro=0xffcf18,detalle=true,cascoPiloto=0x24adff){
    const b=new Model(2),carbon=0x1b2030,goma=0x161926,gris=0x44495c,blanco=0xfffaeb;
    const tono=(n,k)=>[(n>>16)*k/255,(n>>8&255)*k/255,(n&255)*k/255].map(v=>min(1,v));
    function panel(c,...p){b.face(...p.map(a=>b.vert(...a,c)))}
@@ -40,7 +40,7 @@ const Circuito=(()=>{
    casco([[.51,.511,.13,.07],[1.42,.368,.119,.099],[2.178,.196,.068,.084]],oro);
    b.ball(0,.907,-.265,.085,.081,.038,goma);
    b.ball(0,.57,.002,.236,.065,.285,carbon);
-   b.ball(0,.652,0,.168,.184,.174,(x,y,z)=>z>.42&&abs(y)<.27?0x121a35:y>.48?0x24adff:y>.13?blanco:y>-.27?0xff3926:oro,16,10);
+   b.ball(0,.652,0,.168,.184,.174,(x,y,z)=>z>.42&&abs(y)<.27?0x121a35:y>.48?cascoPiloto:y>.13?blanco:y>-.27?(detalle?0xff3926:azul):oro,16,10);
    barra(0,1.059,-.376,.22,.043,.104,0xff4432);
    // Alas y soportes.
    barra(0,.729,-2.015,1.13,.078,.328,azul,-.18);
@@ -80,10 +80,10 @@ const Circuito=(()=>{
    // Dorsal 5 en ambas placas del alerón y banda española.
    if(detalle)for(const s of [-1,1]){
      for(const y of [.694,.585,.476])b.wall(.60*s,y,-2.01,.012,.036,.16,blanco);
-     b.wall(.60*s,.644,-2.07,.012,.104,.04,blanco);
-     b.wall(.60*s,.53,-1.95,.012,.104,.04,blanco)
+     b.wall(.60*s,.644,-2.01+.06*s,.012,.104,.04,blanco);
+     b.wall(.60*s,.53,-2.01-.06*s,.012,.104,.04,blanco)
    }
-   for(const [i,c] of [0xe3212b,oro,0xe3212b].entries())b.wall(0,.739+i*.039,-2.239,.41,.039,.014,c);
+   if(detalle)for(const [i,c] of [0xe3212b,oro,0xe3212b].entries())b.wall(0,.739+i*.039,-2.239,.41,.039,.014,c);
    return b
  }
  function construir({M,Model,vec,scene3,kitten,apartar},pista){
@@ -156,14 +156,13 @@ const Circuito=(()=>{
    const marcas=new Model(2);
    for(const l of [0,largo])for(let j=0;j<20;j++)for(let k=0;k<3;k++)
      cinta(marcas,l+k*.65,l+(k+1)*.65,(j-10)*.66,(j-9)*.66,.044,.044,(j+k)%2?blanco:0x13182d);
-   for(let i=0;i<5;i++){
-     const d=-3-7.75*i,l=i%2?2.3:-2.3;
+   for(const {d,l} of Parrilla.cajones){
      cinta(marcas,d+2,d+2.17,l-1.42,l+1.42,.053,.053,blanco);
      for(const s of [-1,1])cinta(marcas,d+1,d+2,l+s*1.28,l+s*1.42,.053,.053,blanco)
    }
    marcas.mesh(via);
    // Pórticos de piezas de construcción, con botones redondos en la hilera superior.
-   function portico(d,meta=false){
+   function portico(d){
      const m=new Model(2);
      for(const s of [-1,1]){
        for(let j=0;j<5;j++)m.wall(10.24*s,.92+1.84*j,0,1.44,1.8,1.71,j%2?azul:noche);
@@ -171,15 +170,14 @@ const Circuito=(()=>{
      }
      m.wall(0,10.22,0,22.17,2.45,1.94,noche);
      for(let j=-12;j<=12;j++){
-       if(meta||abs(j)>4)for(let k=-1;k<=1;k++)
+       for(let k=-1;k<=1;k++)
          m.wall(j*.876,10.24+.74*k,-.989,.876,.74,.052,(j+k)%2?blanco:0x1b2440);
-       else if(j%2===0)m.rod([j*.876,10.25,-1],[j*.876,10.25,-1.15],.54,.54,rojo,12);
        if(j%2===0)m.cyl(j*.876,11.578,0,.47,.29,oro,10)
      }
      m.wall(0,9,0,22.26,.19,2,oro);
      poner(m.mesh(via),d)
    }
-   portico(1);portico(largo,true);
+   portico(1);portico(largo);
    const colores=[0x963b30,0x147378,0x653456,0xd78b30,0x2a466d,0x608675];
    // Los libros forman una escalera bajo la rampa y dejan ver el canto de las hojas.
    function libro(m,y,l,a,b,c){
@@ -233,8 +231,8 @@ const Circuito=(()=>{
    // Elevar el sofá sobre cuatro pies crea el túnel de la última curva.
    for(let x of [-1.71,-2.047])for(let z of [-.58,2.15])balda.cyl(x,.083,z,.055,.166,0x61352c,9);
    balda.mesh(via).scale.setScalar(K);
-   const coches=[[0x218edc,0xffcf18],[0xe7283f,blanco],[0xc1cfdf,0x00c5a6],[0xf17e22,noche],[0xa859f3,0xff95ba]].map(([c,b],i)=>{
-     const obj=coche(Model,c,b,!i).mesh(raiz);
+   const coches=[Parrilla.alonso,...Parrilla.pilotos.slice(0,-1)].map(({color,franja,casco},i)=>{
+     const obj=coche(Model,color,franja,!i,casco).mesh(raiz);
      const sombra=new Model(2);
      sombra.ball(0,.039,0,1.19,.012,2.34,0x24243a,16,4);
      sombra.mesh(obj);
@@ -246,7 +244,7 @@ const Circuito=(()=>{
      return obj
    });
    const sombra=new Model(2).ball(0,0,0,.154,.002,.297,0x493634,26,4).mesh(raiz);
-   const salida=punto(-34,-2.2);
+   const ultima=Parrilla.cajones.at(-1),salida=punto(ultima.d,ultima.l);
    function gato(x,z,y,ang,escala,t,bajar,alzar,estirar,lado,mirar){
      const base=platon.base;
      base.position.set(x*K,y*K,z*K);base.rotation.y=ang;
@@ -262,7 +260,7 @@ const Circuito=(()=>{
      cam.updateProjectionMatrix();cam.updateMatrixWorld();
      return {mundo,cam}
    }
-   function vista(p,w,h,freno,reloj,parrilla=0,final=0){
+   function vista(p,w,h,freno,reloj,parrilla=0,final=0,presentacion=-1){
      const a=w/h,vertical=sat((1.36-a)/.76);
      const post=final>1.17;
      via.visible=!post;
@@ -290,7 +288,36 @@ const Circuito=(()=>{
      const ojo=vec(u.x-distancia*sin(sentido),atras.y+alto,u.z-distancia*cos(sentido));
      const mirar=vec(u.x+sin(sentido)*8,u.y-.25+sin(-u.inclinacion)*8,u.z+cos(sentido)*8);
      let fov=mix(51,64,vertical);
-     if(parrilla>0){
+     if(presentacion>=0&&presentacion<4){
+       // Cenital sin techo. El mismo trazado que recorren los coches.
+       const k=ease(0,4,presentacion),ang=.21-.31*k;
+       const ancho=mix(11.45,10.15,k),alto=max(10.27,ancho/a);
+       cam.far=48;
+       const altoCam=10.4-1.42*k;
+       const vista=enfocar(w,h,360/PI*Math.atan(alto/(2*(altoCam-1.35))),
+         vec(1.63+sin(ang)*.76,altoCam,-.65+cos(ang)*.76).multiplyScalar(K),
+         vec(1.63,.65,-.65).multiplyScalar(K));
+       return {...vista,aerea:true}
+     }
+     cam.far=14;
+     if(presentacion>=4){
+       // La cámara recorre las filas alternas. Al llegar al último coche
+       // describe un arco hasta coincidir con la vista de conducción.
+       const ultimo=Parrilla.cajones.length-1;
+       const fila=min(ultimo,(presentacion-4)/2);
+       const i=Math.floor(fila),r=Parrilla.cajones[i],s=Parrilla.cajones[min(ultimo,i+1)];
+       const paso=ease(.63,1,fila-i),tramo=mix(r.d,s.d,paso);
+       const coche=punto(tramo,mix(r.l,s.l,paso));
+       const abrir=ease(14.55,18,presentacion);
+       const angulo=.94+.15*sin((presentacion-4)*PI/2)-.86*abrir;
+       const distancia=mix(max(5.45,4.99/a)+.32*cos((presentacion-4)*PI/2),9.5,abrir);
+       const altoCam=2.26+vertical*1.47+.42*cos(presentacion*PI/2)+paso*(1-paso)*5;
+       const origen=vec(coche.x-distancia*sin(angulo),coche.y+altoCam,coche.z+distancia*cos(angulo));
+       const blanco=vec(coche.x,coche.y+.11-.17*vertical,coche.z);
+       ojo.lerp(origen,1-abrir);
+       mirar.lerp(blanco,1-abrir*abrir);
+       fov=mix(42+11*vertical,fov,abrir);
+     }else if(parrilla>0){
        const k=ease(0,1,parrilla),cerca=sat(parrilla-1);
        ojo.lerp(vec(salida.x-8.8+3.9*cerca,salida.y+5.68-4.19*cerca,salida.z+6.85-4.17*cerca),k);
        mirar.lerp(vec(salida.x,salida.y-1.12+1.49*cerca,salida.z-.13),k);
@@ -303,13 +330,13 @@ const Circuito=(()=>{
      return enfocar(w,h,fov,ojo,mirar)
    }
    // Plano de salida. A partir del mismo Renault, abrimos hasta descubrir
-   // los cinco juguetes en la alfombra y a Platón empujándolos con la pata.
+   // los seis juguetes en la alfombra y a Platón empujándolos con la pata.
    function jugando(p,w,h,t,vertical){
      const abrir=ease(.05,2.38,t),jugar=ease(1.43,1.83,t)-ease(1.83,2.37,t);
      const toque=ease(1.79,1.94,t),mover=1-Math.exp(-3.85*max(0,t-1.86));
      const x=4.32,z=-1.116;
      const modelos=[[x-.117-.109*mover,z+.046+.102*mover,-1.28-.49*mover],
-       [4.57,-1.023,.58],[4.12,-1.29,-1.9],[4.494,-1.14,2.39],[4.359,-.936,-2.9]];
+       [4.57,-1.023,.58],[4.12,-1.29,-1.9],[4.494,-1.14,2.39],[4.359,-.936,-2.9],[4.19,-1.047,.72]];
      for(const [i,o]of coches.entries()){
        const [X,Z,a]=modelos[i];
        o.visible=true;o.position.set(X*K,1.447,Z*K);o.rotation.set(0,a,0);

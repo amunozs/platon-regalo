@@ -1,26 +1,11 @@
 'use strict';
-// Cada pista se activa al acercarse. Ni la altura del salto ni el tiempo cuentan.
+// Los puntos de apoyo ayudan a orientar los saltos sobre los muebles.
 const Noche=(()=>{
  const spots={
   M:[-.522,.548,.71,'Mesa baja'],
   R:[-1.86,.836,-1.369,'Rascador'],
   D:[1.48,.905,-1.87,'Mesa redonda']
  };
- function near(x,z,m=0){
-  const dist=id=>Math.hypot(x-spots[id][0],z-spots[id][2]);
-  if(dist('D')<=1.235)return 'D';
-  if(dist('R')<=1.02+m)return 'R';
-  if(Math.abs(x+.522)<=.755+m&&Math.abs(z-.71)<=1.063+m)return 'M';
-  return null
- }
- const echoes={R:1,D:2},onBookmark=2;
- function next(stage,where,roam=false){
-  if(roam)return stage;
-  if(stage==='ribbon'&&where==='M')return 'listen';
-  if(stage==='listen'&&where==='meow')return 'search';
-  if(stage==='search'&&echoes[where]===onBookmark)return 'found';
-  return stage
- }
  function pair(a,b){return (a===3&&b===9)||(a===9&&b===3)}
  // El capítulo y el lugar donde está Platón se guardan por separado.
  function atRecord(g){return g.stage==='found'&&g.unlocked?.vinyl===true}
@@ -32,11 +17,6 @@ const Noche=(()=>{
     g.avatar??={x:.222,y:0,z:-.372,yaw:2.55,angle:-.5916,pitch:.52}
   }
   return true
- }
- function findScrap(g,x,z,m=0){
-  if(!g.roam||!atRecord(g))return null;
-  const id=near(x,z,m);
-  return id==='M'||id==='R'?id:null
  }
  // El libro y el disco se pueden visitar en cualquier orden.
  const abada=3;
@@ -101,10 +81,10 @@ const Noche=(()=>{
  function interaction(g,x,z,previous=null){
    if(!g.roam||!atRecord(g))return null;
    // Permitir llamar desde el lado de la silla sin adelantar la entrada automática.
-   const target=station(x,z)||findScrap(g,x,z);
+   const target=station(x,z);
    if(target||!previous)return target;
    const m=.16;
-   const held=previous==='M'||previous==='R'?findScrap(g,x,z,m):station(x,z,m);
+   const held=station(x,z,m);
    return held===previous?previous:null
  }
  function prepare(g){
@@ -114,6 +94,6 @@ const Noche=(()=>{
  const victoria=g=>!!(g.ganoGP||g.mejorTiempoCasa||g.mejorTiempoGP||g.pole);
  const libre=g=>!!(g.juicioVisto||g.sellos?.[1]);
  const atlasCompleto=g=>!!(g.coordenadas&&g.calendarioVisto);
- return {victoria,libre,atlasCompleto,recibidor,station,interaction,distanciaCoches,fachada,coches,estudio,disco,globo,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,findScrap,pair,spots,near,next,echoes,onBookmark}
+ return {victoria,libre,atlasCompleto,recibidor,station,interaction,distanciaCoches,fachada,coches,estudio,disco,globo,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,pair,spots}
 })();
 if(typeof module!=='undefined')module.exports=Noche;

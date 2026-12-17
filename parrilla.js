@@ -3,6 +3,17 @@
 const Parrilla=(()=>{
  const {sin,cos,abs,min,max,exp,atan2,round,floor}=Math;
  const vueltas=1, ancho=6.9;
+ // El orden de la presentación es el de la pista. El Renault sale al final.
+ const pilotos=[
+   {sigla:'BOR',casco:0x69eb87,nombre:'Gabriel',apellido:'Bortoleto',equipo:'Audi',pais:'Brasil',bandera:'br',color:0xc2c8ce,franja:0xf53823},
+   {sigla:'COL',casco:0x78dcff,nombre:'Franco',apellido:'Colapinto',equipo:'Alpine',pais:'Argentina',bandera:'ar',color:0x1688dd,franja:0xff87c5},
+   {sigla:'VER',casco:0xf8eadd,nombre:'Max',apellido:'Verstappen',equipo:'Red Bull',pais:'Países Bajos',bandera:'nl',color:0x243b80,franja:0xffcc30},
+   {sigla:'HAM',casco:0xffe43f,nombre:'Lewis',apellido:'Hamilton',equipo:'Ferrari',pais:'Reino Unido',bandera:'gb',color:0xe72740,franja:0xffedcd},
+   {sigla:'NOR',casco:0xccfe17,nombre:'Lando',apellido:'Norris',equipo:'McLaren',pais:'Reino Unido',bandera:'gb',color:0xff8818,franja:0x222940},
+   {sigla:'ALO',nombre:'Magic',apellido:'Alonso',equipo:'Renault 2005',pais:'España',bandera:'es',color:0x218edc,franja:0xffcf18}
+ ];
+ const alonso=pilotos.at(-1);
+ const cajones=pilotos.map((piloto,i)=>({piloto,d:-3-i*31/(pilotos.length-1),l:i%2?2.3:-2.3}));
  const recorta=(x,a,b)=>min(b,max(a,x));
  // La comprobación es local. No se guarda el texto que escribe la jugadora.
  function acepta(s){
@@ -63,8 +74,8 @@ const Parrilla=(()=>{
    return {giro,punto,largo,eje,hitos,escala}
  }
  function salida(){
-   return {d:-34,l:-2.2,v:0,vl:0,t:0,puesto:5,vuelta:1,meta:false,golpe:0,
-     rivales:[-3,-11,-19,-27].map((d,i)=>({d,l:i%2?2.3:-2.3,v:0}))}
+   const autos=cajones.map(c=>({...c,v:0}));
+   return {...autos.pop(),vl:0,t:0,puesto:pilotos.length,vuelta:1,meta:false,golpe:0,rivales:autos}
  }
  function paso(p,pista,dir,freno,dt){
    if(p.meta)return;
@@ -111,6 +122,6 @@ const Parrilla=(()=>{
      p.meta=true
    }
  }
- return {trazado,salida,paso,acepta,vueltas,ancho}
+ return {trazado,salida,paso,acepta,vueltas,ancho,pilotos,alonso,cajones}
 })();
 if(typeof module!=='undefined')module.exports=Parrilla;

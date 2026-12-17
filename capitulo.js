@@ -152,20 +152,3 @@ function finishBook(){
 </div>`;
  chime(2)
 }
-// Las pistas dejan huella en la partida, pero ninguna bloquea el disco.
-const scraps={
- M:{title:'Un trozo de funda',story:'Bajo el sobre asoma una esquina de cartón. Alguien le ha hincado los dientes.',type:'33 RPM',print:CaraA.artist},
- R:{title:'Entre las cuerdas',story:'Hay una tira de papel enganchada al sisal. Conserva el número y el título de un corte.',type:'CARA A',print:'03   '+CaraA.tracks[2].title}
-};
-function paperClue(id){
- const clue=scraps[id];
- return `<div class="torn"><small>${clue.type}</small><b>${clue.print}</b></div>`
-}
-function inspectScrap(id){
- if(!scraps[id]||scene!=='explore'||!T.atRecord(g))return;
- const clue=scraps[id];Casa.stash();
- g.scraps={...g.scraps,[id]:true};save();
- modal(clue.title,'<p>'+clue.story+'</p>'+paperClue(id),
- btn('close','Seguir explorando'));
- if(id==='R')Surco.play('cascabeles',1.25)
-}

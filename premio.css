@@ -99,3 +99,75 @@ body:has(.gp[data-fase=telemetria]) #dust,.gp[data-fase=telemetria]::before,.gp[
  .gp[data-fase=previa] .gpCopa{display:grid;grid-template-columns:1fr auto;column-gap:24px}
  .gp[data-fase=previa] #gpSalir{grid-area:1/2/3/3}
 }
+
+/* Parrilla y clasificación del Gran Premio */
+body:has(.gp[data-fase=parrilla]) #dust{visibility:hidden}
+#gpEmision,#gpOrden{pointer-events:none;color:#fff;font-family:Nun,system-ui,sans-serif}
+#gpEmision{position:absolute;inset:0;background:linear-gradient(#050c1d52,transparent 30%,transparent 55%,#050e20da)}
+#gpEmision.aerea{background:linear-gradient(#040a1cb0,transparent 36%,transparent 54%,#050b1ec7)}
+.gpTitulo,#gpEmision.aerea #gpPiloto{display:none}
+#gpEmision.aerea .gpTitulo{position:absolute;display:grid;justify-items:center;bottom:10%;width:100%;text-align:center;gap:12px;animation:gpEntrada .48s both;text-shadow:0 3px 15px #020617}
+.gpTitulo h2{font:italic 950 clamp(34px,min(11.9vw,6.6vh),74px)/.95 Arial,sans-serif;letter-spacing:-.05em;text-transform:uppercase}
+.gpTitulo small,.gpTitulo b{display:flex;align-items:center;text-transform:uppercase;letter-spacing:.24em;font-size:12px;color:#ffda8b}
+.gpTitulo small:after,.gpTitulo small:before{content:'';background:#ffcf38;width:38px;height:2px;margin:0 12px}
+.gpTitulo b{letter-spacing:.16em}
+.gpTitulo b:before,.gpPos:after{content:'';height:14px;width:28px;background:conic-gradient(white 25%,transparent 0 50%,white 0 75%,transparent 0) 0 0/7px 7px;transform:skewX(-13deg);margin-right:12px}
+#gpPiloto{position:absolute;bottom:calc(var(--bot) + 7dvh);left:50%;translate:-50% 0;width:min(90vw,440px)}
+.gpFicha{position:relative;display:grid;grid-template-columns:24% 1fr;gap:5%;align-items:center;background:linear-gradient(112deg,#0d1931 0 24%,#14253ef7 24.3%,#081327f7);border-top:4px solid var(--equipo);border-radius:0 15px 0 13px;padding:13px 0 16px;box-shadow:0 12px 32px #0005;animation:gpEntrada .34s cubic-bezier(.15,.83,.3,1) both;text-transform:uppercase}
+.gpFicha small{display:flex;align-items:center;gap:10px;font:700 clamp(12px,3.8vw,16px)/1.15 Nun,sans-serif;letter-spacing:.12em;color:#d4e5ff}
+.gpFicha strong{display:block;color:white;font:italic 950 clamp(20px,6.85vw,33px)/1.22 Arial,sans-serif;letter-spacing:-.04em;margin-top:3px}
+.gpFicha>span{position:absolute;bottom:-17px;right:0;font:800 12px/1 Nun,sans-serif;color:#06122b;background:#ffcf59;padding:7px 15px 6px 21px;letter-spacing:.1em;clip-path:polygon(10px 0,100% 0,100% 100%,0 100%)}
+.gpPos{font:italic 900 clamp(32px,10.6vw,48px)/1 Arial,sans-serif;text-align:center;letter-spacing:-.065em;display:grid;justify-items:center;gap:4px}
+.gpPos:after{height:7px;width:32px;margin:0;background-size:8px 8px;opacity:.72}
+.gpPais{display:inline-grid;width:1.55em;height:1em;place-items:center;overflow:hidden;border-radius:1px;box-shadow:0 0 0 .6px #ffffff42;flex:none}
+.gpPais.br{background:#00984c}
+.gpPais.br:before,.gpPais.br:after,.gpPais.ar:before{content:'';grid-area:1/1}
+.gpPais.br:before{background:#ffdf21;width:90%;height:88%;clip-path:polygon(0 50%,50% 0,100% 50%,50% 100%)}
+.gpPais.br:after,.gpPais.ar:before{background:#1b3c98;width:.49em;height:.49em;border-radius:50%}
+.gpPais.ar{background:linear-gradient(#75bafa 33%,white 33% 67%,#75bafa 67%)}
+.gpPais.ar:before{background:#f8ad18;width:.25em;height:.25em}
+.gpPais.nl{background:linear-gradient(#c12d3b 33%,white 33% 67%,#2352ad 67%)}
+.gpPais.gb{background:linear-gradient(90deg,transparent 42%,#de203b 42% 58%,transparent 58%),linear-gradient(transparent 40%,#de203b 40% 60%,transparent 60%),linear-gradient(90deg,transparent 37%,#fff 37% 63%,transparent 63%),linear-gradient(transparent 30%,white 30% 70%,transparent 70%),linear-gradient(32deg,transparent 42%,white 42% 47%,#de203b 47% 53%,white 53% 58%,transparent 58%),linear-gradient(-32deg,#153376 42%,white 42% 47%,#de203b 47% 53%,white 53% 58%,#153376 58%)}
+.gpPais.es{background:linear-gradient(#d01f32 25%,#ffd034 25% 75%,#d01f32 75%)}
+#gpOrden{position:absolute;left:var(--edge);top:calc(var(--top) + 121px);margin:0;padding:0;display:flex;flex-direction:column;list-style:none;font:800 12px/1 Nun,system-ui,sans-serif;gap:2px;font-variant-numeric:tabular-nums}
+#gpOrden li{display:flex;align-items:center;gap:7px;min-height:20px;padding:3px 7px 3px 0;background:#081226de;border-radius:0 4px 4px 0}
+#gpOrden li b{font-weight:inherit;width:23px;border-right:3px solid var(--equipo);text-align:center}
+#gpOrden li.renault{background:#ffcf47;color:#081327}
+#gpOrden li strong,#gpOrden li i{display:none;color:inherit}
+.gp[data-fase=parrilla] #gpOrden{top:calc(var(--top) + 59px)}
+.gp[data-fase=parrilla] #gpOrden li{animation:gpEntrada .32s both}
+.gp[data-fase=parrilla] #gpOrden li.actual{box-shadow:0 0 0 1px #ffdb82}
+@media(min-height:580px){
+ .gp[data-fase=parrilla] #gpOrden li{font-size:clamp(12px,1.8dvh,15px);height:clamp(22px,3.4dvh,31px);padding-right:11px}
+ .gp[data-fase=parrilla] #gpOrden li span{display:none}
+ .gp[data-fase=parrilla] #gpOrden li strong{display:block;font-weight:700}
+ .gp[data-fase=parrilla] #gpOrden li i{display:inline-grid;margin-left:auto;font-size:10px}
+}
+@media(max-height:650px) and (orientation:portrait){
+ #gpOrden{left:10px;top:calc(var(--top) + 114px);font-size:10px}
+ #gpOrden li{min-height:17px}
+}
+@media(orientation:landscape){
+ .gpTitulo h2{font-size:clamp(28px,6.4vh,58px)}
+ #gpEmision.aerea .gpTitulo{bottom:8%;width:auto;left:5%;justify-items:start;text-align:left;gap:7px}
+ .gpTitulo small:before{display:none}
+ #gpPiloto{left:var(--edge);translate:none;bottom:calc(var(--bot) + 8px);width:min(43vw,345px)}
+ .gpFicha{padding:9px 0}
+ .gpFicha small{font-size:12px}
+ .gpFicha strong{font-size:min(3.2vw,25px)}
+ .gpPos{font-size:min(5.3vw,39px)}
+ .gpFicha>span{font-size:10px}
+}
+@media(max-height:550px){
+ #gpOrden{top:calc(var(--top) + 52px);font-size:11px}
+ #gpOrden li{min-height:17px}
+ .gp[data-fase=parrilla] #gpOrden{top:calc(var(--top) + 52px)}
+}
+@media(max-height:336px){
+ #gpOrden li{min-height:14px;padding-block:2px}
+ .gpFicha{padding:4px 0}
+}
+@keyframes gpEntrada{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){
+ #gpEmision.aerea .gpTitulo,.gpFicha,.gp[data-fase=parrilla] #gpOrden li{animation:none}
+}

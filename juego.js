@@ -22,18 +22,20 @@ const scenePreview=test&&(ensayoNariz||ensayoCarta||rehearsal==='mirada'||rehear
 const clave='platon-reyes-v6'+(test?'-ensayo':'');
 
 const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
-const fresh=()=>({page:'intro',completed:false,roam:false,stage:'ribbon'});
+function fresh(){
+ const partida={page:'explore',completed:false};
+ T.prepare(partida);
+ return partida
+}
 let g=fresh(),hasSave=false,scene='cover',timer,resizeWorld,cleanup,delay,solucionTemporal,advancing=false;
 if(!scenePreview)try{
  const old=JSON.parse(localStorage.getItem(clave));
  if(old?.page){
    g=old;hasSave=true;
-   // Las partidas antiguas podían pausar la búsqueda para pasear.
-   if(g.page==='explore'&&g.roam&&g.stage!=='found'){
-     g.roam=false;
-     g.avatar=g.returnSpot;
-     delete g.returnSpot;
-   }
+   // La antigua búsqueda del sobre ya no limita el movimiento ni el miau.
+   if(g.page==='explore'&&!g.avatar&&g.returnSpot)g.avatar=g.returnSpot;
+   delete g.returnSpot;
+   T.prepare(g);
  }
 }catch{}
 // El ensayo del balcón recuerda la victoria sin alterar la partida real.
@@ -99,7 +101,7 @@ function purr(){
 function chord(full=false){(full?[48,55,60,64,67,72,76,79,84]:[64,69,71,76]).forEach((n,j)=>tone(n,2.4,.15,j*(full?.21:.12)))}
 setInterval(()=>{
  if(scene==='viaje'||scene==='reyes'||Disco.sonando||document.body.classList.contains('despertando'))return;
- if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['carta','globo','found','vinyl','folio','vision','premio','mascara','calendario'].includes(scene)||performance.now()<quietUntil||scene==='intro')return;
+ if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['carta','globo','found','vinyl','folio','vision','premio','mascara','calendario'].includes(scene)||performance.now()<quietUntil)return;
  const bars=[[50,57,62,64,69,66,64,57],[47,54,59,62,66,69,62,54],[43,50,59,62,69,71,66,62],[45,52,59,61,64,69,61,52]];
  const note=bars[Math.floor(tick/8)%4][tick%8];if(tick%8!==7)tone(note,2.45,tick%8===0?.066:.044);tick++;
 },630);
@@ -117,7 +119,7 @@ function sparks(x,y,n=15){
 function draw(t){
  requestAnimationFrame(draw);if(!motion||t-prev<31)return;const dt=Math.min(2,(t-prev)/32);prev=t;ctx.clearRect(0,0,w,h);
  ctx.fillStyle='#ffda91';
- if(scene!=='intro'&&scene!=='carta'&&scene!=='viaje') for(const [x,y,s,k]of glints){
+ if(scene!=='carta'&&scene!=='viaje') for(const [x,y,s,k]of glints){
    ctx.globalAlpha=(.4+.34*Math.sin(k+t*.0015))*(scene==='cover'?1:.58);
    ctx.beginPath();ctx.arc(w*x+Math.sin(k+t*.00031)*16,(h*(1+y)-t*s*.004%h)%h,s*.44,0,6.3);ctx.fill()
  }
@@ -161,6 +163,12 @@ function toolBar(){
  tools.innerHTML=circle('audio',sound?'sound':'mute',sound?'Silenciar':'Activar sonido')+(scene==='cover'&&document.documentElement.requestFullscreen?circle('full','full',document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'):scene!=='cover'&&scene!=='room'&&scene!=='carta'&&scene!=='viaje'?circle('menu','menu','Menú de la partida'):'')
 }
 function go(name,despertar=false){
+ if(name==='intro'){name='explore';despertar=true} // Partidas anteriores y entrada sin tele.
+ if(name==='explore'&&!g.avatar){
+   const yaw=-.56;
+   g.avatar={x:-1.245,y:.551,z:1.005,yaw,angle:yaw+Math.PI,pitch:.23};
+   if(despertar)despertar='sofa'
+ }
  if(name==='author')name='vinyl'; // Partidas anteriores al lector QR.
  // Las partidas guardadas en las huellas ya habían resuelto los cascabeles.
  if(name==='pads'){T.prepare(g);g.coordenadas=true;g.chosen=true;name='folio'}
@@ -181,7 +189,7 @@ function go(name,despertar=false){
    g.completed=g.page==='ending';save()
  }
  toolBar();
- const screens={reyes:()=>{cleanup=Tele.abrir()},carta,cover,intro,explore:()=>explore(despertar),premio,balcon,vision,mascara,calendario,found,vinyl,folio,tray,globo,viaje,ending,room};
+ const screens={reyes:()=>{cleanup=Tele.abrir()},carta,cover,explore:()=>explore(despertar),premio,balcon,vision,mascara,calendario,found,vinyl,folio,tray,globo,viaje,ending,room};
  screens[name]();
 }
 
@@ -229,34 +237,21 @@ function explore(despertar){
    document.body.classList.add('despertando');
    $('.motor').classList.add('primeraMirada')
  }
- drawHUD();cleanup=Casa.start('play',despertar?'despertar':0,scenePreview&&rehearsal==='plano')
+ drawHUD();cleanup=Casa.start('play',despertar==='sofa'?'sofa':despertar?'despertar':0,scenePreview&&rehearsal==='plano')
 }
 const textbtn=(a,t)=>btn(a,t,'text');
-let film=0,quietUntil=0,wrong=false;
+let quietUntil=0;
 function chime(count,lag=0){
  for(let i=0;i<count;i++){
   const t=lag+i*.39,n=83+i*5;
   tone(n,1.05,.23,t);tone(n+12,.44,.038,t+.018);tone(n+19,.31,.017,t+.005)
  }
 }
-function intro(){
- play.innerHTML=`<section class="film fill"><div id="immersive"></div><div class="scan"></div>
- <div class="rec" aria-hidden="true"><i></i></div>
- <div class="foot"><p id="subtitle">Dejamos la primera pista en la mesa del salón.</p>${textbtn('begin','Saltar escena')}</div></section>`;
- film=0;cleanup=Casa.start('intro')
-}
-function introStep(dt){
- film+=dt;
- const t=film<3?'Dejamos la primera pista en la mesa del salón.':'Le atamos dos cascabeles. Gran idea, teniendo gato.';
- if($('#subtitle').textContent!==t)$('#subtitle').textContent=t;
- if(film>6.75&&!advancing){advancing=true;queueMicrotask(()=>{if(scene==='intro')go('explore')})}
- return film
-}
 const nombresMiau={
- listen:'Cascabeles',M:'Sobre',R:'Rascador',found:'Estantería',balcon:'Balcón',
+ found:'Estantería',balcon:'Balcón',
  vision:'Cuadros',mascara:'Mask of Fear',premio:'Coches de F1',vinyl:'Tocadiscos',globo:'Bola del mundo'
 };
-function objetivoMiau(){return ensayoCast?null:g.roam?nearStation:g.stage==='listen'?'listen':null}
+function objetivoMiau(){return ensayoCast?null:nearStation}
 function drawHUD(){
  const target=objetivoMiau();
  const button=$('#miaow'),badge=button.querySelector('b');
@@ -265,29 +260,6 @@ function drawHUD(){
  button.querySelector('span').textContent=target?'¡Miau!':'Miau';
  badge.hidden=!target;
  badge.textContent=nombresMiau[target]||'';
- solucionTemporal=!g.roam&&g.stage!=='found'?()=>{
-   progress({ribbon:'M',listen:'meow',search:'D'}[g.stage])
- }:null
-}
-function progress(event){
- if(scene!=='explore'||g.roam||advancing||dialog.open)return;
- const next=T.next(g.stage,event);
- if(next===g.stage){
-  if(g.stage==='search'&&event==='R'&&!wrong){
-    wrong=true;chime(1)
-  }
-  return
- }
- g.stage=next;Casa.stash();
- if(next==='listen'){
-  sparks(w*.5,h*.48,22);tone(74,.92,.1);purr()
- }
- if(next==='search'){wrong=false;quietUntil=performance.now()+4000}
- if(next==='found'){
-  T.prepare(g);Casa.openRoom();save();
-  chime(2);sparks(w*.5,h*.42,36)
- }
- drawHUD()
 }
 let galleryView=0;
 function room(){
@@ -365,7 +337,7 @@ function menu(){
  (test?'':textbtn('tele','Tele del salón'))+textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
 }
 function askRestart(){modal('¿Volver al principio?','<p>Se borrará el progreso de esta partida en este dispositivo.</p>',btn('new','Empezar de nuevo')+textbtn('close','Cancelar'))}
-function restart(){Disco.reiniciar();g=fresh();wrong=false;destinoCarta='intro';hasSave=false;
+function restart(){Disco.reiniciar();g=fresh();destinoCarta='intro';hasSave=false;
  if(!test)try{localStorage.removeItem(clave);localStorage.removeItem(claveCarta)}catch{}
  go(test?'carta':'reyes')}
 document.addEventListener('click',e=>{
@@ -392,7 +364,7 @@ document.addEventListener('click',e=>{
     }
     g.avatar={...ensayos[rehearsal]};go('explore')}else go(hasSave?g.page:'intro')},
   pet(){Casa.caress();sparks(e.clientX,e.clientY);toast('Platón ronronea. El universo sigue en orden.')},
-  begin:()=>go('explore'),menu,close:()=>dialog.close(),home:()=>go('cover'),restart:askRestart,new:restart,
+  menu,close:()=>dialog.close(),home:()=>go('cover'),restart:askRestart,new:restart,
   book:()=>go('tray'),
   verCalendario:()=>go('calendario'),
   repetirVuelo:()=>go('viaje'),
