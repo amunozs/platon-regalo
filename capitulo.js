@@ -54,12 +54,12 @@ function measureFlight(){
  flightWindow={x:usableW*.5,y:(usableH+pad)*.5,diameter:Math.max(108,Math.min(usableW*.834,(usableH-pad)*.843))}
 }
 const exitNav=()=>`<nav class="goSalon">${btn('discWalk','Atrás','mini','back')}</nav>`;
-const pistaAutor='El autor del libro se ha colado en la lista de la compra.';
+const preguntaLibro='¿Qué libro buscas?';
 function found(){
  filmDone=false;shortFilm=!motion;returnAt=null;lastFrame=0;afterFlight='';swat=-10;
  play.innerHTML=`<section class="scene fill descent"><div id="immersive"></div>
  ${exitNav()}
- <div id="reel"><div class="foot landingCopy"><p>${T.autorDisponible(g)?pistaAutor:'Los libros esperan a que los dos cuadros se pongan de acuerdo.'}</p>
+ <div id="reel"><div class="foot landingCopy"><p>${T.autorDisponible(g)?preguntaLibro:'Los libros esperan a que los dos cuadros se pongan de acuerdo.'}</p>
  ${textbtn('skipFilm','Saltar escena')}</div></div></section>`;
  if(T.autorDisponible(g))solucionTemporal=()=>{g.chosen=true;go('folio')};
  registerExit();
@@ -113,16 +113,15 @@ function askAuthor(){
  const reel=$('#reel');
  reel.className='reading';
  reel.innerHTML=`<form id="authorForm" autocomplete="off">
- <p class="verse">${pistaAutor}</p>
- <label for="authorName">¿Quién es?</label>
+ <label for="authorName">${preguntaLibro}</label>
  <div class="inkLine">
  <svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 24 20 8M7 21C6 13 14 4 25 3c0 3-1 6-3 9l-5 1 3 1c-4 5-9 7-13 7Z"/></svg>
- <input id="authorName" type="text" enterkeyhint="send" autocapitalize="words" autocorrect="off" autocomplete="off" spellcheck="false" aria-describedby="bookPrompt" placeholder="Nombre del autor">
+ <input id="authorName" type="text" enterkeyhint="send" autocapitalize="words" autocorrect="off" autocomplete="off" spellcheck="false" aria-describedby="bookPrompt" placeholder="Escribe aquí…">
  </div>
  <p id="bookPrompt" role="status"></p>
  <div class="pickActions"><button type="submit" class="primary">${ico('paw')}Responder</button></div></form>`;
  const form=$('#authorForm'),input=$('#authorName'),feedback=$('#bookPrompt');
- solucionTemporal=()=>{input.value='Dante';form.requestSubmit()};
+ solucionTemporal=()=>{input.value='La divina comedia';form.requestSubmit()};
  input.oninput=()=>{input.removeAttribute('aria-invalid');feedback.textContent='';measureFlight()};
  form.onsubmit=e=>{
    e.preventDefault();
@@ -130,7 +129,7 @@ function askAuthor(){
    init();
    if(!T.matchesAuthor(input.value)){
      const empty=!input.value.trim();
-     feedback.textContent=empty?'Escribe el nombre del autor.':'Los libros siguen girando. Prueba otra vez.';
+     feedback.textContent=empty?'Escribe tu respuesta.':'Los libros siguen girando. Prueba otra vez.';
      input.setAttribute('aria-invalid','true');
      if(!empty){swat=lastFrame;tone(45,.32,.085)}
      input.focus({preventScroll:true});input.select();measureFlight();return

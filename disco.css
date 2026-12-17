@@ -18,7 +18,6 @@
 @keyframes openDeck{from{opacity:0}to{opacity:1}}
 .descent.landing #reel,.descent.landing .goSalon{animation:none;opacity:0;pointer-events:none}
 #authorForm{position:relative;width:min(90vw,408px);margin:auto;padding:14px 0 var(--bot);display:grid;justify-items:center;gap:clamp(10px,1.8dvh,18px)}
-#authorForm .verse{font:clamp(1.13rem,2.38dvh,1.37rem)/1.28 Ital,Georgia,serif;color:#f8edd9;max-width:19em;text-wrap:balance}
 #authorForm label{font:clamp(1.55rem,3.8dvh,2rem)/1.08 Fra,Georgia,serif;letter-spacing:-.03em;color:#ffdc95}
 .inkLine{position:relative;width:min(96%,352px);border:1px solid #ddbd836e;border-radius:13px;background:#060f20bb;box-shadow:inset 0 2px 6px #0003;transition:border-color .2s,box-shadow .2s}
 .inkLine svg{position:absolute;left:15px;width:22px;top:50%;transform:translateY(-50%);color:var(--gold);pointer-events:none}
@@ -51,14 +50,12 @@
  .pickActions .mini{padding:0 10px;font-size:.925rem}
  #bookPrompt{font-size:.94rem}
  #authorName{height:46px}
- #authorForm .verse{font-size:1.05rem}
  #volumeFoot.ready{gap:5px;padding-top:35px}
  #volumeFoot.ready p{font-size:.97rem}
  #volumeFoot .primary{min-height:43px;padding:8px 12px;font-size:1rem}
 }
 @media(max-height:510px){
  #authorForm{padding:58px 0 10px}
- #authorForm .verse{font-size:1rem}
  .pickActions .primary{font-size:.92rem;padding:8px 10px}
  #volumeFoot.ready{padding-bottom:7px;gap:3px}
  #volumeFoot.ready h2,#volumeFoot.ready .kicker{display:none}
@@ -67,7 +64,6 @@
 }
 #authorForm.compact{gap:7px;padding-bottom:7px}
 #authorForm.compact label{font-size:1.34rem}
-#authorForm.compact .verse{display:none}
 #authorForm.compact #authorName{height:42px}
 @media(max-aspect-ratio:11/10){
  #authorForm.compact{padding-top:6px}
