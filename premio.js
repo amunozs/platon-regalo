@@ -24,6 +24,13 @@ function premio(){
  const giro=(s)=>'<svg viewBox="0 0 42 32" width="42" height="32" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" style="transform:scaleX('+s+')"><path d="M37 16H5m13-12L5 16l13 12"/></svg>';
  play.innerHTML=`<section class="fill gp" data-fase="vuelo">
    <div id="immersive"></div>
+   <div id="gpCartel" aria-hidden="true">
+     <div class="gpArte">
+       <img src="vallecas.webp" alt="" fetchpriority="high">
+       <i class="gpReflejo"></i><i class="gpReflejo"></i>
+       <i class="gpChispa"></i><i class="gpChispa"></i>
+     </div>
+   </div>
    <nav class="goSalon">${circle('discWalk','back','Volver al estudio')}</nav>
    <header class="gpNombre"><span class="kicker">Renault · Nº 5</span><h2>Fernando Alonso</h2></header>
    <form id="bajos" hidden autocomplete="off">
@@ -48,14 +55,15 @@ function premio(){
  const puesto=$('#puesto'),vuelta=$('#vuelta'),error=$('#gpError');
  g.juntoACoches=true;save();
  let fase='vuelo',motor,soporte,origen,cam,visor,circuito,pista,p,oscilador,volumen;
- let tiempo=0,entrada=0,celebracion=0,resto=0,cuenta=0,luces=0,ultimo=0;
+ let tiempo=0,celebracion=0,resto=0,cuenta=0,luces=0,ultimo=0;
+ const conTema=()=>['previa','parrilla','luces','carrera'].includes(fase);
  const mando=new Map();
  function faseNueva(f){
    fase=root.dataset.fase=f;
    form.hidden=f!=='codigo';
    emision.hidden=f!=='parrilla';
    tabla.hidden=!['luces','carrera'].includes(f);
-   if(!['parrilla','luces','carrera'].includes(f))tema?.pause();
+   if(!conTema())tema?.pause();
    panel.hidden=!['previa','fin','telemetria'].includes(f);
    marcador.hidden=mandos.hidden=!['luces','carrera'].includes(f);
    error.textContent='';
@@ -183,14 +191,37 @@ function premio(){
    restaurar();
    circuito?.dispose();
    pista=Parrilla.trazado(motor.M);circuito=Circuito.construir(motor,pista);
-   p=Parrilla.salida();entrada=tiempo;celebracion=0;faseNueva('previa');
-   panel.innerHTML=`<div class="gpCopa">${g.mejorTiempoCasa?crown:''}<span class="kicker">${g.mejorTiempoCasa?'Mejor tiempo · '+crono(g.mejorTiempoCasa):'Fernando Alonso · 05'}</span>
-     <h2>Gran Premio de Vallecas</h2>
-     <button id="gpSalir" class="primary">${g.mejorTiempoCasa?'Volver a correr':'Ir a la parrilla'}</button>
-   </div>`
+   celebracion=0;faseNueva('previa');
+   panel.innerHTML=`<div class="gpCopa">
+     <h2 class="gpLogo"><span>Gran Premio de</span> <span class="gpLocalidad">Vallecas</span>
+       <svg aria-hidden="true" viewBox="0 0 736 94">
+         <defs>
+           <linearGradient id="gpOro" x2="0" y2="1">
+             <stop stop-color="#fff5a2"/><stop offset=".18" stop-color="#ffe553"/>
+             <stop offset=".66" stop-color="#ffbf13"/><stop offset="1" stop-color="#ff8d11"/>
+           </linearGradient>
+           <path id="gpLetraA" fill-rule="evenodd" d="M0 84 32 0H69L101 84H72L67 69H32L27 84ZM39 50H60L50 20Z"/>
+         </defs>
+         <g fill="url(#gpOro)" transform="translate(24 4) skewX(-13)">
+           <path d="M0 0H29L49 57 70 0H99L65 84H33Z"/>
+           <use href="#gpLetraA" x="72"/>
+           <path d="M177 0H204V62H251V84H177ZM257 0H284V62H331V84H257Z"/>
+           <path d="M337 0H415V20H364V32H410V51H364V64H415V84H337Z"/>
+           <path d="M438 0H510V21H454L449 26V58L454 63H510V84H438L422 68V16Z"/>
+           <use href="#gpLetraA" x="513"/>
+           <path d="M635 0H707V20H649L645 24V28L649 32H695L708 45V69L693 84H619V64H678L682 60V56L678 52H633L619 38V16Z"/>
+         </g>
+       </svg>
+     </h2>
+     <span class="kicker">${g.mejorTiempoCasa?'Mejor tiempo · '+crono(g.mejorTiempoCasa):'Magic Alonso · Nº 5'}</span>
+     <button id="gpSalir" class="primary">${g.mejorTiempoCasa?'Volver a correr':'Ir a la parrilla'}
+       <svg aria-hidden="true" viewBox="0 0 28 20"><path d="M1 1h7l6 9-6 9H1l6-9zm12 0h7l6 9-6 9h-7l6-9z"/></svg>
+     </button>
+   </div>`;
+   if(tema){tema.currentTime=0;tema.volume=.65}
+   sonidoGP()
  }
- // El audio se activa con el toque de salida. El reloj de la carrera
- // no depende de la red, de la duración del tema ni de la carga del MP3.
+ // La música empieza con el cartel y continúa sin cortes hasta la meta.
  const tema=rutaTemaGP?new Audio(rutaTemaGP):null;
  if(tema){tema.loop=true;tema.preload='auto'}
  let presentacion=0,anunciado=-1,orden='',directa=false;
@@ -209,7 +240,7 @@ function premio(){
    const pausa=dialog.open||document.hidden||!sound;
    if(pausa&&volumen)volumen.gain.value=0;
    if(!tema)return;
-   if(pausa||!['parrilla','luces','carrera'].includes(fase)){
+   if(pausa||!conTema()){
      tema.pause();return
    }
    if(tema.paused)tema.play().catch(()=>{})
@@ -284,8 +315,10 @@ function premio(){
    p=Parrilla.salida();celebracion=0;cuenta=0;luces=0;resto=0;ultimo=0;
    presentacion=0;orden='';anunciado=-1;
    panel.replaceChildren();
-   if(tema){tema.currentTime=0;tema.volume=directa?.29:.65}
-   if(directa)semaforo();
+   if(directa){
+     if(tema){tema.currentTime=0;tema.volume=.29}
+     semaforo()
+   }
    else{
      tabla.hidden=true;emision.classList.toggle('aerea',motion);
      emision.style.opacity=1;
@@ -361,6 +394,7 @@ function premio(){
  function absLateral(){return Math.abs(p.l)>Parrilla.ancho-.35}
  function frame(dt,w,h,c){
    tiempo+=dt;c.clearRect(0,0,w,h);
+   if(fase==='previa')return {mundo:visor,cam};
    if(fase==='codigo'||fase==='vuelo')return maquetaEnVuelo(w,h,c);
    if(fase==='parrilla')return presentar(dt,w,h,c);
    const teclas=[...mando.values()],freno=teclas.includes(0),dir=+teclas.includes(1)-teclas.includes(-1);
@@ -401,9 +435,7 @@ function premio(){
      c.fillStyle='rgba(12,15,28,'+max(corte,ease(4.41,4.78,celebracion))+')';c.fillRect(0,0,w,h)
    }
    if(fase==='telemetria')return {mundo:visor,cam};
-   // Acercamiento al juguete y plano de salida sin corte entre ambos.
-   const detalle=1-ease(0,.92,tiempo-entrada);
-   const zoom=motion?(fase==='previa'?1+detalle:fase==='luces'&&directa?1+detalle-ease(0,1.39,cuenta):0):0;
+   const zoom=motion&&fase==='luces'&&directa?1-ease(0,1.39,cuenta):0;
    return circuito.vista(p,w,h,freno,tiempo,zoom,celebracion)
  }
  const observarMenu=new MutationObserver(sonidoGP);

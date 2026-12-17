@@ -98,8 +98,9 @@ const Parrilla=(()=>{
    p.d+=p.v*dt;
    for(let i=0;i<p.rivales.length;i++){
      const r=p.rivales[i],curva=giro(r.d+11,13);
-     const objetivo=49.5-i*1.35-min(10,abs(curva)*505);
-     r.v+=recorta(objetivo-r.v,-dt*13,dt*(16.5-i*.45));
+     // Un poco más de ritmo desde la salida y menos pérdida en curva.
+     const objetivo=52-i*1.25-min(9,abs(curva)*475);
+     r.v+=recorta(objetivo-r.v,-dt*13,dt*(19-i*.5));
      const meta=-curva*115+sin(r.d*.023+i*3.7)*1.6;
      if(abs(p.d-r.d)>5.5)r.l+=recorta(meta-r.l,-dt*2,dt*2);
      r.d+=r.v*dt;

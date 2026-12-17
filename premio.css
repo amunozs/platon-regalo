@@ -90,15 +90,58 @@ body:has(.gp[data-fase=telemetria]) #dust,.gp[data-fase=telemetria]::before,.gp[
  .gpDatos footer{margin-top:2dvh}
 }
 
-.gp[data-fase=previa] #gpPanel{align-items:end;padding-bottom:calc(var(--bot) + 2vh);background:linear-gradient(transparent 46%,#08102975 71%,#070d22f7)}
-.gp[data-fase=previa] .gpCopa{background:none;border:none;box-shadow:none;padding:0 6px;max-width:100%;text-shadow:0 2px 6px #03071b}
-.gp[data-fase=previa] .gpCopa h2{max-width:none;font-size:clamp(23px,min(7.6vw,5.7vh),42px)}
-.gp[data-fase=previa] .gpCopa .crown{display:none}
-@media (max-height:550px){
- .gp[data-fase=previa] #gpPanel{padding-bottom:var(--bot)}
- .gp[data-fase=previa] .gpCopa{display:grid;grid-template-columns:1fr auto;column-gap:24px}
- .gp[data-fase=previa] #gpSalir{grid-area:1/2/3/3}
+/* Cartel del Gran Premio. Los destellos se sitúan en coordenadas de la ilustración. */
+#gpCartel{display:none;position:absolute;inset:0;overflow:hidden;pointer-events:none;background:#050d21}
+.gp[data-fase=previa] #gpCartel{display:block}
+#gpCartel:before{content:'';position:absolute;inset:-8%;background:center/cover url(vallecas.webp);filter:blur(32px);opacity:.34}
+#gpCartel:after{content:'';position:absolute;inset:0;background:linear-gradient(#03091b99,transparent 17% 61%,#040c21ed 79%,#050d21)}
+.gpArte{--foto:min(107vw,61dvh);position:absolute;top:calc(61.5dvh - var(--foto)*1.07);left:50%;translate:-50% 0;width:var(--foto);aspect-ratio:1122/1402;mask-image:linear-gradient(transparent,#000 9% 86%,transparent)}
+.gpArte img{display:block;width:100%;height:auto}
+.gpReflejo,.gpChispa{position:absolute;pointer-events:none}
+.gpReflejo{left:34.5%;top:20.3%;width:13%;aspect-ratio:1;translate:-50% -50%;background:radial-gradient(closest-side,white 0%,#9eefff91 16%,#239aff70 32%,transparent);opacity:0}
+.gpReflejo:nth-of-type(2){left:67.3%;top:20.6%}
+.gpReflejo:before,.gpReflejo:after{content:'';position:absolute;inset:48% -62%;background:linear-gradient(90deg,transparent,#dcfcff,transparent)}
+.gpReflejo:after{inset:49% 20%;rotate:88deg}
+.gpChispa{top:73%;left:10%;width:1px;height:7px;rotate:-27deg;background:#fff2b0;opacity:0;box-shadow:-7px -19px 2px orange,12px 12px 1px #ff8c17,2px -58px 1px orange,9px -32px 0 #ffc658,-24px -8px 0 #fff0ae,22px 4px 1px #fff,18px -3px 1px #f61}
+.gpChispa:last-child{top:79%;left:89%;rotate:31deg}
+.gp[data-fase=previa] #gpPanel{padding:0;overflow:hidden;background:none}
+.gp[data-fase=previa] .gpCopa{position:absolute;inset:61.5dvh 0 env(safe-area-inset-bottom);justify-content:space-evenly;gap:0;max-width:none;padding:0;border:0;border-radius:0;background:none;box-shadow:none;animation:none}
+.gp[data-fase=previa] .gpLogo{width:min(92vw,56dvh);max-width:none;transform:rotate(-3deg);filter:drop-shadow(0 3px 0 #010818) drop-shadow(0 3px 10px #02061e)}
+.gpLogo>span:first-child{display:flex;align-items:center;justify-content:center;gap:.45em;font:italic 1000 min(6.5vw,4dvh)/1 Arial,sans-serif;letter-spacing:-.04em;color:#fff;text-transform:uppercase;white-space:nowrap;transform:skewX(-4deg)}
+.gpLogo>span:first-child:before,.gpLogo>span:first-child:after{content:'';flex:1;height:.75em;background:conic-gradient(white 25%,transparent 0 50%,white 0 75%,transparent 0) 0 0/.5em .5em;transform:skewX(-12deg);mask-image:linear-gradient(90deg,transparent,#000 80%)}
+.gpLogo>span:first-child:after{transform:skewX(-12deg) scaleX(-1)}
+.gpLogo>svg{width:100%;margin-top:1%}
+.gpLocalidad{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.gp[data-fase=previa] .kicker{color:#fff3ce;letter-spacing:.17em;font:bold clamp(11px,1.76dvh,16px)/1.25 Nun,sans-serif;font-variant-numeric:tabular-nums}
+.gp[data-fase=previa] #gpSalir{position:relative;min-width:min(71vw,366px);min-height:clamp(44px,7.8dvh,64px);padding:10px 24px;gap:18px;border-radius:0;clip-path:polygon(5% 0,100% 0,95% 100%,0 100%);background:linear-gradient(175deg,#ffe664,#ffba0a);color:#071630;font:italic 900 clamp(15px,2.4dvh,21px)/1 Nun,sans-serif;text-transform:uppercase;letter-spacing:.01em;box-shadow:inset 0 2px #fff6aa,inset 0 -4px #eb8700}
+.gp[data-fase=previa] #gpSalir:focus-visible{box-shadow:inset 0 0 0 4px white}
+#gpSalir svg{fill:currentColor;width:1.28em;height:1em}
+@media(min-aspect-ratio:3/5){
+ .gpArte img{mask-image:linear-gradient(90deg,transparent,#000 7% 93%,transparent)}
 }
+@media(orientation:landscape){
+ .gpArte{--foto:min(57vw,95dvh);top:calc(50% - var(--foto)*.57);left:73%}
+ .gpArte img{mask-image:linear-gradient(90deg,transparent,#000 10% 93%,transparent)}
+ #gpCartel:after{background:linear-gradient(90deg,#050c21 1%,#050c21d9 35%,transparent 56%),linear-gradient(#03091b88,transparent 23% 86%,#03091b66)}
+ .gp[data-fase=previa] .gpCopa{inset:calc(var(--top) + 35px) 52% var(--bot) 3%;justify-content:center;gap:clamp(12px,6dvh,38px)}
+ .gp[data-fase=previa] .gpLogo{width:100%}
+ .gpLogo>span:first-child{font-size:3.18vw}
+ .gp[data-fase=previa] .kicker{font-size:clamp(10px,1.5vw,17px)}
+ .gp[data-fase=previa] #gpSalir{min-width:min(35vw,410px);min-height:clamp(41px,12dvh,63px);font-size:clamp(13px,1.8vw,22px)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .gpReflejo{animation:gpMirada 4.8s .06s ease-out infinite}
+ .gpChispa{animation:gpAscenso 1.2s ease-out infinite}
+ .gpChispa:last-child{animation-delay:-.57s}
+ .gp[data-fase=previa] .gpLogo{animation:gpRotulo .44s cubic-bezier(.15,.83,.3,1) both}
+ .gp[data-fase=previa] #gpSalir:after{content:'';position:absolute;top:0;bottom:0;left:-32%;width:30%;transform:skew(-22deg);background:linear-gradient(90deg,transparent,#fff8,transparent);animation:gpBrillo 3.6s .6s infinite}
+ .gp[data-fase=parrilla] #gpEmision.aerea:after{content:'';position:absolute;inset:0 -60%;background:linear-gradient(106deg,transparent 20%,#ffc316 20% 21%,transparent 21% 22%,#087cd7 22% 26%,#040d28 26% 74%,white 74% 77%,#ffb511 77% 80%,transparent 80%);animation:gpBarrido .42s ease-in both}
+}
+@keyframes gpRotulo{from{opacity:0;translate:-35% 0}to{opacity:1;translate:0}}
+@keyframes gpMirada{0%,18%,100%{opacity:0}4%{opacity:.94}11%{opacity:.32}}
+@keyframes gpAscenso{0%{opacity:0;transform:translateY(0)}12%{opacity:1}78%,100%{transform:translateY(-13vmin);opacity:0}}
+@keyframes gpBrillo{0%{left:-32%}24%,100%{left:103%}}
+@keyframes gpBarrido{from{transform:translateX(-20%)}to{transform:translateX(88%)}}
 
 /* Parrilla y clasificación del Gran Premio */
 body:has(.gp[data-fase=parrilla]) #dust{visibility:hidden}
