@@ -121,11 +121,12 @@ const Firmamento = (() => {
   const paso=.182;
   const huecos=[[-2,-2],[1,-1],[2,0],[0,1]];
   const tabla=['58132','32968','17495','86342','95617'];
-  function visibles(giro){
+  function visibles(giro,atlas){
+    const mapa=atlas?.tabla||tabla;
     const g=((giro%4)+4)%4;
     return huecos.map(([x,y])=>{
       for(let i=0;i<g;i++)[x,y]=[-y,x];
-      return {y,n:tabla[y+2][x+2]};
+      return {y,n:mapa[y+2][x+2]};
     }).sort((a,b)=>a.y-b.y).map(q=>q.n).join('');
   }
 
@@ -190,14 +191,15 @@ const Firmamento = (() => {
     return c.canvas;
   }
 
-  function montar(canvas,reyes){
+  function montar(canvas,reyes,atlas){
+    const mapa=atlas?.tabla||tabla;
     const c=canvas.getContext('2d',{alpha:false}),papel=recortar();
     let w,h,ratio,fondo,lado,cx,cy,alto,ancho,centro,panorama;
     const a=azar(781);
     const titilan=Array.from({length:135},()=>[a(),a()*.602,.2+a()*.8,a()*vuelta]);
     const soles=Array.from({length:25},(_,i)=>{
       const x=i%5-2,y=Math.floor(i/5)-2;
-      return {x,y,n:tabla[y+2][x+2],inicio:.33+a()*.8,viaje:1.75+a()*.95,
+      return {x,y,n:mapa[y+2][x+2],inicio:.33+a()*.8,viaje:1.75+a()*.95,
         angulo:i*2.39996,radio:.62+.46*a(),fase:a()*vuelta};
     });
     function medir(){
@@ -276,7 +278,7 @@ const Firmamento = (() => {
       }
       c.restore();
     }
-    function numeros(t,ahora,l,z,fin){
+    function cuadricula(t,ahora,l,z,fin){
       const nace=suave((t-3.66)/.66),foco=suave((z-.04)/.85),op=1-suave(fin/.55);
       if(!nace||!op)return;
       marco(l,nace*(.07+.93*foco)*op);
@@ -287,8 +289,12 @@ const Firmamento = (() => {
         c.save();c.globalAlpha=nace*op*(.62-.32*foco)*parpadeo;
         halo(c,luz,x,y,l*.11);
         c.globalAlpha=nace*op*(.22+.78*foco);
-        c.fillStyle='#ffe3a1';c.shadowColor='#ffad37';c.shadowBlur=ratio*l*(.03-.022*foco);
-        c.fillText(q.n,x,y+.002*l);
+        if(atlas){
+          atlas.dibujar(c,q.n,x,y,l*.127);
+        }else{
+          c.fillStyle='#ffe3a1';c.shadowColor='#ffad37';c.shadowBlur=ratio*l*(.03-.022*foco);
+          c.fillText(q.n,x,y+.002*l);
+        }
         c.restore();
         lucero(x,y,l*.047*parpadeo,nace*op*(1-foco)*parpadeo);
       }
@@ -329,11 +335,11 @@ const Firmamento = (() => {
       if(z>0){
         c.fillStyle='rgba(2,7,23,'+z*.44+')';c.fillRect(0,0,w,h);
       }
-      numeros(t,ahora,l,z,fin);
+      cuadricula(t,ahora,l,z,fin);
       if(b>0){
         c.save();c.translate(cx,cy+(1-b)*(h-cy+l*.78));c.rotate(giro*cuarto-(1-b)*.17);
         c.scale(1+(1-b)*.15,1+(1-b)*.15);
-        c.shadowBlur=l*.032*ratio;c.shadowColor='#010105cc';c.shadowOffsetY=l*.014*ratio;
+        c.shadowBlur=l*.032*ratio;c.shadowColor=atlas?'#01010571':'#010105cc';c.shadowOffsetY=l*.014*ratio;
         c.drawImage(papel,-l/2,-l/2,l,l);
         c.restore();
       }

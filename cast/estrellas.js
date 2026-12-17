@@ -2,7 +2,8 @@
 // Ensayo independiente. Sin SDK de Cast, datos de partida ni acceso al código de la carrera.
 (() => {
   const $=id=>document.getElementById(id);
-  const lienzo=$('cielo'),escena=Firmamento.montar(lienzo,$('reyes'));
+  const atlas=$('garaje')?Constelaciones:null;
+  const lienzo=$('cielo'),escena=Firmamento.montar(lienzo,$('reyes'),atlas);
   const poco=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cuerpo=document.body;
   const ahora=()=>performance.now()/1000;
@@ -52,14 +53,22 @@
   document.addEventListener('fullscreenchange',()=>document.fullscreenElement?
     icono('pantalla','reducir','Salir de pantalla completa'):icono('pantalla','ampliar','Pantalla completa'));
 
+  const cabina=atlas && crearCabina({
+    poco,atlas,campana,final:()=>{cambiar('premio')},
+    motor:()=>{activarAudio();return silencio?null:{audio,bus}}
+  });
+
   function describir(){
     const luna=['arriba','a la derecha','abajo','a la izquierda'][Firmamento.suma(giro)];
     let frase='';
     if(fase==='inicio')frase='Los Reyes cruzan las dunas bajo el cielo estrellado.';
     if(fase==='vuelo')frase='Las estrellas se reúnen sobre los Reyes.';
     if(fase==='sofa')frase='Las estrellas forman un cuadrado.';
-    if(fase==='numeros')frase='Veinticinco cifras doradas en cinco filas.';
-    if(fase==='papel')frase='Luna '+luna+'. De arriba abajo, '+Firmamento.visibles(giro).split('').join(', ')+'.';
+    if(fase==='numeros')frase=atlas?'Veinticinco constelaciones en cinco filas.':'Veinticinco cifras doradas en cinco filas.';
+    if(fase==='papel'){
+      const valores=Firmamento.visibles(giro,atlas).split('');
+      frase='Luna '+luna+'. De arriba abajo, '+(atlas?valores.map(atlas.nombre):valores).join(', ')+'.';
+    }
     if(fase==='premio')frase='Gran Premio de Vallecas desbloqueado.';
     $('estado').textContent=frase;
     lienzo.setAttribute('aria-label',frase||'Cielo estrellado');
@@ -91,7 +100,9 @@
   function reiniciar(){
     giro=0;orden=0;animacion=null;origen=partida=ahora();
     m={tiempo:-1,zoom:0,papel:0,giro:0,fin:0,ahora:0};
-    sonido.pause();$('codigo').value='';limpiar();
+    sonido.pause();
+    if(cabina)cabina.reiniciar();
+    else{$('codigo').value='';limpiar()}
     cambiar('inicio');escena.pintar(m);
   }
   $('reiniciar').onclick=$('repetir').onclick=reiniciar;
@@ -158,7 +169,7 @@
     if(e.key==='ArrowRight')girar(giro+1);
     if(e.key==='ArrowLeft')girar(giro-1);
   });
-  for(const id of ['pista','f1']){
+  for(const id of cabina?['pista']:['pista','f1']){
     const d=$(id);
     d.querySelector('.cerrar').onclick=()=>d.close();
     d.onclick=e=>{if(e.target===d)d.close()};
@@ -167,29 +178,36 @@
   function limpiar(){
     $('error').textContent='';$('codigo').removeAttribute('aria-invalid');
   }
-  $('probar').onclick=()=>{
-    if(gesto)girar(Math.round(m.giro));
-    limpiar();$('codigo').value='';$('f1').showModal();$('codigo').focus();
-  };
-  $('codigo').oninput=e=>{limpiar();e.target.value=e.target.value.replace(/\D/g,'').slice(0,4)};
-  $('f1').querySelector('form').onsubmit=e=>{
-    e.preventDefault();activarAudio();
-    const campo=$('codigo');
-    // La clave de ensayo procede de la posición indicada en la receta.
-    if(campo.value!==Firmamento.visibles(1)){
-      campo.setAttribute('aria-invalid','true');campo.select();
-      $('error').textContent=campo.value.length===4?'El código no coincide.':'Faltan cifras.';
-      campana(130,.4,.22);return;
-    }
-    campo.blur();$('f1').close();cambiar('fin');partida=ahora();
-    interpolar(.34,{papel:0,giro:giro});
-    [293.66,440,587.33,739.99,880].forEach((f,i)=>campana(f,1.58,.22,i*.11));
-  };
+  if(cabina){
+    $('probar').onclick=()=>{
+      if(gesto)girar(Math.round(m.giro));
+      activarAudio();cabina.abrir();
+    };
+  }else{
+    $('probar').onclick=()=>{
+      if(gesto)girar(Math.round(m.giro));
+      limpiar();$('codigo').value='';$('f1').showModal();$('codigo').focus();
+    };
+    $('codigo').oninput=e=>{limpiar();e.target.value=e.target.value.replace(/\D/g,'').slice(0,4)};
+    $('f1').querySelector('form').onsubmit=e=>{
+      e.preventDefault();activarAudio();
+      const campo=$('codigo');
+      // La clave de ensayo procede de la posición indicada en la receta.
+      if(campo.value!==Firmamento.visibles(1)){
+        campo.setAttribute('aria-invalid','true');campo.select();
+        $('error').textContent=campo.value.length===4?'El código no coincide.':'Faltan cifras.';
+        campana(130,.4,.22);return;
+      }
+      campo.blur();$('f1').close();cambiar('fin');partida=ahora();
+      interpolar(.34,{papel:0,giro:giro});
+      [293.66,440,587.33,739.99,880].forEach((f,i)=>campana(f,1.58,.22,i*.11));
+    };
+  }
   const acentos=[[.68,294],[1.35,440],[1.89,587],[2.31,740],[2.72,880],[3.09,1175],[3.67,1479],[3.8,880]];
   function pintar(ms){
     requestAnimationFrame(pintar);
     const t=ms/1000;
-    if(fase==='premio'||(!animacion&&!gesto&&fase!=='vuelo'&&fase!=='fin'&&t-anterior<.032))return;
+    if(fase==='premio'||(cabina?.abierta()&&!animacion)||(!animacion&&!gesto&&fase!=='vuelo'&&fase!=='fin'&&t-anterior<.032))return;
     anterior=t;m.ahora=poco?0:t-origen;
     if(fase==='vuelo'){
       m.tiempo=poco?5:t-partida;

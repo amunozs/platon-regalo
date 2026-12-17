@@ -1,0 +1,105 @@
+#garaje{
+  --borde:max(14px,env(safe-area-inset-left),env(safe-area-inset-right));
+  width:100%;height:100%;max-width:none;max-height:none;inset:0;
+  background:#050b13;overflow:hidden;border-radius:0;box-shadow:none;
+  margin:0;user-select:none;-webkit-user-select:none;animation:entrar .28s both
+}
+#garaje::backdrop{background:#050916}
+#puesto,#recta,#vitrina{position:absolute;inset:0;width:100%;height:100%}
+#recta{pointer-events:none}
+#garaje button{font-weight:bold;text-shadow:0 2px 3px #0005}
+#garaje button.oro{text-shadow:none}
+#garaje button:disabled:not(.pulsador){opacity:.52;cursor:default}
+.barra{position:absolute;top:var(--arriba);inset-inline:var(--borde);display:flex;justify-content:space-between}
+.barra button,#borrar,#alVolante{background:#071529e0;font-size:15px;padding:0 15px;box-shadow:inset 0 0 0 1px #abcdea65,0 4px 12px #02081460}
+.barra svg{color:#ffd988}
+#tablero{position:absolute;bottom:calc(var(--abajo) + 2.8vh);left:0;right:0;display:grid;justify-items:center;place-content:center}
+#aro{
+  width:min(102vw,77vh,730px);aspect-ratio:560/364;position:relative;
+  filter:drop-shadow(0 11px 13px #000a);animation:embarcar .76s cubic-bezier(.15,.64,.21,1) both;
+}
+#chasis{position:absolute;inset:0;stroke:none;width:100%;height:100%;fill:none}
+#secuencia,#botonera,#rpm{position:absolute;display:flex;align-items:center;justify-content:space-between}
+#rpm{left:25.6%;width:48.8%;top:6.1%;height:5.2%}
+#rpm i{width:5.35%;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 1.5px #03060c,inset 0 1.5px 1px #ffffff57;
+  background:currentColor;color:#2dfda2;opacity:.19}
+#rpm i:nth-child(n+6){color:#ff343a}
+#rpm i:nth-child(n+11){color:#59b9ff}
+#rpm .luz{opacity:1;box-shadow:0 0 9px currentColor,inset 0 0 3px white}
+#secuencia{left:19.2%;width:61.6%;top:18.8%;height:16.5%;display:grid;grid-template-columns:repeat(4,1fr) 1.11fr;gap:1%}
+#secuencia span{height:100%;display:grid;place-items:center;position:relative;background:repeating-linear-gradient(0deg,#2271ac19 0 1px,transparent 1px 3px);border-radius:8%}
+#secuencia span:last-child{margin-left:12%}
+#secuencia span:empty:after{content:'';width:51%;height:4%;background:#dab56c77;box-shadow:0 0 4px #ffdf551c}
+#secuencia span:last-child:empty:after{background:#58b7eead}
+#secuencia img{height:83%;width:83%;object-fit:contain;position:absolute;animation:entrar .13s both}
+#botonera{inset:40.5% 16.4% 16.2%;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr;gap:5% 4%;justify-items:center}
+#garaje .pulsador{
+  position:relative;min-height:0;width:100%;height:100%;padding:0;
+  --anillo:#50bafd;--metal:#11609f;border-radius:42%;
+}
+#garaje .pulsador:nth-child(4n+2),#garaje .pulsador:nth-child(4n+3){--anillo:#f4c74d;--metal:#836017}
+.pulsador:before,.pulsador:after{position:absolute;content:'';height:92%;aspect-ratio:1;border-radius:50%;pointer-events:none}
+.pulsador:before{background:linear-gradient(160deg,#e1f4ff 0,var(--anillo) 23%,var(--metal) 85%,#20273a);box-shadow:0 0 0 2px #05080c,0 3px 4px #0007}
+.pulsador:after{height:79%;background:linear-gradient(160deg,#33465c,#060b15 73%);box-shadow:0 0 0 1px #0e0e0f,inset 0 1px 1px #8da3b8}
+.pulsador img{height:62%;width:62%;position:relative;object-fit:contain;z-index:1;pointer-events:none}
+.pulsador.toque:after,.pulsador:active:after{box-shadow:inset 0 0 12px var(--anillo),0 0 13px var(--anillo)}
+#aviso{margin:0 0 12px;min-height:2.9em;max-width:min(91vw,460px);display:grid;align-content:center;font-size:clamp(15px,2.1vh,18px);font-weight:bold;color:#faecd3;text-shadow:0 2px 7px black;text-wrap:balance}
+#contacto{display:flex;gap:14px;justify-content:center}
+#borrar,#arrancar{min-height:50px;padding:0 22px}
+#puesto.error #aviso{color:#ffac93}
+#puesto.error #secuencia{background:#7d262b8a;animation:temblor .21s linear 2}
+#puesto.encendido #recta{animation:salida 2.45s both}
+@keyframes salida{0%,62%{transform:none;filter:blur(0)}100%{transform:scale(1.7);transform-origin:50% 32%;filter:blur(3px)}}
+#puesto.encendido #secuencia{background:#076c5966;box-shadow:0 0 22px #55f8c933}
+#puesto.encendido #aro{animation:temblor .115s linear infinite}
+#puesto.encendido .barra,#puesto.encendido #contacto{opacity:0;pointer-events:none}
+#puesto.encendido #aviso{color:#89ffda;letter-spacing:.07em}
+#vitrina{background:radial-gradient(ellipse at 50% 46%,#275489,#122749 45%,#060b1e 78%);animation:entrar .32s both}
+#vitrina:before{content:'';position:absolute;inset:0;background:repeating-radial-gradient(circle at center,transparent 0 57px,#a4d5ff19 58px,transparent 59px 83px);mask-image:linear-gradient(transparent,#000 38%,#000 62%,transparent)}
+#cabecera,#herramientas{position:absolute;left:0;right:0;display:grid;justify-items:center}
+#cabecera{top:calc(var(--arriba) + 4vh)}
+#maqueta{position:absolute;inset:16.5% 0 auto;width:100%;height:60%;cursor:grab;filter:drop-shadow(0 10px 12px #0006);touch-action:none}
+#maqueta:active{cursor:grabbing}
+#herramientas{bottom:calc(var(--abajo) + 2vh);gap:10px}
+#alVolante{background:#07152a80}
+#voltear{font-size:16px}
+@keyframes embarcar{from{transform:translateY(17%) scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes temblor{0%,100%{transform:none}30%{transform:translate(-1.6px,1px)}67%{transform:translate(1.6px,-1px)}}
+@media(min-aspect-ratio:6/5){
+  #tablero{inset:0;display:block}
+  #aro{position:absolute;bottom:11%;width:min(65vw,105vh,930px);left:50%;translate:-50% 0}
+  .barra{z-index:1}
+  #aviso{position:absolute;bottom:1.9%;min-height:2em;font-size:clamp(14px,2.1vh,18px);width:62%;max-width:620px;left:50%;transform:translateX(-50%);margin:0}
+  #contacto{position:absolute;bottom:var(--abajo);left:var(--borde);right:var(--borde);justify-content:space-between;pointer-events:none}
+  #contacto button{min-height:44px;font-size:15px;padding:0 13px;pointer-events:auto}
+  #cabecera,#herramientas{width:25%;left:auto;right:2%;top:17%;align-content:center}
+  #cabecera h2{max-width:10em}
+  #herramientas{top:auto;bottom:17%}
+  #maqueta{width:72%;inset:5% auto auto 0;height:90%}
+  #herramientas button{padding:0 13px;font-size:15px;min-height:44px}
+}
+@media(max-height:650px) and (max-aspect-ratio:6/5){
+  #tablero{bottom:var(--abajo)}
+  #aro{width:min(102vw,70vh)}
+  #aviso{margin-bottom:5px}
+  #herramientas{bottom:var(--abajo);gap:6px}
+  #cabecera{top:var(--arriba)}
+  #maqueta{height:56%}
+}
+@media(min-aspect-ratio:6/5) and (max-width:780px){
+  #contacto button svg,#herramientas button svg{display:none}
+  #herramientas button{font-size:14px;padding:0 10px}
+  #aviso{width:56%}
+  #cabecera .etiqueta{letter-spacing:.065em;font-size:11px}
+  #cabecera h2{font-size:20px}
+  #contacto button{padding:0 12px}
+}
+@media(max-height:315px) and (min-aspect-ratio:6/5){
+  #cabecera{top:10%}#herramientas{bottom:9%}
+}
+@media(prefers-reduced-motion:reduce){
+  #garaje,#aro,#puesto.encendido #aro,#puesto.encendido #recta,#puesto.error #secuencia,#secuencia img,#vitrina{animation:none}
+}
+#puesto.buscar #verCoche{background:#ffdc94;color:#131d2b;text-shadow:none;box-shadow:0 0 18px #ffa6474d}
+#puesto.buscar #verCoche svg{color:inherit}
+#puesto.buscar .pulsador{opacity:.7}
