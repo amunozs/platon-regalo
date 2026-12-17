@@ -586,7 +586,7 @@ const Ampliacion=(()=>{
      for(let j=1;j<=7;j++)bola(mesa,mx2+s*j*.029,.898+.032*sin(j),pz+.283,.023,laton,6)
    }
    registrar(mesa.mesh(discos),mx2,pz,1.13,.599,1.067);mueble(mx2,pz,1.13,.599,1.067,.81);
-   // Comedero al pie del calendario.
+   // El comedero se aparta de la vista de la cámara, pero no bloquea el paso.
    const comedero=new Model();
    comedero.cyl(3.604,.29,-2.42,.125,.57,0x282731,16);
    for(let x of [3.505,3.718]){
@@ -595,7 +595,7 @@ const Ampliacion=(()=>{
    }
    const tolva=comedero.mesh(discos);
    muebles.set(tolva,[[tolva,3.604,-2.42,.13,.13,.58]]);
-   block(3.604,-2.42,.216,.233,.58);est.mesh(discos);
+   est.mesh(discos);
    // Tejido bicolor. El hilo forma rombos en el centro y espigas en los bordes.
    const alfombra=new Model(2),ac=new Model(),asiento=new Model();
    alfombra.wall(4.762,.007,-.628,1.56,.014,2.575,0x56553f);

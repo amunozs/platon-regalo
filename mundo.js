@@ -803,6 +803,7 @@ function architecture(){
   box(1.121,y-.049,2.153,.009,0xc6b7a3,-3.031,.422)
  }
  box(1.087,2.811,2.243,.084,oak,-3.019,.442);
+ // La tira y su luz indirecta son geometría para que el tabique las oculte.
  bright.wall(1.098,1.626,-2.852,2.106,.02,.036,0xfff7cc);
  for(let i=0;i<8;i++){
    let f=bright.p.length/3;
@@ -810,7 +811,6 @@ function architecture(){
     const t=(i+k)/8;bright.vert(x,1.15+t*.483,-3.187,[.62+.38*t,.47+.51*t,.33+.42*t*t])
    }
    bright.face(f,f+1,f+2,f+3);
-   glow(.177+.262*i,1.59,-2.89,.361,'#ffb541',.365)
  }
  // Modelar los ejemplares móviles una sola vez. Las letras y los adornos
  // conservan la iluminación de la balda y giran con la cubierta.
@@ -1048,12 +1048,10 @@ function architecture(){
  for(let i=0;i<3;i++)fanBody.wall(.467*sin(i*TAU/3),.121,.467*cos(i*TAU/3),.142,.018,.71,black,.009,i*TAU/3);
  fan=fanBody.mesh(scene3,-.094,2.716,.592);
  // Silla de director. El respaldo va paralelo a la pared de los cuadros.
- const seat=new Model(),ax=1.84,az=1.959;
- seat.wall(ax,.526,az,.521,.042,.569,0xb13436);
+ const seat=new Model(),ax=1.84,az=1.959,alturaAsiento=.547,grosor=.042;
+ seat.wall(ax,alturaAsiento-grosor/2,az,.521,grosor,.569,0xb13436);
  seat.wall(ax+.26,.826,az,.037,.299,.589,0xc03432);
  seat.wall(ax+.239,.958,az,.009,.014,.565,0x952027);
- seat.wall(ax-.024,.564,az,.441,.047,.515,0xd1a371,.021);
- for(let j=-3;j<=3;j++)seat.wall(ax-.024,.589,az+j*.064,.415,.004,.014,0xb98358);
  for(let s of [-1,1]){
   const z=az+s*.297;
   seat.wall(ax,.739,z,.572,.034,.036,wood,.007);
@@ -1061,8 +1059,8 @@ function architecture(){
   for(let u of [-1,1])seat.rod([ax+.256*u,.024,z],[ax-.227*u,.734,z],.019,.024,wood,6);
   seat.ball(ax,.401,z+s*.023,.018,.018,.012,brass,8,6)
  }
- occlusion.push([seat.mesh(),ax,az,.282,.312,1.01,.588]);
- block(ax,az,.492,.564,.588);shadow(ax,az,.35,.416,.45);
+ occlusion.push([seat.mesh(),ax,az,.282,.312,1.01,alturaAsiento]);
+ block(ax,az,.492,.564,alturaAsiento);shadow(ax,az,.35,.416,.45);
  // Sofá claro, cojín geométrico y manta de punto.
  const sofa=new Model(),linen=0xe7d8bd;
  sofa.wall(-1.643,.219,.808,1.111,.373,3.065,linen,.066);
