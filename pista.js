@@ -48,11 +48,16 @@ const Circuito=(()=>{
    barra(0,.214,-2.012,1.15,.081,.134,azul);
    barra(0,.116,2.027,1.57,.063,.425,oro,.08);
    barra(0,.19,1.88,1.53,.042,.148,azul,.22);
+   // Remate del morro y perfiles superpuestos del alerón delantero.
+   b.ball(0,.218,2.15,.079,.049,.062,azul,12,6);
+   barra(0,.087,2.241,1.6,.019,.018,carbon);
    b.wall(0,.307,-2.103,.166,.126,.024,0xff3446);
    for(const s of [-1,1]){
      b.wall(.572*s,.591,-2.002,.049,.665,.498,azul);
      b.wall(.596*s,.802,-2.002,.014,.116,.488,oro);
      b.wall(.782*s,.175,2.014,.042,.241,.453,azul);
+     barra(.538*s,.224,1.94,.449,.024,.151,oro,.26);
+     b.wall(.777*s,.109,2.251,.09,.028,.022,blanco);
      b.wall(.113*s,.193,2.02,.022,.11,.135,carbon);
      b.wall(.427*s,.377,.526,.266,.156,.054,goma,0,s*.14);
      b.wall(.652*s,.368,-.032,.051,.172,.84,oro);
@@ -66,7 +71,7 @@ const Circuito=(()=>{
          b.rod([.13*s,y,z+offset],[.718*s,.335,z],.021,.028,carbon,6);
        function rueda(x,u,r,c){b.rod([s*x,radio,z],[s*u,radio,z],r,r,c,n)}
        rueda(.574,.948,radio,goma);
-       if(detalle)for(let j=0;j<4;j++)rueda(.639+j*.079,.651+j*.079,radio+.004,0x080c16);
+       if(detalle||z>0)for(let j=0;j<4;j++)rueda(.639+j*.079,.651+j*.079,radio+.004,0x080c16);
        rueda(.95,.957,radio*.91,gris);
        rueda(.958,.962,radio*.84,goma);
        rueda(.963,.97,.211,0xb6b8bf);rueda(.971,.979,.174,carbon);
@@ -178,6 +183,24 @@ const Circuito=(()=>{
      poner(m.mesh(via),d)
    }
    portico(1);portico(largo);
+   // El cierre de la recta queda detrás del último cajón, frente a la cortina.
+   const fondo=new Model(2);
+   fondo.wall(0,4.7,0,20,9.4,.4,noche);
+   for(let j=-12;j<=12;j++){
+     for(let k=0;k<2;k++)
+       fondo.wall(j*.8,7.8+.8*k,.23,.8,.8,.05,(j+k)%2?blanco:0x10182f);
+     fondo.wall(j*.8,6.45,.24,.68,.26,.12,0xffefbf);
+     fondo.wall(j*.8,1.28,.24,.73,.081,.12,0x56bfff)
+   }
+   fondo.wall(0,7.2,.23,20,.14,.08,oro);
+   fondo.wall(0,4,.21,20,3.8,.04,0x101932);
+   for(const lado of [-1,1])for(let n=0;n<3;n++){
+     const x=3.82+1.54*n;
+     const punta=(u,v)=>fondo.vert(lado*(x+u),4+v,.26,n===1?oro:azul);
+     for(const giro of [-1,1])
+       fondo.face(punta(0,0),punta(.68,0),punta(1.74,1.5*giro),punta(1.06,1.5*giro))
+   }
+   poner(fondo.mesh(via),-46);
    const colores=[0x963b30,0x147378,0x653456,0xd78b30,0x2a466d,0x608675];
    // Los libros forman una escalera bajo la rampa y dejan ver el canto de las hojas.
    function libro(m,y,l,a,b,c){
@@ -289,7 +312,7 @@ const Circuito=(()=>{
      const mirar=vec(u.x+sin(sentido)*8,u.y-.25+sin(-u.inclinacion)*8,u.z+cos(sentido)*8);
      let fov=mix(51,64,vertical);
      const presentacion=plano?.t;
-     if(presentacion<4){
+     if(plano&&presentacion<4){
        // Cenital sin techo. El mismo trazado que recorren los coches.
        const k=ease(0,4,presentacion),ang=.21-.31*k;
        const ancho=mix(11.45,10.15,k),alto=max(10.27,ancho/a);
@@ -305,17 +328,22 @@ const Circuito=(()=>{
        const i=plano.indice,r=Parrilla.cajones[i],s=Parrilla.cajones[max(0,i-1)];
        const paso=ease(.63,1,plano.avance),tramo=mix(r.d,s.d,paso);
        const coche=punto(tramo,mix(r.l,s.l,paso));
-       // Tras el primer plano de la pole, retroceder sobre la parrilla hasta el Renault.
-       const abrir=ease(15.85,18,presentacion);
-       const angulo=.94+.15*sin((presentacion-4)*PI/2)-.86*abrir;
-       const distancia=mix(max(5.45,4.99/a)+.32*cos((presentacion-4)*PI/2),9.5,abrir);
-       const altoCam=2.26+vertical*1.47+.42*cos(presentacion*PI/2)+paso*(1-paso)*5;
-       const origen=vec(coche.x-distancia*sin(angulo),coche.y+altoCam,coche.z+distancia*cos(angulo));
-       const blanco=vec(coche.x,coche.y+.11-.17*vertical,coche.z);
+       // A la altura del casco, con el alerón delantero en primer plano.
+       const tiempo=presentacion-4;
+       const acercar=ease(0,1.3,i===0?presentacion-14:tiempo%2)*(1-paso);
+       const barrido=4*paso*(1-paso);
+       // Rodear el Audi por el lado libre y volver hasta el Renault.
+       const giro=ease(15.4,16.9,presentacion),abrir=ease(16.22,18,presentacion);
+       const angulo=coche.a+PI*giro+.084*cos(tiempo*PI/2)*(1-giro);
+       const distancia=5.62-.48*acercar+1.15*barrido+2.6*giro+2.45*vertical*sin(PI*giro);
+       const altoCam=1.12-.32*acercar+2.1*barrido+3.1*giro;
+       const origen=vec(coche.x+distancia*sin(angulo),coche.y+altoCam,coche.z+distancia*cos(angulo));
+       const blanco=vec(coche.x,coche.y+.28+.18*vertical,coche.z);
        ojo.lerp(origen,1-abrir);
        ojo.y+=3.8*sin(PI*abrir);
        mirar.lerp(blanco,1-abrir*abrir);
-       fov=mix(42+11*vertical,fov,abrir);
+       const frontal=360/PI*Math.atan(max(1.09,1.14/a)/3.45);
+       fov=mix(frontal,fov,giro);
      }else if(parrilla>0){
        const k=ease(0,1,parrilla),cerca=sat(parrilla-1);
        ojo.lerp(vec(salida.x-8.8+3.9*cerca,salida.y+5.68-4.19*cerca,salida.z+6.85-4.17*cerca),k);
@@ -331,24 +359,28 @@ const Circuito=(()=>{
    // Plano de salida. A partir del mismo Renault, abrimos hasta descubrir
    // los seis juguetes en la alfombra y a Platón empujándolos con la pata.
    function jugando(p,w,h,t,vertical){
-     const abrir=ease(.05,2.38,t),jugar=ease(1.43,1.83,t)-ease(1.83,2.37,t);
-     const toque=ease(1.79,1.94,t),mover=1-Math.exp(-3.85*max(0,t-1.86));
+     // La pata baja hasta el casco antes de que el coche empiece a deslizarse.
+     const abrir=ease(.05,2.38,t),jugar=ease(1.09,1.49,t)-ease(1.49,2.03,t);
+     const toque=ease(1.45,1.6,t),mover=1-Math.exp(-3.85*max(0,t-1.86));
      const x=4.32,z=-1.116;
-     const modelos=[[x-.117-.109*mover,z+.046+.102*mover,-1.28-.49*mover],
-       [4.57,-1.023,.58],[4.12,-1.29,-1.9],[4.494,-1.14,2.39],[4.359,-.936,-2.9],[4.19,-1.047,.72]];
+     // La pista está a 1:K. Las seis maquetas de la alfombra están a 1:43.
+     const escala=K/43;
+     const modelos=[[x-.117-.109*mover,z+.053+.095*mover,-1.28-.49*mover],
+       [4.506,-1.006,.58],[4.12,-1.29,-1.9],[4.494,-1.14,2.39],[4.359,-.936,-2.9],[4.21,-.862,.72]];
      for(const [i,o]of coches.entries()){
        const [X,Z,a]=modelos[i];
-       o.visible=true;o.position.set(X*K,1.447,Z*K);o.rotation.set(0,a,0);
+       o.visible=true;o.scale.setScalar(escala);
+       o.position.set(X*K,.018*K,Z*K);o.rotation.set(0,a,0);
        if(o.freno)o.freno.visible=false
      }
      platon.base.visible=sombra.visible=true;
-     gato(x,z-.311,.018,0,.81,t,.61+.24*toque,jugar,toque*ease(2.62,2.02,t),-1,-.34-.38*mover);
+     gato(x,z-.311,.018,0,.81,t,.61+.24*toque,jugar,toque*ease(2.28,1.68,t),-1,-.34-.38*mover);
      const centro=coches[0].position.clone();
-     const desde=centro.clone().add(vec(-4.6,2.45,6.41));
+     const desde=centro.clone().addScaledVector(vec(-4.6,2.45,6.41),escala*(1+.45*vertical));
      desde.lerp(vec(3.525*K,(.56+.217*vertical)*K,-.461*K),abrir);
-     centro.y+=.74;
-     centro.lerp(vec(4.324*K,.192*K,-1.323*K),abrir);
-     return enfocar(w,h,mix(48,38+14*vertical,abrir),desde,centro)
+     centro.y+=.74*escala;
+     centro.lerp(vec((4.324+.055*vertical)*K,.17*K,(-1.323+.068*vertical)*K),abrir);
+     return enfocar(w,h,mix(48,44+14*vertical,abrir),desde,centro)
    }
    return {vista,dispose(){
      mundo.remove(raiz);

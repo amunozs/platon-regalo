@@ -33,7 +33,7 @@ function premio(){
    </form>
    <span id="gpError" role="status"></span>
    <section id="gpEmision" hidden>
-     <div class="gpTitulo"><small>Circuito de casa</small><h2>Gran Premio<br>de Reyes</h2><b>1 vuelta</b></div>
+     <div class="gpTitulo"><small>Circuito de casa</small><h2>Gran Premio<br>de Vallecas</h2><b>1 vuelta</b></div>
      <div id="gpPiloto" aria-live="polite"></div>
    </section>
    <ol id="gpOrden" aria-label="Clasificación" hidden></ol>
@@ -185,7 +185,7 @@ function premio(){
    pista=Parrilla.trazado(motor.M);circuito=Circuito.construir(motor,pista);
    p=Parrilla.salida();entrada=tiempo;celebracion=0;faseNueva('previa');
    panel.innerHTML=`<div class="gpCopa">${g.mejorTiempoCasa?crown:''}<span class="kicker">${g.mejorTiempoCasa?'Mejor tiempo · '+crono(g.mejorTiempoCasa):'Fernando Alonso · 05'}</span>
-     <h2>Gran Premio de Reyes</h2>
+     <h2>Gran Premio de Vallecas</h2>
      <button id="gpSalir" class="primary">${g.mejorTiempoCasa?'Volver a correr':'Ir a la parrilla'}</button>
    </div>`
  }
@@ -313,7 +313,7 @@ function premio(){
    }
    faseNueva('fin');
    tone(50,.52,.11);
-   panel.innerHTML=`<div class="gpCopa"><span class="kicker">Gran Premio de Reyes</span>
+   panel.innerHTML=`<div class="gpCopa"><span class="kicker">Gran Premio de Vallecas</span>
       <h2>${p.puesto}.º puesto</h2>
       <p class="gpTiempo">${crono(p.t)}</p>
       <button id="gpSalir" class="primary">Reintentar</button>

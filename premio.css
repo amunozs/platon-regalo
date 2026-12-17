@@ -148,6 +148,8 @@ body:has(.gp[data-fase=parrilla]) #dust{visibility:hidden}
  #gpOrden li{min-height:17px}
 }
 @media(orientation:landscape){
+ .gp[data-fase=victoria] .aparteGato{left:var(--edge);translate:none;max-width:31vw;font-size:clamp(15px,2.2vw,20px)}
+ .gp[data-fase=victoria] .aparteGato:before{left:80%}
  .gpTitulo h2{font-size:clamp(28px,6.4vh,58px)}
  #gpEmision.aerea .gpTitulo{bottom:8%;width:auto;left:5%;justify-items:start;text-align:left;gap:7px}
  .gpTitulo small:before{display:none}
