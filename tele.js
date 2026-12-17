@@ -1,6 +1,8 @@
 'use strict';
 // Una sola sesión para toda la partida. Los cambios de escena no sustituyen al emisor.
 const Tele=(()=>{
+ // Acceso temporal para probar la casa. Desactivar antes de Reyes.
+ const pruebaMovil=true;
  let ctx,sesion,cargando=false,fallo=false,objetivo='wait',fase='',cara,transicion,detenerCharla;
  let espera=0,seq=0,ultima=0,ultimoEnvio=0,respuesta=0,segundos=0,ms=0,aviso='',inicio=0;
  const pendientes=new Map();
@@ -152,7 +154,7 @@ const Tele=(()=>{
      if(estado.textContent!==mensaje)estado.textContent=mensaje;
      boton.disabled=esperando;
      salir.hidden=!sesion||!problema;
-     $('#omitirTV').hidden=!problema&&(!enviando||esperando);
+     $('#omitirTV').hidden=(!hasSave&&!pruebaMovil)||(!problema&&(!enviando||esperando));
      $('#errorTV').textContent=problema;
      return
    }
@@ -220,6 +222,9 @@ const Tele=(()=>{
      $('#conectarTV').onclick=()=>{
        if(!ctx){
          if(!fallo){toast('Un momento… Vuelve a tocar el sobre en unos segundos.');return}
+         if(pruebaMovil&&!hasSave){
+           aviso='Cast no está disponible en este navegador.';actualizar();return
+         }
          go(hasSave?'cover':'carta');return
        }
        const sello=$('.sobreTV .lacre').getBoundingClientRect();
@@ -227,7 +232,14 @@ const Tele=(()=>{
        init();Surco.load('miau');conectar('film')
      };
      $('#salirTV').onclick=desconectar;
-     $('#omitirTV').onclick=()=>{desconectar();go(hasSave?'cover':'carta')};
+     $('#omitirTV').onclick=()=>{
+       if(!hasSave&&!pruebaMovil)return;
+       desconectar();
+       if(hasSave){go('cover');return}
+       init();
+       destinoCarta='cover';
+       go('explore')
+     };
      recuperar();cargar();actualizar()
    }
    return ()=>{clearTimeout(transicion);detenerCharla?.();detenerCharla=null;cara?.dispose();cara=null;fase='';objetivo='wait'}
