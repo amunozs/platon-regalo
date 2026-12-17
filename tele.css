@@ -11,3 +11,6 @@
 #caraTV canvas,#caraTV img{width:100%;height:100%}
 #narizTV{position:absolute;left:36%;top:53%;width:28%;height:25%;border-radius:50%}
 @media (orientation:landscape) and (max-height:540px){.sobreTV{display:none}.textoTV{padding:10px 0}.textoTV p{margin-bottom:10px}.horizonteTV{opacity:.35}}
+#volverTV{position:absolute;z-index:3;left:var(--edge);top:var(--top);font-size:.84rem;padding:0 12px}
+#volverTV[hidden]{display:none}
+@media(max-width:500px){.heroCopy:has(~ #volverTV:not([hidden])){padding-top:calc(var(--top) + 52px)}}

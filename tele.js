@@ -4,6 +4,37 @@ const Tele=(()=>{
  let ctx,sesion,cargando=false,fallo=false,objetivo='wait',fase='',cara,transicion;
  let espera=0,seq=0,ultima=0,ultimoEnvio=0,respuesta=0,segundos=0,ms=0,aviso='',inicio=0;
  const pendientes=new Map();
+ // La partida y la preferencia de Cast tienen ciclos de vida independientes.
+ const claveTV='platon-cast-B1A2DE0A';
+ let anterior='',buscando=false,solicitada=false,plazo;
+ try{anterior=localStorage.getItem(claveTV)||''}catch{}
+ function recordar(id){
+   anterior=id;
+   try{if(id)localStorage.setItem(claveTV,id);else localStorage.removeItem(claveTV)}catch{}
+ }
+ function desconectar(){
+   solicitada=buscando=false;clearTimeout(plazo);recordar('');
+   if(sesion)ctx.endCurrentSession(true)
+ }
+ function recuperar(){
+   if(!anterior||sesion||buscando)return;
+   buscando=true;
+   cargar();
+   plazo=setTimeout(()=>{
+     buscando=false;
+     if(!sesion&&anterior){
+       actualizar();
+       if(!fase&&scene!=='cover')toast('Para recuperar la tele, abre Menú → Tele del salón.')
+     }
+   },6500)
+ }
+ function portada(){
+   const b=$('#volverTV');
+   if(!b)return;
+   b.onclick=()=>sesion||!ctx?panel():conectar('wait');
+   b.hidden=!anterior&&!sesion;
+   b.textContent=sesion&&respuesta&&!caducada()?'Tele conectada':buscando||sesion?'Conectando…':'Reconectar tele'
+ }
  function cargar(){
    if(ctx||cargando)return;
    cargando=true;
@@ -17,7 +48,12 @@ const Tele=(()=>{
        if(['SESSION_STARTED','SESSION_RESUMED'].includes(e.sessionState))unir(e.session);
        if(e.sessionState==='SESSION_ENDED')perder()
      });
-     ctx.setOptions({receiverApplicationId:'B1A2DE0A',autoJoinPolicy:chrome.cast.AutoJoinPolicy.PAGE_SCOPED,resumeSavedSession:false});
+     ctx.setOptions({receiverApplicationId:'B1A2DE0A',autoJoinPolicy:anterior?chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED:chrome.cast.AutoJoinPolicy.PAGE_SCOPED,resumeSavedSession:!!anterior});
+     // El QR puede abrir otra pestaña. Buscar la sesión conocida sin abrir el selector.
+     const id=anterior;
+     if(id)setTimeout(()=>{
+       if(!sesion&&!solicitada&&anterior===id)chrome.cast.requestSessionById(id)
+     },1200);
      actualizar()
    };
    const sdk=document.createElement('script');
@@ -38,22 +74,30 @@ const Tele=(()=>{
  }
  function unir(s){
    if(!s||s===sesion)return;
+   const id=s.getSessionId();
+   if(!solicitada&&(!anterior||id!==anterior))return;
+   const restaurada=!solicitada;
+   clearTimeout(plazo);buscando=solicitada=false;
+   recordar(id);
    sesion=s;inicio=performance.now();respuesta=0;aviso='';segundos=0;
    sesion.addMessageListener(channel,recibir);
-   enviar(objetivo);actualizar()
+   if(restaurada&&fase==='entrada')fase='recuperando';
+   enviar(restaurada?'ping':objetivo);actualizar()
  }
  async function conectar(orden){
    objetivo=orden;aviso='';
    if(orden==='film')fase='entrada';
    if(sesion){enviar(orden);actualizar();return}
    if(!ctx)return;
+   solicitada=true;
    try{await ctx.requestSession();unir(ctx.getCurrentSession())}
-   catch{if(!sesion){aviso='Puedes volver a elegir la tele.';actualizar()}}
+   catch{solicitada=false;if(!sesion){aviso='Puedes volver a elegir la tele.';actualizar()}}
  }
  function perder(){
-   sesion?.removeMessageListener(channel,recibir);
+   if(!sesion)return;
+   sesion.removeMessageListener(channel,recibir);
    sesion=null;pendientes.clear();respuesta=0;
-   if(fase==='video')fase='entrada';
+   if(fase==='video'||fase==='recuperando')fase='entrada';
    aviso='Se ha desconectado la tele.';
    if(!fase&&scene!=='ending')toast('Tele desconectada. Puedes conectarla desde el menú.');
    actualizar()
@@ -68,25 +112,31 @@ const Tele=(()=>{
    if(p.action==='ping'&&aviso.startsWith('No ha llegado'))aviso='';
    if(m.issue){aviso=m.issue;actualizar();return}
    if(m.uptime===undefined){aviso='Desconecta y vuelve a elegir la tele para cargar la actualización.';actualizar();return}
+   if(fase==='recuperando'){
+     if(m.scene==='cat'||m.scene==='film')fase='video';
+     else{fase='entrada';aviso='La tele ya estaba conectada. Puedes abrir el mensaje.'}
+   }
    if(p.action==='star'&&m.scene==='wait')aviso='Estrella enviada · '+ms+' ms';
    if(fase==='entrada'&&m.scene==='film'){fase='video';aviso=''}
    if(fase==='entrada'&&p.action==='ping'&&m.scene!=='film'&&!aviso){
      aviso='El vídeo no ha arrancado. Desconecta y vuelve a elegir la tele.'
    }
    if(fase==='video'&&m.scene==='cat'){fase='nariz';aviso='';mostrarCara()}
-   if(!fase&&objetivo==='wait'&&m.scene!=='wait'&&p.action==='ping')enviar('wait');
+   if(!fase&&objetivo==='wait'&&m.scene!=='wait'&&p.action==='ping'&&scene!=='cover')enviar('wait');
    actualizar()
  }
  function caducada(){return sesion&&performance.now()-(respuesta||inicio)>(fase?10000:26000)}
  function actualizar(){
+   portada();
    const estado=$('#estadoTV'),boton=$('#conectarTV'),salir=$('#salirTV');
    if(!estado||(!fase&&!dialog.open))return;
    const problema=caducada()?'La tele no responde. Desconecta y vuelve a elegirla.':aviso;
    const listo=ctx&&!sesion;
    if(boton){
-     boton.disabled=!ctx||!!sesion;
-     boton.hidden=!!sesion;
-     boton.textContent=listo?'Conectar a la tele':fallo?'Cast no disponible':'Buscando la tele…'
+     const repetir=fase==='entrada'&&sesion&&!!aviso;
+     boton.disabled=!ctx||!!sesion&&!repetir;
+     boton.hidden=!!sesion&&!repetir;
+     boton.textContent=repetir?'Ver a los Reyes':listo?'Conectar a la tele':fallo?'Cast no disponible':'Buscando la tele…'
    }
    if(salir)salir.hidden=!sesion;
    if(fase){
@@ -143,19 +193,23 @@ const Tele=(()=>{
     <div id="caraTV" hidden><div><canvas></canvas><button id="narizTV" aria-label="Tocar la nariz de Platón"></button></div></div>
    </section>`;
    $('#conectarTV').onclick=()=>{init();Surco.load('miau');conectar('film')};
-   $('#salirTV').onclick=()=>ctx.endCurrentSession(true);
-   $('#omitirTV').onclick=()=>{if(sesion)ctx.endCurrentSession(true);go(hasSave?'cover':'carta')};
-   cargar();actualizar();
+   $('#salirTV').onclick=desconectar;
+   $('#omitirTV').onclick=()=>{desconectar();go(hasSave?'cover':'carta')};
    if(sesion)conectar('film');
+   else{recuperar();cargar();actualizar()}
    return ()=>{clearTimeout(transicion);cara?.dispose();cara=null;fase='';objetivo='wait'}
  }
  function panel(){
    modal('La tele del salón','<p id="estadoTV" role="status"></p><p id="avisoTV"></p>',
      '<button class="primary" id="conectarTV">Conectar a la tele</button><button class="primary" id="estrellaTV" hidden>Lanzar una estrella</button><button class="text" id="salirTV" hidden>Desconectar</button>'+btn('close','Seguir jugando','text'));
    $('#conectarTV').onclick=()=>conectar('wait');
-   $('#salirTV').onclick=()=>ctx.endCurrentSession(true);
+   $('#salirTV').onclick=desconectar;
    $('#estrellaTV').onclick=()=>{aviso='Esperando a la tele…';enviar('star');actualizar()};
    aviso='';cargar();pulso(true);actualizar()
  }
- return {abrir,panel}
+ function alVolver(){
+   if(hasSave&&!g.completed)recuperar();
+   portada()
+ }
+ return {abrir,panel,alVolver}
 })();

@@ -152,7 +152,7 @@ async function vigilarPantalla(){
  finally{solicitando=false}
 }
 document.addEventListener('visibilitychange',vigilarPantalla);
-window.addEventListener('pagehide',()=>{paginaActiva=false;vigilarPantalla()});
+window.addEventListener('pagehide',()=>{if(scene==='explore')Casa.stash();paginaActiva=false;vigilarPantalla()});
 window.addEventListener('pageshow',()=>{paginaActiva=true;vigilarPantalla()});
 function toolBar(){
  if(scene==='reyes'){tools.innerHTML='';return}
@@ -208,7 +208,9 @@ function cover(){
   ${btn('start',scenePreview&&!ensayoCarta?'Ver la escena':hasSave?(g.completed?'Volver al final':'Continuar'):'Comenzar la aventura','primary','paw')}
   ${!test?btn('reyes','Los Reyes en la tele','text'):''}
   ${hasSave?btn('restart','Nueva partida','text'):''}</div>
+  ${!test&&hasSave?'<button id="volverTV" class="mini" hidden></button>':''}
   <button id="pet" data-a="pet" aria-label="Acariciar a Platón"></button></section>`;
+  if(!test)Tele.alVolver();
   cleanup=Casa.start('menu')
 }
 function explore(){
