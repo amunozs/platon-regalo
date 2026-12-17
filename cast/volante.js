@@ -7,7 +7,7 @@ function crearCabina({atlas,poco,campana,final,motor}){
   const box=$('garaje'),puesto=$('puesto'),vitrina=$('vitrina'),aviso=$('aviso');
   const lienzo=$('maqueta'),pista=$('recta');
   const leds=[],casillas=[];
-  const clave=Firmamento.visibles(1,atlas)+atlas.bajo;
+  const clave=Cartulinas.clave(atlas);
   let cadena='',fallo=false,marcha=false,inicio=0,fotograma;
   let vista,accion=null,angulo=0,objetivo=0,desde=0,inspeccionado=false;
   const momento=()=>performance.now()/1000;
@@ -290,9 +290,9 @@ function crearCabina({atlas,poco,campana,final,motor}){
     for(const b of $('botonera').children)b.disabled=marcha||(n===4&&!inspeccionado);
     aviso.textContent=marcha?'Motor en marcha':fallo?'Secuencia incorrecta. Vuelve a intentarlo.':
       n===5?'Todo listo para el arranque.':
-      n===4&&!inspeccionado?'Busca la quinta bajo el coche de Alonso.':
+      n===4&&!inspeccionado?'Falta la quinta estrella.':
       n===4?'Falta el símbolo de la maqueta.':
-      'Cuatro en el cielo. Una en el Renault de Alonso.';
+      '¿En qué orden brillan las estrellas?';
   }
   for(let i=0;i<15;i++)leds.push($('rpm').appendChild(document.createElement('i')));
   for(let i=0;i<5;i++)casillas.push($('secuencia').appendChild(document.createElement('span')));

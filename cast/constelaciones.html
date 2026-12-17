@@ -9,14 +9,15 @@
   <link rel="icon" href="../huella.svg">
   <link rel="preload" href="../fonts/title.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="estrellas.css?v=a15c86e3ef0a">
-  <link rel="stylesheet" href="volante.css?v=070c98d66626">
+  <link rel="stylesheet" href="volante.css?v=b309c2e85100">
   <script defer src="../three.min.js?v=170c6789f432"></script>
   <script defer src="../pista.js?v=d121e4801fb3"></script>
   <script defer src="renault.js?v=71bc0e2982e5"></script>
   <script defer src="constelaciones.js?v=c7cf9f9feb4a"></script>
-  <script defer src="volante.js?v=d01b00504fc1"></script>
-  <script defer src="firmamento.js?v=7f047e472399"></script>
-  <script defer src="estrellas.js?v=84974c7601cf"></script>
+  <script defer src="cartulinas.js?v=68866725bd23"></script>
+  <script defer src="volante.js?v=fc53dae2219d"></script>
+  <script defer src="firmamento.js?v=1602bd3036e1"></script>
+  <script defer src="estrellas.js?v=de0871f9bd24"></script>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -33,7 +34,9 @@
       <symbol id="silencio" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Zm13 1 5 5m0-5-5 5"/></symbol>
       <symbol id="ampliar" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
       <symbol id="reducir" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5m-16 0h5v5"/></symbol>
-      <symbol id="cruz" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+      <symbol id="luna" viewBox="0 0 24 24"><path d="M12 2A10 10 0 1 0 22 13 8 8 0 0 1 12 2Z"/><path d="M18 2v6m-3-3h6"/></symbol>
+      <symbol id="capas" viewBox="0 0 24 24"><rect x="3" y="3" width="13" height="13" rx="1"/><path d="M9 16v5h12V9h-5M7 8h.1m4.9 4h.1"/></symbol>
+      <symbol id="astros" viewBox="0 0 24 24"><path d="M9 4Q9 12 2 13Q9 14 9 22Q10 14 17 13Q10 12 9 4ZM18 2V9M14.5 5.5h7M19 17v4m-2-2h4"/></symbol>
       <symbol id="meta" viewBox="0 0 24 24"><path d="M4 22V4c6-4 9 4 17 0v11c-8 4-11-4-17 0"/><path fill="currentColor" stroke="none" d="M4 4q2-1.6 5.5-.8v5.5Q6 8 4 9.5zm5.5 4.7 6 1.8V16l-6-1.8zm6-3.7q3 .3 5.5-1v5.5q-2.5 1.3-5.5 1z"/></symbol>
     </defs>
   </svg>
@@ -47,6 +50,7 @@
       <button id="audio" class="circulo" aria-label="Silenciar"><svg><use href="#sonido"/></svg></button>
       <button id="pantalla" class="circulo" aria-label="Pantalla completa"><svg><use href="#ampliar"/></svg></button>
     </nav>
+    <div id="rotulo" hidden><span class="etiqueta"></span><h2></h2></div>
     <section id="mandos" aria-label="Prueba de la tele">
       <div id="inicio">
         <button id="nota" class="oro"><svg><use href="#papel"/></svg>Recoger la nota del balcón</button>
@@ -55,14 +59,17 @@
         <button id="cerca" class="oro"><svg><use href="#mas"/></svg>Acercarme a la tele</button>
       </div>
       <div id="mesa" hidden>
-        <button id="poner" class="oro"><svg><use href="#cuadro"/></svg>Poner la cartulina</button>
-        <div id="acciones" hidden>
-          <button id="girar" class="oscuro"><svg><use href="#giro"/></svg>Girar</button>
-          <button id="probar" class="oro"><svg><use href="#meta"/></svg>Al volante</button>
+        <div id="acciones">
+          <button id="poner" class="oro"><svg><use href="#luna"/></svg>Cartulina de la Luna</button>
+          <button id="descubrir" class="oro" hidden><svg><use href="#libro"/></svg>Ver receta</button>
+          <button id="unir" class="oro" hidden><svg><use href="#capas"/></svg>Superponer</button>
+          <button id="alternar" class="oscuro" hidden><svg><use href="#capas"/></svg><span>Ver números</span></button>
+          <button id="probar" class="oro" hidden><svg><use href="#meta"/></svg>Al volante</button>
         </div>
         <div id="extras">
-          <button id="receta"><svg><use href="#libro"/></svg>Ver pista</button>
-          <button id="quitar" hidden><svg><use href="#cuadro"/></svg>Quitar cartulina</button>
+          <button id="receta"><svg><use href="#libro"/></svg><span>Pollo al chilindrón</span></button>
+          <button id="verLuna" hidden><svg><use href="#luna"/></svg>Ver la Luna</button>
+          <button id="quitar" hidden><svg><use href="#cuadro"/></svg>Solo la tele</button>
         </div>
       </div>
     </section>
@@ -73,21 +80,11 @@
     </section>
     <span role="status" id="estado" class="lector"></span>
   </main>
-  <dialog id="pista" aria-labelledby="nombreReceta">
-    <div class="hoja">
-      <button class="cerrar" aria-label="Cerrar la pista"><svg><use href="#cruz"/></svg></button>
-      <span class="etiqueta">Del recetario de Platón</span>
-      <h2 id="nombreReceta">Pollo al chilindrón</h2>
-      <svg class="adorno" viewBox="0 0 180 16" aria-hidden="true"><path d="M0 8h78M102 8h78"/><path d="m90 0 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="currentColor"/></svg>
-      <p>La luna, a la derecha.<br>La quinta estrella se esconde<br>bajo el coche de Alonso.</p>
-      <svg class="firma" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="6" cy="13" rx="3" ry="4"/><ellipse cx="13" cy="8" rx="3" ry="4"/><ellipse cx="21" cy="8" rx="3" ry="4"/><ellipse cx="27" cy="14" rx="3" ry="4"/><path d="M16 14C12 14 5 21 6 25S13 26 16 26 25 29 26 25 20 14 16 14"/></svg>
-    </div>
-  </dialog>
   <dialog id="garaje" aria-label="Renault de Fernando Alonso">
     <article id="puesto" aria-label="Volante">
       <canvas id="recta" aria-hidden="true"></canvas>
       <header class="barra">
-        <button id="verCielo"><svg><use href="#cuadro"/></svg>Cartulina</button>
+        <button id="verCielo"><svg><use href="#capas"/></svg>Cartulinas</button>
         <button id="verCoche"><svg><use href="#coche"/></svg>Ver maqueta</button>
       </header>
       <div id="tablero">

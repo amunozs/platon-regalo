@@ -117,45 +117,19 @@ const Firmamento = (() => {
     return c.canvas;
   }
 
-  // El índice de cada orificio es su posición en el volante, con la luna a la derecha.
-  // Las coordenadas de la cartulina se expresan con la luna arriba, antes del giro.
+  // La prueba de cifras sigue admitiendo giros y se lee de arriba abajo.
   const paso=.182;
   const huecos=[[-2,-2],[0,1],[1,-1],[2,0]];
   const tabla=['58132','32968','17495','86342','95617'];
-  function visibles(giro,atlas){
-    const mapa=atlas?.tabla||tabla;
+  function visibles(giro){
     const g=((giro%4)+4)%4;
-    const lectura=huecos.map(([x,y])=>{
+    return huecos.map(([x,y])=>{
       for(let i=0;i<g;i++)[x,y]=[-y,x];
-      return {y,n:mapa[y+2][x+2]};
-    });
-    // El primer ensayo (cifras sin etiquetas) conserva la lectura de arriba abajo.
-    if(!atlas?.tabla)lectura.sort((a,b)=>a.y-b.y);
-    return lectura.map(q=>q.n).join('');
+      return {y,n:tabla[y+2][x+2]};
+    }).sort((a,b)=>a.y-b.y).map(q=>q.n).join('');
   }
 
-  function numero(c,x,y,orden){
-    c.save();
-    c.translate(x,y);
-    c.rotate(-cuarto);
-    // La chapa queda fuera del recorte, unida al aro por un trazo fino.
-    c.fillStyle='#edc579';c.fillRect(-94,-2,20,4);
-    c.translate(-127,0);
-    punto(c,0,0,46,'#10131c');
-    punto(c,0,0,43,'#e4b66a');
-    punto(c,0,0,39,'#171520');
-    const tinta=c.createLinearGradient(-18,-35,16,36);
-    tinta.addColorStop(0,'#ffefbb');tinta.addColorStop(1,'#eebe70');
-    punto(c,0,0,36,tinta);
-    c.fillStyle='#171526';c.font='bold 54px system-ui, sans-serif';
-    c.textAlign='center';c.textBaseline='alphabetic';
-    const cifra=String(orden),m=c.measureText(cifra);
-    c.fillText(cifra,(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,
-      (m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
-    c.restore();
-  }
-
-  function recortar(numerada){
+  function recortar(){
     const c=capa(1000),a=azar(429);
     c.translate(500,500);
     const negro=c.createLinearGradient(-500,-500,395,500);
@@ -207,9 +181,8 @@ const Firmamento = (() => {
     }
     c.save();c.rotate(PI/4);estrella(c,0,0,40,oro);c.restore();
     estrella(c,0,0,79,oro);punto(c,0,0,7,'#161723');
-    for(const [i,[u,v]] of huecos.entries()){
+    for(const [u,v] of huecos){
       const x=u*paso*1000,y=v*paso*1000;
-      if(numerada)numero(c,x,y,i+1);
       c.beginPath();c.arc(x,y,74,0,vuelta);c.lineWidth=2.4;c.stroke();
       c.save();c.globalCompositeOperation='destination-out';punto(c,x,y,66,'#000');c.restore();
       c.beginPath();c.arc(x,y,67,0,PI);c.strokeStyle='#ffffff3d';c.stroke();c.strokeStyle=oro;
@@ -219,7 +192,8 @@ const Firmamento = (() => {
 
   function montar(canvas,reyes,atlas){
     const mapa=atlas?.tabla||tabla;
-    const c=canvas.getContext('2d',{alpha:false}),papel=recortar(!!atlas);
+    const c=canvas.getContext('2d',{alpha:false});
+    const hojas=atlas?Cartulinas.crear(paso):{luna:recortar()};
     let w,h,ratio,fondo,lado,cx,cy,alto,ancho,centro,panorama;
     const a=azar(781);
     const titilan=Array.from({length:135},()=>[a(),a()*.602,.2+a()*.8,a()*vuelta]);
@@ -237,7 +211,13 @@ const Firmamento = (() => {
       lado=min(w*.35,h*.292);
       ancho=panorama?min(h*.775,w*.457):min(w*.88,h*.58,615);
       alto=panorama?h*.5:h*.438;
-      if(!panorama&&h<680)alto=h*.414;
+      if(!panorama&&atlas){
+        alto=h*.47;
+        if(h<530){
+          ancho=min(ancho,max(100,(h-188)*.91));
+          alto=h*.5-29;
+        }
+      }else if(!panorama&&h<680)alto=h*.414;
       fondo=paisaje(w,h,ratio,reyes);
     }
     medir();
@@ -326,7 +306,7 @@ const Firmamento = (() => {
       }
     }
 
-    function pintar({tiempo:t,zoom:z,papel:b,giro,fin,ahora}){
+    function pintar({tiempo:t,zoom:z,papel:b,receta=0,giro,fin,ahora}){
       if(!fondo||!w||!h)return;
       const l=mezcla(lado,ancho,z);
       const escala=l/lado,s=min(w,h);
@@ -362,11 +342,18 @@ const Firmamento = (() => {
         c.fillStyle='rgba(2,7,23,'+z*.44+')';c.fillRect(0,0,w,h);
       }
       cuadricula(t,ahora,l,z,fin);
+      // La hoja del recetario pasa entre la tele y la cartulina perforada.
+      if(receta>0&&hojas.receta){
+        c.save();c.translate(cx+(1-receta)*(w-cx+l*.58),cy);
+        c.shadowBlur=l*.036*ratio;c.shadowColor='#030718bc';c.shadowOffsetY=l*.014*ratio;
+        c.drawImage(hojas.receta,-l/2,-l/2,l,l);
+        c.restore();
+      }
       if(b>0){
         c.save();c.translate(cx,cy+(1-b)*(h-cy+l*.78));c.rotate(giro*cuarto-(1-b)*.17);
         c.scale(1+(1-b)*.15,1+(1-b)*.15);
         c.shadowBlur=l*.032*ratio;c.shadowColor=atlas?'#01010571':'#010105cc';c.shadowOffsetY=l*.014*ratio;
-        c.drawImage(papel,-l/2,-l/2,l,l);
+        c.drawImage(hojas.luna,-l/2,-l/2,l,l);
         c.restore();
       }
       if(fin>0){
@@ -380,7 +367,7 @@ const Firmamento = (() => {
       }
     }
     const coordenadas=(x,y)=>[(x-cx)/ancho,(y-cy)/ancho];
-    return {pintar,coordenadas};
+    return {pintar,coordenadas,recorrido:()=>w-cx+ancho*.58};
   }
   return {montar,visibles,suma:g=>((g%4)+4)%4};
 })();
