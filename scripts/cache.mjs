@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
-for(const ruta of ['index.html','cast/index.html','cast/directo.html','receiver/index.html']){
+for(const ruta of ['index.html','cast/index.html','cast/directo.html','cast/estrellas.html','receiver/index.html']){
   const index = new URL('../'+ruta, import.meta.url);
   const html = readFileSync(index, 'utf8');
   let actualizado = html.replace(/\b(src|href)="([\w./-]+\.(?:js|css))(?:\?v=[\w.-]+)?"/g,
