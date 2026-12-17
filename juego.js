@@ -17,7 +17,7 @@ const ensayos={
  redondo:{x:-.924,y:0,z:-3.32,yaw:.053,angle:Math.PI,pitch:.166}
 };
 const ensayoCarta=test&&rehearsal==='carta';
-const scenePreview=test&&(ensayoCarta||rehearsal==='mirada'||rehearsal==='florencia'||Object.hasOwn(ensayos,rehearsal));
+const scenePreview=test&&(ensayoCarta||rehearsal==='mirada'||rehearsal==='florencia'||Object.prototype.hasOwnProperty.call(ensayos,rehearsal));
 const clave='platon-reyes-v6'+(test?'-ensayo':'');
 
 const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -246,7 +246,7 @@ const nombresMiau={
  listen:'Cascabeles',M:'Sobre',R:'Rascador',found:'Estantería',balcon:'Balcón',
  vision:'Cuadros',mascara:'Mask of Fear',premio:'Coches de F1',vinyl:'Tocadiscos',globo:'Bola del mundo'
 };
-function objetivoMiau(){return g.roam?nearStation:g.stage==='listen'?'listen':null}
+function objetivoMiau(){return ensayoCast?null:g.roam?nearStation:g.stage==='listen'?'listen':null}
 function drawHUD(){
  const target=objetivoMiau();
  const button=$('#miaow'),badge=button.querySelector('b');
@@ -388,4 +388,11 @@ document.addEventListener('click',e=>{
  actions[a]?.()
 });
 document.addEventListener('fullscreenchange',toolBar);
-go(primeraVisita()?'carta':'cover');
+const ensayoCast=scenePreview&&rehearsal==='libros'&&window.frameElement?.platon;
+if(ensayoCast){
+ const css=document.createElement('style');
+ css.textContent='#tools,#dust,.topLeft'+(ensayoCast.tv?',.motor>:not(#immersive)':'')+'{display:none!important}';
+ document.head.append(css);
+ T.prepare(g);g.avatar={...ensayos.libros};
+ go('explore')
+}else go(primeraVisita()?'carta':'cover');

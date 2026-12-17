@@ -1,6 +1,7 @@
 'use strict';
 // A single scene graph feeds both the GPU and the low-resolution software path.
 const Casa = (() => {
+const castRoom=window.frameElement?.platon,tele=castRoom?.tv;
 const M=THREE,{PI,sin,cos,min,max,abs,sqrt,hypot,atan2,exp}=Math,TAU=PI*2;
 const vec=(x=0,y=0,z=0)=>new M.Vector3(x,y,z),sat=(x,l=0,h=1)=>max(l,min(h,x)),mix=(a,b,t)=>a+(b-a)*t;
 const damp=(a,b,k,dt)=>mix(a,b,1-exp(-k*dt)),turn=(a,b,u)=>a+atan2(sin(b-a),cos(b-a))*u;
@@ -122,19 +123,19 @@ const board=document.createElement('canvas'),fx=document.createElement('canvas')
 board.id='world3d';fx.id='aurora';
 let gpu,fallback,W,H;
 function renderer(){
- let gl=board.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'})||board.getContext('webgl',{alpha:true,antialias:true});
+ let gl=board.getContext('webgl2',{alpha:true,antialias:!tele,powerPreference:'high-performance'})||board.getContext('webgl',{alpha:true,antialias:!tele});
  if(gl){
-  gpu=new M.WebGLRenderer({canvas:board,context:gl,alpha:true,antialias:true});
+  gpu=new M.WebGLRenderer({canvas:board,context:gl,alpha:true,antialias:!tele});
   gpu.outputColorSpace=M.LinearSRGBColorSpace;
   board.addEventListener('webglcontextlost',e=>{e.preventDefault();toast('Recuperando el salón…')})
  }else fallback=software(board)
 }
 function size(){
  W=innerWidth;H=innerHeight;cam.aspect=W/H;
- let p=min(gpu?min(devicePixelRatio,2):1,sqrt((gpu?1900000:260000)/(W*H)));
+ let p=min(gpu?min(devicePixelRatio,2):1,sqrt((gpu?(tele?921600:1900000):260000)/(W*H)));
  if(gpu)gpu.setSize(Math.round(W*p),Math.round(H*p),false);
  else fallback.resize(Math.round(W*p),Math.round(H*p));
- const s=min(1.7,devicePixelRatio);fx.width=Math.round(W*s);fx.height=Math.round(H*s);fxc.setTransform(s,0,0,s,0,0)
+ const s=tele ? .1 : min(1.7,devicePixelRatio);fx.width=Math.round(W*s);fx.height=Math.round(H*s);fxc.setTransform(s,0,0,s,0,0)
 }
 const group=(root,x=0,y=0,z=0)=>{const a=new M.Group();root.add(a);a.position.set(x,y,z);return a};
 const hex=c=>[(c>>16)/255,(c>>8&255)/255,(c&255)/255];
@@ -1954,7 +1955,13 @@ function positionCamera(dt){
 
  const intro=mode==='play'&&coverT>0;
  const display=mode==='shelf'||mode==='room'||mode==='tray';
- if(mode==='vision'){
+ if(tele){
+   // Vista elevada desde el salón. En el pasillo miramos a lo largo del corredor.
+   const paso=ease(2.42,3.54,-s.z);
+   cam.fov=52;
+   cam.position.set(s.x+mix(1.42,-2.5,paso),3.62+s.y*.38,s.z+mix(2.46,.3,paso));
+   cam.lookAt(s.x,s.y+.32,s.z)
+ }else if(mode==='vision'){
    const k=ease(.03,1.52,elapsed);
    const length=1.53;
    cam.position.set(mix(-.83,2.118-length,k),mix(.76,2.02,k),mix(.21,.41,k));
@@ -2364,14 +2371,15 @@ function render(now){
  if(mode==='play'){
    if(coverT>0)coverT=max(0,coverT-dt*.96);
    if((hypot(axes.x,axes.y)>.06||keys.size)&&coverT>0)coverT=0;
-   let steps=Math.ceil(dt*100);for(let n=0;n<steps;n++)movement(dt/steps)
+   if(tele)petting=castRoom.follow(s,frameTime);
+   else{let steps=Math.ceil(dt*100);for(let n=0;n<steps;n++)movement(dt/steps)}
  }
  if(mode==='intro')cinema(dt);
  if(mode==='found')levity();
  if(mode==='folio')openTome(fastBook?6:elapsed);
 
  cat.base.visible=ballShadow.visible=!['folio','calendario'].includes(mode);
- if(mode==='play')listenStep(sceneDt);
+ if(mode==='play'&&!castRoom)listenStep(sceneDt);
  const exhibit=mode==='shelf'||mode==='room'||mode==='carta';
  if(exhibit){
    if(mode==='carta'){s.x=-1.297;s.y=.561;s.z=.643;s.angle=1.419}
@@ -2404,8 +2412,10 @@ function render(now){
   marker.position.set(-.424,.712+.032*sin(3*clock),.625);marker.rotation.set(-.37,state.yaw,.16*sin(2*clock))
  }
  positionCamera(sceneDt);
- espejos.dibujar(scene3,cam,clock);
+ if(!tele)espejos.dibujar(scene3,cam,clock);
  if(gpu)gpu.render(scene3,cam);else fallback.render();
+ if(castRoom)castRoom.draw(now,s,petting,gpu,board);
+ if(tele)return;
  if(mode==='calendario'){
    fxc.clearRect(0,0,W,H);chapter.frame(motion?elapsed:Calendario.llegada+7)
  }else drawEffects()
@@ -2520,7 +2530,7 @@ function start(kind,num=0,desdeArriba=false){
    focoMascara=Noche.station(state.x,state.z)==='mascara'&&roaming?ease(.69,.975,sin(state.yaw)):0;
    focoDisco=Noche.station(state.x,state.z)==='vinyl'&&roaming?ease(.54,.91,cos(state.yaw))*ease(4.79,4.35,state.x):0;
    focoArte=Noche.station(state.x,state.z)==='vision'&&roaming?ease(.6,.95,-sin(state.yaw)):0;
-   chaseY=state.y;controls();
+   chaseY=state.y;if(!tele)controls();
 
  }
  const syncClock=()=>{previous=performance.now()};

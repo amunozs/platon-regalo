@@ -1,10 +1,10 @@
 'use strict';
 const info=document.getElementById('info');
 const film=document.querySelector('video'), screenCat=document.querySelector('canvas');
-let cat,receiver,issue='';
+let house,cat,receiver,issue='';
 function reply(id,seq){
   if(!receiver)return;
-  receiver.sendCustomMessage(channel,id,{seq,scene:film.hidden?'cat':'film',issue,stats:cat?cat.stats:null});
+  receiver.sendCustomMessage(channel,id,{seq,scene:house?'house':film.hidden?'cat':'film',issue,stats:house?house.platon.stats:cat?cat.stats:null});
 }
 function back(problem){
   film.pause();
@@ -18,6 +18,17 @@ film.onerror=()=>back('Error de vídeo');
 function receive(event){
   const m=event.data;
   if(!m || typeof m.seq!=='number')return;
+  if(m.action==='pose'){
+    if(house)house.platon.pose(m.p);
+    return;
+  }
+  if(m.action==='house'&&!house){
+    back();screenCat.hidden=true;
+    house=abrirCasa(true);
+  }
+  if(house&&(m.action==='film'||m.action==='cat')){
+    house.remove();house=null;
+  }
   if(m.action==='film'){
     issue='';
     info.textContent='';

@@ -1,6 +1,6 @@
 'use strict';
 
-// Esta página nunca inicia el juego ni abre su partida.
+const casa=new URLSearchParams(location.search).has('casa');
 const $ = id => document.getElementById(id);
 for (let i=1; i<=114; i++) {
   const star = document.createElement('i');
@@ -15,7 +15,26 @@ function log(s){
   history.length=Math.min(100,history.length);
   $('log').textContent=history.join('\n');
 }
-log('R7 · '+appId);
+let room,busy;
+if(casa){
+  document.title='Platón · Casa R8';
+  $('eyebrow').textContent='Cast · Casa R8';
+  $('title').textContent='La casa en directo';
+  document.querySelector('.clips').hidden=true;
+  document.querySelector('ol').innerHTML='<li>Conecta con el Ultra y espera a que cargue la casa.</li><li>Muévete con el joystick, salta y prueba a maullar. Las pruebas del juego están desactivadas.</li><li>Arriba verás los FPS de la tele y la ida y vuelta de mensajes. Pulsa Salir para ver el diagnóstico.</li>';
+}
+function move(p){
+  if(!session||busy===session)return;
+  const s=busy=session;
+  s.sendMessage(channel,{seq:++seq,action:'pose',p}).catch(()=>{}).finally(()=>{if(busy===s)busy=null});
+}
+function closeRoom(){
+  if(room)room.remove();
+  room=busy=null;
+  document.body.classList.remove('playing');
+  $('monitor').hidden=true;
+}
+log((casa?'R8':'R7')+' · '+appId);
 $('copy').onclick=async()=>{
   try{
     await navigator.clipboard.writeText($('log').textContent);
@@ -53,6 +72,24 @@ function receive(ns,raw){
     lastScene=msg.scene;
     log('Tele · '+lastScene);
   }
+  if(casa){
+    const m=msg.stats;
+    if(msg.scene!=='house'||!m){
+      scene('sky','Preparando la casa…',elapsed<20?'Esperando al Chromecast.':'Desconecta y vuelve a conectar. Si sigue apareciendo la cara, reinicia el Ultra.');
+      return;
+    }
+    if(!room){
+      room=abrirCasa(false,move);
+      document.body.classList.add('playing');
+      $('monitor').hidden=false;
+    }
+    $('monitor').textContent='TV · '+(m.fps||'…')+' FPS · '+ms+' ms　|　Salir ×';
+    if(!previousStats||elapsed-previousStats.time>=10||(!previousStats.fps&&m.fps)){
+      previousStats={time:elapsed,fps:m.fps};
+      log(m.mode+' · '+m.side+' px · '+m.fps+' FPS · '+ms+' ms · '+elapsed+' s');
+    }
+    return;
+  }
   if(msg.scene==='film'){
     scene('sky','Mira la tele','Al terminar el vídeo volverá Platón.');
     $('meter').textContent='Reyes · '+ms+' ms de ida y vuelta';
@@ -87,20 +124,21 @@ function attach(s){
   scene('sky','Conectando…','Esperando la primera respuesta de Platón.');
   session.addMessageListener(channel,receive);
   awake();
-  send('ping');
+  send(casa?'house':'cat');
 }
 setInterval(()=>{
   if(!session)return;
   if(performance.now()-last>9000){
+    $('monitor').textContent='Sin respuesta · Salir ×';
     $('state').textContent='Sin respuesta';
     $('message').textContent='Comprueba que el Ultra está registrado y reiniciado. Desconecta y vuelve a probar.';
   }
-  send('ping');
+  send(casa&&lastScene!=='house'?'house':'ping');
 },2000);
 $('nose').onclick=()=>{cat?.tap();log('Nariz');send('tap')};
 $('film').onclick=()=>send('film');
 $('k').onclick=()=>send('cat');
-$('end').onclick=()=>ctx.endCurrentSession(true);
+$('monitor').onclick=$('end').onclick=()=>ctx.endCurrentSession(true);
 $('connect').onclick=$('seal').onclick=async()=>{
   if(!ctx)return location.reload();
   buttons(false);
@@ -129,6 +167,7 @@ window.__onGCastApiAvailable=ok=>{
     if(['SESSION_STARTED','SESSION_RESUMED'].includes(e.sessionState))attach(e.session);
     if(e.sessionState==='SESSION_ENDED'){
       session?.removeMessageListener(channel,receive);
+      closeRoom();
       session=null;pending.clear();lock?.release();lock=null;
       $('meter').textContent='';
       $('state').textContent='Sin conectar';
