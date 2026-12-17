@@ -185,11 +185,38 @@ function kitten(other=false){
  const base=group(scene3),rib=group(base,0,.319,0),skull=group(rib,0,.144,.247),legs=[],tail=[],eyes=[],earParts=[];
 
  const head=new Model(0);
- head.ball(0,0,0,.205,.178,.177,(x,y,z)=>{
-  if(!other&&z<-.5&&y>-.45)return hex(maskFur).map((c,i)=>mix(c,hex(0x80624d)[i],ease(-.56,-.93,z)));
+ if(other)head.ball(0,0,0,.205,.178,.177,(x,y,z)=>{
   const blaze=abs(x-.024)<.172-y*.408+.019*sin(11*y);
-  return y<-.48||z>0&&blaze?fur:other&&x<-.10?0xd5813d:maskFur
+  return y<-.48||z>0&&blaze?fur:x<-.10?0xd5813d:maskFur
  },56,40);
+ else{
+  // Dos filas de vértices siguen el contorno del blanco de Platón.
+  // Así la punta no se escalona ni se despega del hocico al girar.
+  const lados=56,filas=41,mitad=(filas-1)/2;
+  const oscuro=hex(maskFur),nuca=hex(0x80624d);
+  for(let i=0;i<lados;i++){
+   // Concentrar los meridianos entre los ojos. La punta cae apenas a un lado.
+   const a=i*TAU/lados-PI,t=a-.65*sin(a)-.014*ease(.76,0,abs(a));
+   const u=abs(t+.014*ease(.24,0,abs(t)));
+   const punta=.515-2.76*(hypot(u,.052)-.052)+.013*sin(t*34);
+   const mejilla=-.515+.5*exp(-1.75*(u-.245));
+   const borde=Math.acos(mix(punta,mejilla,ease(.138,.255,u)));
+   const margen=.016+.017*ease(.42,.12,u);
+   for(let j=0;j<filas;j++){
+    const blanco=j>mitad;
+    const f=blanco?mix(borde+margen,PI,(j-mitad-1)/(mitad-1)):mix(0,borde-margen,j/mitad);
+    const x=sin(f)*sin(t),y=cos(f),z=sin(f)*cos(t);
+    const tono=blanco?fur:z<-.5?oscuro.map((c,k)=>mix(c,nuca[k],ease(-.56,-.93,z))):maskFur;
+    // Fundir el puente de la nariz con la luz del hocico.
+    const puente=ease(.85,.99,z)*ease(.45,-.08,y);
+    const b=head.vert(.205*x,.178*y,.177*z+.007*puente*ease(.26,.08,abs(x)),tono,x,y+.475*puente,z);
+    if(j){
+     const c=b+(i===lados-1?1-lados:1)*filas;
+     head.face(b-1,b,c,c-1)
+    }
+   }
+  }
+ }
  for(let side of [-1,1]){
   const ear=group(skull,.123*side,.089,-.015);earParts.push(ear);
   const piece=new Model(0);
