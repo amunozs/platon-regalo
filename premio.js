@@ -226,7 +226,7 @@ function premio(){
    if(i<0){nombre.replaceChildren();return}
    const piloto=Parrilla.pilotos[i];
    filas.forEach((f,j)=>{
-     f.hidden=j>i;f.classList.toggle('actual',j===i);
+     f.hidden=motion&&j<i;f.classList.toggle('actual',j===i);
      f.querySelector('b').textContent=j+1;
      f.style.order=j
    });
@@ -235,17 +235,19 @@ function premio(){
      <b class="gpPos">${String(i+1).padStart(2,'0')}</b>
      <div><small>${bandera(piloto)}${piloto.nombre}</small><strong>${piloto.apellido}</strong></div>
      <span>${piloto.equipo}</span></div>`;
-   tone(55+i*2,.24,.055)
+   tone(55+(filas.length-1-i)*2,.24,.055)
  }
  function presentar(dt,w,h,c){
    presentacion+=dt;
    // En movimiento reducido se conserva la información, con un único plano.
-   const t=motion?presentacion:14;
-   const i=motion?min(Parrilla.pilotos.length-1,Math.floor((t-4)/2)):Parrilla.pilotos.length-1;
-   mostrarFila(max(-1,i));
+   const t=motion?presentacion:4;
+   // La ficha y la cámara comparten el mismo cajón, desde el sexto hasta el primero.
+   const turno=min(filas.length-1,max(0,(t-4)/2));
+   const indice=filas.length-1-Math.floor(turno);
+   mostrarFila(t<4?-1:indice);
    emision.classList.toggle('aerea',t<4);
    emision.style.opacity=tabla.style.opacity=motion?1-ease(16.2,17.4,t):1;
-   const toma=circuito.vista(p,w,h,false,tiempo,0,0,t);
+   const toma=circuito.vista(p,w,h,false,tiempo,0,0,{t,indice,avance:turno%1});
    if(t<4){
      // La línea crece sobre la misma curva tridimensional de la carrera.
      const v=new motor.M.Vector3(),limite=Math.floor(ease(.22,3.55,t)*(pista.eje.length-1));

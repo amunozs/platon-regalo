@@ -260,7 +260,7 @@ const Circuito=(()=>{
      cam.updateProjectionMatrix();cam.updateMatrixWorld();
      return {mundo,cam}
    }
-   function vista(p,w,h,freno,reloj,parrilla=0,final=0,presentacion=-1){
+   function vista(p,w,h,freno,reloj,parrilla=0,final=0,plano=null){
      const a=w/h,vertical=sat((1.36-a)/.76);
      const post=final>1.17;
      via.visible=!post;
@@ -288,7 +288,8 @@ const Circuito=(()=>{
      const ojo=vec(u.x-distancia*sin(sentido),atras.y+alto,u.z-distancia*cos(sentido));
      const mirar=vec(u.x+sin(sentido)*8,u.y-.25+sin(-u.inclinacion)*8,u.z+cos(sentido)*8);
      let fov=mix(51,64,vertical);
-     if(presentacion>=0&&presentacion<4){
+     const presentacion=plano?.t;
+     if(presentacion<4){
        // Cenital sin techo. El mismo trazado que recorren los coches.
        const k=ease(0,4,presentacion),ang=.21-.31*k;
        const ancho=mix(11.45,10.15,k),alto=max(10.27,ancho/a);
@@ -300,21 +301,19 @@ const Circuito=(()=>{
        return {...vista,aerea:true}
      }
      cam.far=14;
-     if(presentacion>=4){
-       // La cámara recorre las filas alternas. Al llegar al último coche
-       // describe un arco hasta coincidir con la vista de conducción.
-       const ultimo=Parrilla.cajones.length-1;
-       const fila=min(ultimo,(presentacion-4)/2);
-       const i=Math.floor(fila),r=Parrilla.cajones[i],s=Parrilla.cajones[min(ultimo,i+1)];
-       const paso=ease(.63,1,fila-i),tramo=mix(r.d,s.d,paso);
+     if(plano){
+       const i=plano.indice,r=Parrilla.cajones[i],s=Parrilla.cajones[max(0,i-1)];
+       const paso=ease(.63,1,plano.avance),tramo=mix(r.d,s.d,paso);
        const coche=punto(tramo,mix(r.l,s.l,paso));
-       const abrir=ease(14.55,18,presentacion);
+       // Tras el primer plano de la pole, retroceder sobre la parrilla hasta el Renault.
+       const abrir=ease(15.85,18,presentacion);
        const angulo=.94+.15*sin((presentacion-4)*PI/2)-.86*abrir;
        const distancia=mix(max(5.45,4.99/a)+.32*cos((presentacion-4)*PI/2),9.5,abrir);
        const altoCam=2.26+vertical*1.47+.42*cos(presentacion*PI/2)+paso*(1-paso)*5;
        const origen=vec(coche.x-distancia*sin(angulo),coche.y+altoCam,coche.z+distancia*cos(angulo));
        const blanco=vec(coche.x,coche.y+.11-.17*vertical,coche.z);
        ojo.lerp(origen,1-abrir);
+       ojo.y+=3.8*sin(PI*abrir);
        mirar.lerp(blanco,1-abrir*abrir);
        fov=mix(42+11*vertical,fov,abrir);
      }else if(parrilla>0){

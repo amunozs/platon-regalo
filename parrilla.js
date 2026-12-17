@@ -3,7 +3,7 @@
 const Parrilla=(()=>{
  const {sin,cos,abs,min,max,exp,atan2,round,floor}=Math;
  const vueltas=1, ancho=6.9;
- // El orden de la presentación es el de la pista. El Renault sale al final.
+ // Orden de salida. La presentación recorre estos cajones desde el Renault hasta la pole.
  const pilotos=[
    {sigla:'BOR',casco:0x69eb87,nombre:'Gabriel',apellido:'Bortoleto',equipo:'Audi',pais:'Brasil',bandera:'br',color:0xc2c8ce,franja:0xf53823},
    {sigla:'COL',casco:0x78dcff,nombre:'Franco',apellido:'Colapinto',equipo:'Alpine',pais:'Argentina',bandera:'ar',color:0x1688dd,franja:0xff87c5},
