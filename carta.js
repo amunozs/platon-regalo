@@ -66,11 +66,14 @@ const Carta=(()=>{
  function noche(){
    return `<div class="arena" aria-hidden="true"><div class="cieloReyes">${estrellas()}</div>${caravana}</div>`
  }
+ function sobreSellado(interior=''){
+   return `<span class="sobreReyes" aria-hidden="true">${sobre}${interior}<span class="lacre">${crown}</span></span>`
+ }
  function envio(){
    return `<div class="envio">
     <div class="tituloCarta">${firmamento}<h1>Una carta<br><i>de Oriente</i></h1></div>
     <button class="abrirCarta" aria-label="Abrir la carta de los Reyes Magos">
-     <span class="sobreReyes">${sobre}<span class="lacre">${crown}</span></span>
+     ${sobreSellado()}
      <span class="toque">Toca el sello para abrir</span>
     </button>
    </div>`
@@ -185,5 +188,5 @@ const Carta=(()=>{
    });
    return ()=>{clearTimeout(pendiente);clearInterval(musica);detenerCasa?.()}
  }
- return {abrir}
+ return {abrir,sobreSellado}
 })();

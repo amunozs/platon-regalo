@@ -81,23 +81,33 @@ const Tele=(()=>{
    recordar(id);
    sesion=s;inicio=performance.now();respuesta=0;aviso='';segundos=0;
    sesion.addMessageListener(channel,recibir);
-   if(restaurada&&fase==='entrada')fase='recuperando';
+   if(restaurada&&fase==='sobre')fase='recuperando';
    enviar(restaurada?'ping':objetivo);actualizar()
  }
  async function conectar(orden){
    objetivo=orden;aviso='';
-   if(orden==='film'){fase='entrada';inicio=performance.now()}
+   if(orden==='film'){
+     // Descartar respuestas de espera que pudieran llegar después del toque.
+     pendientes.clear();fase='envio';inicio=performance.now();respuesta=0
+   }
    if(sesion){enviar(orden);actualizar();return}
    if(!ctx)return;
-   solicitada=true;
+   // El selector necesita el gesto original. La animación ocurre en paralelo.
+   solicitada=true;actualizar();
    try{await ctx.requestSession();unir(ctx.getCurrentSession())}
-   catch{solicitada=false;if(!sesion){aviso='Puedes volver a elegir la tele.';actualizar()}}
+   catch{
+     solicitada=false;
+     if(!sesion){
+       if(fase==='envio')fase='sobre';
+       aviso='Puedes volver a elegir la tele.';actualizar()
+     }
+   }
  }
  function perder(){
    if(!sesion)return;
    sesion.removeMessageListener(channel,recibir);
    sesion=null;pendientes.clear();respuesta=0;
-   if(fase==='video'||fase==='recuperando')fase='entrada';
+   if(['envio','video','recuperando'].includes(fase))fase='sobre';
    aviso='Se ha desconectado la tele.';
    if(!fase&&scene!=='ending')toast('Tele desconectada. Puedes conectarla desde el menú.');
    actualizar()
@@ -114,11 +124,11 @@ const Tele=(()=>{
    if(m.uptime===undefined){aviso='Desconecta y vuelve a elegir la tele para cargar la actualización.';actualizar();return}
    if(fase==='recuperando'){
      if(m.scene==='cat'||m.scene==='film')fase='video';
-     else{fase='entrada';aviso='La tele ya estaba conectada. Puedes abrir el mensaje.'}
+     else fase='sobre';
    }
    if(p.action==='star'&&m.scene==='wait')aviso='Estrella enviada · '+ms+' ms';
-   if(fase==='entrada'&&m.scene==='film'){fase='video';aviso=''}
-   if(fase==='entrada'&&p.action==='ping'&&m.scene!=='film'&&!aviso){
+   if(fase==='envio'&&m.scene==='film'){fase='video';aviso=''}
+   if(fase==='envio'&&p.action==='ping'&&m.scene!=='film'&&!aviso){
      aviso='El vídeo no ha arrancado. Desconecta y vuelve a elegir la tele.'
    }
    if(fase==='video'&&m.scene==='cat'){fase='nariz';aviso='';mostrarCara()}
@@ -134,12 +144,15 @@ const Tele=(()=>{
    if(!estado||(!fase&&!dialog.open))return;
    const problema=caducada()?'La tele no responde. Desconecta y vuelve a elegirla.':aviso;
    if(fase){
-     const esperando=!!sesion&&!problema&&performance.now()-inicio<100000;
-     const mensaje=esperando?'Mira la tele, Ana':'Abre el sobre para ver el mensaje de los Reyes';
+     const enviando=fase==='envio'||fase==='video';
+     const esperando=enviando&&(solicitada||!!sesion)&&!problema&&performance.now()-inicio<100000;
+     boton.classList.toggle('abriendoTV',esperando);
+     boton.classList.toggle('enviadoTV',esperando&&!!sesion);
+     const mensaje=esperando?(sesion?'Mira la tele, Ana':'Abriendo el sobre…'):'Abre el sobre para ver el mensaje de los Reyes';
      if(estado.textContent!==mensaje)estado.textContent=mensaje;
      boton.disabled=esperando;
      salir.hidden=!sesion||!problema;
-     $('#omitirTV').hidden=!problema&&(!sesion||esperando);
+     $('#omitirTV').hidden=!problema&&(!enviando||esperando);
      $('#errorTV').textContent=problema;
      return
    }
@@ -185,12 +198,14 @@ const Tele=(()=>{
    }
  }
  function abrir(){
-   fase='entrada';aviso='';
+   // Una sesión disponible no implica que Ana haya abierto el sobre.
+   fase='sobre';aviso='';
+   const pliego=`<span class="pliegoTV">${crown}<span>Para Ana</span>${ribbon}</span>`;
    play.innerHTML=`<section class="fill reyesTV">
     <div id="entradaTV">
       <img class="horizonteTV" src="cast/reyes.svg" alt="">
       <div class="textoTV">
-        <button id="conectarTV" class="sobreTV" aria-label="Abrir el sobre de los Reyes"><img src="cast/carta.svg" alt=""></button>
+        <button id="conectarTV" class="sobreTV" aria-label="Abrir el sobre de los Reyes">${Carta.sobreSellado(pliego)}</button>
         <h1 id="estadoTV" aria-live="polite"></h1>
         <p id="errorTV" role="status"></p>
         <button class="text" id="salirTV" hidden>Desconectar</button>
@@ -207,12 +222,13 @@ const Tele=(()=>{
          if(!fallo){toast('Un momento… Vuelve a tocar el sobre en unos segundos.');return}
          go(hasSave?'cover':'carta');return
        }
+       const sello=$('.sobreTV .lacre').getBoundingClientRect();
+       sparks(sello.left+sello.width/2,sello.top+sello.height/2,24);
        init();Surco.load('miau');conectar('film')
      };
      $('#salirTV').onclick=desconectar;
      $('#omitirTV').onclick=()=>{desconectar();go(hasSave?'cover':'carta')};
-     if(sesion)conectar('film');
-     else{recuperar();cargar();actualizar()}
+     recuperar();cargar();actualizar()
    }
    return ()=>{clearTimeout(transicion);detenerCharla?.();detenerCharla=null;cara?.dispose();cara=null;fase='';objetivo='wait'}
  }

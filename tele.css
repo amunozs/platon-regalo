@@ -3,10 +3,38 @@
 .horizonteTV{position:absolute;bottom:-1%;left:0;width:100%;max-height:28%;object-fit:cover;object-position:top}
 .textoTV{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:100dvh;padding:var(--top) 6% 18vh}
 .sobreTV{width:min(72vw,39dvh,360px);margin:0 0 5vh;border-radius:6%;filter:drop-shadow(0 10px 24px #fbb55a38)}
-.sobreTV img{width:100%;height:auto;transform:rotate(-6deg);transition:transform .2s}
-.sobreTV:active img{transform:rotate(-2deg) scale(.96)}
 .sobreTV:disabled{opacity:1}
-.textoTV h1{font-size:clamp(1.45rem,6.6vw,2rem);line-height:1.2;max-width:21ch;text-wrap:balance}
+.sobreTV .sobreReyes{width:100%;animation:none;transform:rotate(-6deg);transition:transform .55s;container-type:inline-size}
+.sobreTV:active .sobreReyes{transform:rotate(-3deg) scale(.96)}
+.sobreTV.abriendoTV .sobreReyes{transform:translateY(4%) rotate(0)}
+/* El pliego queda entre el forro y el bolsillo. La solapa pasa detrás al cruzar la vertical. */
+.sobreTV .sobreReyes:before{content:'';position:absolute;inset:0 0 15%;border-radius:1.6%;background:linear-gradient(#bf8341,#f5d490 75%)}
+.sobreTV .filigrana{z-index:2;clip-path:polygon(0 0,36% 56%,45.5% 44.6%,48% 42.8%,50% 42.4%,52% 42.8%,54.5% 44.6%,64% 56%,100% 0,100% 100%,0 100%)}
+.sobreTV .lacre{z-index:4;transition:opacity .2s .35s,transform .28s .35s}
+.sobreTV.abriendoTV .lacre{opacity:0;transform:rotate(22deg) scale(1.38);transition-delay:0s}
+.sobreTV .solapa{z-index:3;transition:transform .44s .2s ease-in-out,z-index 0s .42s}
+.sobreTV.abriendoTV .solapa{z-index:0;transform:rotateX(165deg);transition-duration:.56s,0s;transition-delay:.12s,.4s}
+.pliegoTV{
+ position:absolute;z-index:1;left:5%;top:1%;width:90%;height:98%;visibility:hidden;
+ display:flex;flex-direction:column;align-items:center;
+ background:linear-gradient(112deg,#f9eac5,#fffbee 56%,#f9e4b7);color:#773522;
+ border:1px solid #fff3cc;border-radius:3%;box-shadow:0 1px 9px #64301150;
+ outline:1px solid #c9954f;outline-offset:-2.3cqw;
+ transition:transform .25s ease-in,visibility 0s .44s
+}
+.sobreTV.abriendoTV .pliegoTV{visibility:visible;transition-delay:0s}
+.pliegoTV .crown{width:23%;height:auto;color:#aa682f;margin-top:5%}
+.pliegoTV span{font:normal 13cqw/1 Pen,serif;margin:1% 0 2%}
+.pliegoTV .ornament{width:54%;height:auto;color:#ba8238;margin:0}
+.sobreTV.enviadoTV .pliegoTV{transform:translateY(-40%);transition:transform .58s .54s cubic-bezier(.18,.79,.22,1)}
+.sobreTV.abriendoTV~h1{animation:appear .38s both}
+@media(orientation:landscape) and (max-height:540px){
+ .sobreTV.abriendoTV .sobreReyes{transform:translateY(14%) scale(.82)}
+}
+@media(prefers-reduced-motion:reduce){
+ .sobreTV *{transition-delay:0s!important}
+}
+.textoTV h1{display:grid;align-items:center;min-height:2lh;font-size:clamp(1.45rem,6.6vw,2rem);line-height:1.2;max-width:21ch;text-wrap:balance}
 #errorTV:empty{display:none}
 .textoTV p{max-width:29ch;color:#f6e8df;margin:14px auto 0;text-wrap:balance}
 .textoTV .text{margin-top:8px;color:#fff4db;text-shadow:0 2px 6px #000}
