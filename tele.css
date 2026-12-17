@@ -2,15 +2,19 @@
 .reyesTV{background:radial-gradient(ellipse at 50% 96%,#ffa35e,#844159 17%,#25284e 34%,#0d1b36 68%,#070d1d);text-align:center;overflow:auto}
 .horizonteTV{position:absolute;bottom:-1%;left:0;width:100%;max-height:28%;object-fit:cover;object-position:top}
 .textoTV{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:100dvh;padding:var(--top) 6% 18vh}
-.sobreTV{width:min(63vw,32vh,310px);margin:0 0 4vh;transform:rotate(-6deg);filter:drop-shadow(0 10px 24px #fbb55a38)}
-.textoTV h1{font-size:clamp(2rem,9vw,3rem);margin:12px auto}
-.textoTV p{max-width:29ch;color:#f6e8df;margin-bottom:24px;text-wrap:balance}
+.sobreTV{width:min(72vw,39dvh,360px);margin:0 0 5vh;border-radius:6%;filter:drop-shadow(0 10px 24px #fbb55a38)}
+.sobreTV img{width:100%;height:auto;transform:rotate(-6deg);transition:transform .2s}
+.sobreTV:active img{transform:rotate(-2deg) scale(.96)}
+.sobreTV:disabled{opacity:1}
+.textoTV h1{font-size:clamp(1.45rem,6.6vw,2rem);line-height:1.2;max-width:21ch;text-wrap:balance}
+#errorTV:empty{display:none}
+.textoTV p{max-width:29ch;color:#f6e8df;margin:14px auto 0;text-wrap:balance}
 .textoTV .text{margin-top:8px;color:#fff4db;text-shadow:0 2px 6px #000}
 #caraTV{position:absolute;inset:0;background:black;display:grid;place-items:center;z-index:6}
 #caraTV>div{width:min(100vw,98dvh);aspect-ratio:1;position:relative}
 #caraTV canvas,#caraTV img{width:100%;height:100%}
 #narizTV{position:absolute;left:36%;top:53%;width:28%;height:25%;border-radius:50%}
-@media (orientation:landscape) and (max-height:540px){.sobreTV{display:none}.textoTV{padding:10px 0}.textoTV p{margin-bottom:10px}.horizonteTV{opacity:.35}}
+@media (orientation:landscape) and (max-height:540px){.sobreTV{width:min(42vw,57dvh);margin-bottom:6dvh}.textoTV{padding:10px 0}.textoTV h1{font-size:clamp(1.1rem,5.6dvh,1.6rem)}.textoTV p{margin-bottom:10px}.horizonteTV{opacity:.35}}
 #volverTV{position:absolute;z-index:3;left:var(--edge);top:var(--top);font-size:.84rem;padding:0 12px}
 #volverTV[hidden]{display:none}
 @media(max-width:500px){.heroCopy:has(~ #volverTV:not([hidden])){padding-top:calc(var(--top) + 52px)}}

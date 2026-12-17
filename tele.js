@@ -86,7 +86,7 @@ const Tele=(()=>{
  }
  async function conectar(orden){
    objetivo=orden;aviso='';
-   if(orden==='film')fase='entrada';
+   if(orden==='film'){fase='entrada';inicio=performance.now()}
    if(sesion){enviar(orden);actualizar();return}
    if(!ctx)return;
    solicitada=true;
@@ -131,21 +131,20 @@ const Tele=(()=>{
    const estado=$('#estadoTV'),boton=$('#conectarTV'),salir=$('#salirTV');
    if(!estado||(!fase&&!dialog.open))return;
    const problema=caducada()?'La tele no responde. Desconecta y vuelve a elegirla.':aviso;
-   const listo=ctx&&!sesion;
-   if(boton){
-     const repetir=fase==='entrada'&&sesion&&!!aviso;
-     boton.disabled=!ctx||!!sesion&&!repetir;
-     boton.hidden=!!sesion&&!repetir;
-     boton.textContent=repetir?'Ver a los Reyes':listo?'Conectar a la tele':fallo?'Cast no disponible':'Buscando la tele…'
-   }
-   if(salir)salir.hidden=!sesion;
    if(fase){
-     const esperando=fase==='video'||(sesion&&fase==='entrada');
-     $('#mensajeTV').textContent=esperando?'Mira la tele, Ana':'Una carta de Oriente';
-     estado.textContent=problema||(esperando?'Los Reyes tienen algo que contarte.':fallo?'Abre el enlace en Chrome para Android o juega aquí.':'Elige la tele del salón para abrir el mensaje de los Reyes.');
-     $('#omitirTV').hidden=fase==='video'&&!problema&&performance.now()-inicio<100000;
+     const esperando=!!sesion&&!problema&&performance.now()-inicio<100000;
+     const mensaje=esperando?'Mira la tele, Ana':'Abre el sobre para ver el mensaje de los Reyes';
+     if(estado.textContent!==mensaje)estado.textContent=mensaje;
+     boton.disabled=esperando;
+     salir.hidden=!sesion||!problema;
+     $('#omitirTV').hidden=!problema&&(!sesion||esperando);
+     $('#errorTV').textContent=problema;
      return
    }
+   boton.disabled=!ctx||!!sesion;
+   boton.hidden=!!sesion;
+   boton.textContent=ctx?'Conectar a la tele':fallo?'Cast no disponible':'Buscando la tele…';
+   salir.hidden=!sesion;
    const tiempo=t=>Math.floor(t/60)+' min '+t%60+' s';
    estado.textContent=!sesion?(fallo?'Cast no está disponible en este navegador.':aviso||'Puedes conectar la tele sin reiniciar la partida.'):
      caducada()?'Sin respuesta':!respuesta?'Esperando respuesta…':segundos===undefined?'Actualiza la conexión':
@@ -182,17 +181,23 @@ const Tele=(()=>{
    play.innerHTML=`<section class="fill reyesTV">
     <div id="entradaTV">
       <img class="horizonteTV" src="cast/reyes.svg" alt="">
-      <div class="textoTV"><img class="sobreTV" src="cast/carta.svg" alt="">
-        <div class="kicker">Noche de Reyes</div>
-        <h1 id="mensajeTV"></h1><p id="estadoTV" role="status"></p>
-        <button class="primary" id="conectarTV">Conectar a la tele</button>
+      <div class="textoTV">
+        <button id="conectarTV" class="sobreTV" aria-label="Abrir el sobre de los Reyes"><img src="cast/carta.svg" alt=""></button>
+        <h1 id="estadoTV" aria-live="polite"></h1>
+        <p id="errorTV" role="status"></p>
         <button class="text" id="salirTV" hidden>Desconectar</button>
-        <button class="text" id="omitirTV">${hasSave?'Volver a la portada':'Jugar solo en el móvil'}</button>
+        <button class="text" id="omitirTV" hidden>${hasSave?'Volver a la portada':'Jugar solo en el móvil'}</button>
       </div>
     </div>
     <div id="caraTV" hidden><div><canvas></canvas><button id="narizTV" aria-label="Tocar la nariz de Platón"></button></div></div>
    </section>`;
-   $('#conectarTV').onclick=()=>{init();Surco.load('miau');conectar('film')};
+   $('#conectarTV').onclick=()=>{
+     if(!ctx){
+       if(!fallo){toast('Un momento… Vuelve a tocar el sobre en unos segundos.');return}
+       go(hasSave?'cover':'carta');return
+     }
+     init();Surco.load('miau');conectar('film')
+   };
    $('#salirTV').onclick=desconectar;
    $('#omitirTV').onclick=()=>{desconectar();go(hasSave?'cover':'carta')};
    if(sesion)conectar('film');
