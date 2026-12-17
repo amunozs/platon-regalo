@@ -1,0 +1,161 @@
+'use strict';
+// Una sola sesión para toda la partida. Los cambios de escena no sustituyen al emisor.
+const Tele=(()=>{
+ let ctx,sesion,cargando=false,fallo=false,objetivo='wait',fase='',cara,transicion;
+ let espera=0,seq=0,ultima=0,ultimoEnvio=0,respuesta=0,segundos=0,ms=0,aviso='',inicio=0;
+ const pendientes=new Map();
+ function cargar(){
+   if(ctx||cargando)return;
+   cargando=true;
+   window.__onGCastApiAvailable=ok=>{
+     if(ctx)return;
+     cargando=false;
+     if(!ok){fallo=true;actualizar();return}
+     const fw=cast.framework;
+     ctx=fw.CastContext.getInstance();
+     ctx.addEventListener(fw.CastContextEventType.SESSION_STATE_CHANGED,e=>{
+       if(['SESSION_STARTED','SESSION_RESUMED'].includes(e.sessionState))unir(e.session);
+       if(e.sessionState==='SESSION_ENDED')perder()
+     });
+     ctx.setOptions({receiverApplicationId:'B1A2DE0A',autoJoinPolicy:chrome.cast.AutoJoinPolicy.PAGE_SCOPED,resumeSavedSession:false});
+     actualizar()
+   };
+   const sdk=document.createElement('script');
+   sdk.src='https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
+   sdk.onerror=()=>window.__onGCastApiAvailable(false);
+   document.head.append(sdk);
+   setTimeout(()=>{if(!ctx)window.__onGCastApiAvailable(false)},12000)
+ }
+ function enviar(action){
+   if(!sesion)return;
+   const n=++seq;
+   ultimoEnvio=performance.now();
+   pendientes.set(n,{action,t:ultimoEnvio});
+   if(pendientes.size>12)pendientes.delete(pendientes.keys().next().value);
+   sesion.sendMessage(channel,{seq:n,action}).catch(()=>{
+     if(pendientes.has(n)){aviso='No ha llegado la orden. Comprueba la conexión.';actualizar()}
+   })
+ }
+ function unir(s){
+   if(!s||s===sesion)return;
+   sesion=s;inicio=performance.now();respuesta=0;aviso='';segundos=0;
+   sesion.addMessageListener(channel,recibir);
+   enviar(objetivo);actualizar()
+ }
+ async function conectar(orden){
+   objetivo=orden;aviso='';
+   if(orden==='film')fase='entrada';
+   if(sesion){enviar(orden);actualizar();return}
+   if(!ctx)return;
+   try{await ctx.requestSession();unir(ctx.getCurrentSession())}
+   catch{if(!sesion){aviso='Puedes volver a elegir la tele.';actualizar()}}
+ }
+ function perder(){
+   sesion?.removeMessageListener(channel,recibir);
+   sesion=null;pendientes.clear();respuesta=0;
+   if(fase==='video')fase='entrada';
+   aviso='Se ha desconectado la tele.';
+   if(!fase&&scene!=='ending')toast('Tele desconectada. Puedes conectarla desde el menú.');
+   actualizar()
+ }
+ function recibir(ns,raw){
+   let m;
+   try{m=typeof raw==='string'?JSON.parse(raw):raw}catch{return}
+   const p=pendientes.get(m?.seq);
+   if(!p||!sesion||m.seq<=ultima)return;
+   pendientes.delete(m.seq);ultima=m.seq;
+   respuesta=performance.now();ms=Math.round(respuesta-p.t);segundos=m.uptime;espera=m.waitSeconds;
+   if(p.action==='ping'&&aviso.startsWith('No ha llegado'))aviso='';
+   if(m.issue){aviso=m.issue;actualizar();return}
+   if(m.uptime===undefined){aviso='Desconecta y vuelve a elegir la tele para cargar la actualización.';actualizar();return}
+   if(p.action==='star'&&m.scene==='wait')aviso='Estrella enviada · '+ms+' ms';
+   if(fase==='entrada'&&m.scene==='film'){fase='video';aviso=''}
+   if(fase==='entrada'&&p.action==='ping'&&m.scene!=='film'&&!aviso){
+     aviso='El vídeo no ha arrancado. Desconecta y vuelve a elegir la tele.'
+   }
+   if(fase==='video'&&m.scene==='cat'){fase='nariz';aviso='';mostrarCara()}
+   if(!fase&&objetivo==='wait'&&m.scene!=='wait'&&p.action==='ping')enviar('wait');
+   actualizar()
+ }
+ function caducada(){return sesion&&performance.now()-(respuesta||inicio)>(fase?10000:26000)}
+ function actualizar(){
+   const estado=$('#estadoTV'),boton=$('#conectarTV'),salir=$('#salirTV');
+   if(!estado||(!fase&&!dialog.open))return;
+   const problema=caducada()?'La tele no responde. Desconecta y vuelve a elegirla.':aviso;
+   const listo=ctx&&!sesion;
+   if(boton){
+     boton.disabled=!ctx||!!sesion;
+     boton.hidden=!!sesion;
+     boton.textContent=listo?'Conectar a la tele':fallo?'Cast no disponible':'Buscando la tele…'
+   }
+   if(salir)salir.hidden=!sesion;
+   if(fase){
+     const esperando=fase==='video'||(sesion&&fase==='entrada');
+     $('#mensajeTV').textContent=esperando?'Mira la tele, Ana':'Una carta de Oriente';
+     estado.textContent=problema||(esperando?'Los Reyes tienen algo que contarte.':fallo?'Abre el enlace en Chrome para Android o juega aquí.':'Elige la tele del salón para abrir el mensaje de los Reyes.');
+     $('#omitirTV').hidden=fase==='video'&&!problema&&performance.now()-inicio<100000;
+     return
+   }
+   const tiempo=t=>Math.floor(t/60)+' min '+t%60+' s';
+   estado.textContent=!sesion?(fallo?'Cast no está disponible en este navegador.':aviso||'Puedes conectar la tele sin reiniciar la partida.'):
+     caducada()?'Sin respuesta':!respuesta?'Esperando respuesta…':segundos===undefined?'Actualiza la conexión':
+     'Tele conectada · '+tiempo(segundos)+' · '+ms+' ms'+(espera!=null?' · En espera '+tiempo(espera):'');
+   $('#avisoTV').textContent=sesion?problema:'';
+   $('#estrellaTV').hidden=!sesion;
+ }
+ function pulso(forzar=false){
+   if(!sesion)return;
+   if(forzar||performance.now()-ultimoEnvio>=(fase?900:9900))enviar('ping');
+   actualizar()
+ }
+ setInterval(()=>pulso(),1000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)pulso(true)});
+ window.addEventListener('pageshow',()=>pulso(true));
+ function mostrarCara(){
+   const zona=$('#caraTV');
+   zona.hidden=false;
+   $('#entradaTV').hidden=true;
+   try{cara=portrait(zona.querySelector('canvas'),false)}
+   catch{zona.querySelector('canvas').outerHTML='<img src="cast/platon.svg" alt="Platón">'}
+   $('#narizTV').onclick=()=>{
+     if(fase!=='nariz')return;
+     fase='salto';init();cara?.tap();enviar('tap');Surco.play('miau',.9);
+     transicion=setTimeout(()=>{
+       objetivo='wait';enviar('wait');
+       try{localStorage.setItem(claveCarta,'1')}catch{}
+       go(hasSave?g.page:'intro')
+     },1250)
+   }
+ }
+ function abrir(){
+   fase='entrada';aviso='';
+   play.innerHTML=`<section class="fill reyesTV">
+    <div id="entradaTV">
+      <img class="horizonteTV" src="cast/reyes.svg" alt="">
+      <div class="textoTV"><img class="sobreTV" src="cast/carta.svg" alt="">
+        <div class="kicker">Noche de Reyes</div>
+        <h1 id="mensajeTV"></h1><p id="estadoTV" role="status"></p>
+        <button class="primary" id="conectarTV">Conectar a la tele</button>
+        <button class="text" id="salirTV" hidden>Desconectar</button>
+        <button class="text" id="omitirTV">${hasSave?'Volver a la portada':'Jugar solo en el móvil'}</button>
+      </div>
+    </div>
+    <div id="caraTV" hidden><div><canvas></canvas><button id="narizTV" aria-label="Tocar la nariz de Platón"></button></div></div>
+   </section>`;
+   $('#conectarTV').onclick=()=>{init();Surco.load('miau');conectar('film')};
+   $('#salirTV').onclick=()=>ctx.endCurrentSession(true);
+   $('#omitirTV').onclick=()=>{if(sesion)ctx.endCurrentSession(true);go(hasSave?'cover':'carta')};
+   cargar();actualizar();
+   if(sesion)conectar('film');
+   return ()=>{clearTimeout(transicion);cara?.dispose();cara=null;fase='';objetivo='wait'}
+ }
+ function panel(){
+   modal('La tele del salón','<p id="estadoTV" role="status"></p><p id="avisoTV"></p>',
+     '<button class="primary" id="conectarTV">Conectar a la tele</button><button class="primary" id="estrellaTV" hidden>Lanzar una estrella</button><button class="text" id="salirTV" hidden>Desconectar</button>'+btn('close','Seguir jugando','text'));
+   $('#conectarTV').onclick=()=>conectar('wait');
+   $('#salirTV').onclick=()=>ctx.endCurrentSession(true);
+   $('#estrellaTV').onclick=()=>{aviso='Esperando a la tele…';enviar('star');actualizar()};
+   aviso='';cargar();pulso(true);actualizar()
+ }
+ return {abrir,panel}
+})();

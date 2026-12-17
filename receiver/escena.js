@@ -25,8 +25,9 @@ function portrait(canvas, tv){
   cam.updateProjectionMatrix();
   const stats={mode,side,fps:0};
   let touch=-5000,start=0,frames=0;
+  let raf;
   function draw(now){
-    requestAnimationFrame(draw);
+    raf=requestAnimationFrame(draw);
     if(!canvas.offsetWidth){start=now;frames=0;return;}
     const t=now/1000, d=(now-touch)/1000;
     const bell=x=>Math.exp(-x*x);
@@ -48,6 +49,9 @@ function portrait(canvas, tv){
       frames=0;start=now;
     }
   }
-  requestAnimationFrame(draw);
-  return {stats,tap(){touch=performance.now()}};
+  raf=requestAnimationFrame(draw);
+  return {stats,dispose(){
+    cancelAnimationFrame(raf);
+    if(renderer.dispose){renderer.dispose();renderer.forceContextLoss?.()}
+  },tap(){touch=performance.now()}};
 }

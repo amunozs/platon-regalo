@@ -155,6 +155,7 @@ document.addEventListener('visibilitychange',vigilarPantalla);
 window.addEventListener('pagehide',()=>{paginaActiva=false;vigilarPantalla()});
 window.addEventListener('pageshow',()=>{paginaActiva=true;vigilarPantalla()});
 function toolBar(){
+ if(scene==='reyes'){tools.innerHTML='';return}
  tools.innerHTML=circle('audio',sound?'sound':'mute',sound?'Silenciar':'Activar sonido')+(scene==='cover'&&document.documentElement.requestFullscreen?circle('full','full',document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'):scene!=='cover'&&scene!=='room'&&scene!=='carta'&&scene!=='viaje'?circle('menu','menu','Menú de la partida'):'')
 }
 function go(name){
@@ -164,21 +165,21 @@ function go(name){
  if(name==='tray'&&g.coordenadas)name='folio';
  Disco.escena(name);
  Surco.stop();
- if(name!=='cover'&&name!=='room'&&name!=='carta')Surco.warm();
+ if(name!=='reyes'&&name!=='cover'&&name!=='room'&&name!=='carta')Surco.warm();
  if(g.stage==='found'&&['explore','vinyl','found','folio','balcon','vision','calendario'].includes(name))T.prepare(g);
  clearTimeout(delay);if(cleanup)cleanup(name);cleanup=resizeWorld=solucionTemporal=null;advancing=false;
  if(dialog.open)dialog.close();$('#live').className='';
  scene=name;vigilarPantalla();
  document.title=(name==='carta'?'Una carta de Oriente':'El teorema de Platón')+' · Noche de Reyes';
 
- if(name!=='cover'&&name!=='room'&&name!=='carta'){
+ if(name!=='reyes'&&name!=='cover'&&name!=='room'&&name!=='carta'){
    // Si se interrumpe el desenlace, volver al atlas con el acierto guardado.
    g.page=name==='viaje'?(g.completed?'ending':g.coordenadas?'globo':'viaje'):
      ['premio','mascara'].includes(name)?'explore':name;
    g.completed=g.page==='ending';save()
  }
  toolBar();
- const screens={carta,cover,intro,explore,premio,balcon,vision,mascara,calendario,found,vinyl,folio,tray,globo,viaje,ending,room};
+ const screens={reyes:()=>{cleanup=Tele.abrir()},carta,cover,intro,explore,premio,balcon,vision,mascara,calendario,found,vinyl,folio,tray,globo,viaje,ending,room};
  screens[name]();
 }
 
@@ -205,6 +206,7 @@ function cover(){
   <div class="heroCopy">${crown}<div class="kicker">Noche de Reyes</div>
   <h1><span>El teorema</span><span><i>de</i> Platón</span></h1>${ribbon}
   ${btn('start',scenePreview&&!ensayoCarta?'Ver la escena':hasSave?(g.completed?'Volver al final':'Continuar'):'Comenzar la aventura','primary','paw')}
+  ${!test?btn('reyes','Los Reyes en la tele','text'):''}
   ${hasSave?btn('restart','Nueva partida','text'):''}</div>
   <button id="pet" data-a="pet" aria-label="Acariciar a Platón"></button></section>`;
   cleanup=Casa.start('menu')
@@ -352,16 +354,19 @@ function menu(){
  if(scene==='explore')Casa.stash();
  modal(test?'Partida de ensayo':'El teorema de Platón','',
  btn('close','Seguir')+(solucionTemporal?textbtn('resolver','Resolver al instante'):'')+
- textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
+ (test?'':textbtn('tele','Tele del salón'))+textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
 }
 function askRestart(){modal('¿Volver al principio?','<p>Se borrará el progreso de esta partida en este dispositivo.</p>',btn('new','Empezar de nuevo')+textbtn('close','Cancelar'))}
-function restart(){Disco.reiniciar();g=fresh();wrong=false;destinoCarta='intro';go('carta')}
+function restart(){Disco.reiniciar();g=fresh();wrong=false;destinoCarta='intro';hasSave=false;
+ if(!test)try{localStorage.removeItem(clave);localStorage.removeItem(claveCarta)}catch{}
+ go(test?'carta':'reyes')}
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b||advancing)return;
  const a=b.dataset.a;
  if(dialog.open&&!dialog.contains(b))return;
  if(a!=='audio'){init();if(scene!=='vinyl')tone(74,.25,.04)}
  const actions={
+  reyes:()=>go('reyes'),tele:Tele.panel,
   leerCarta:()=>go('carta'),
   skipFilm(){if(scene==='found')shortFilm=true},
   discWalk:leavePuzzle,skipBook(){fastBook=true},
@@ -395,4 +400,4 @@ if(ensayoCast){
  document.head.append(css);
  T.prepare(g);g.avatar={...ensayos.libros};
  go('explore')
-}else go(primeraVisita()?'carta':'cover');
+}else go(primeraVisita()?(test?'carta':'reyes'):'cover');

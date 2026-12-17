@@ -2,10 +2,22 @@
 const info=document.getElementById('info');
 const film=document.querySelector('video');
 let screenCat=document.querySelector('canvas'),cuadro;
-let house,cat,receiver,issue='';
+let house,cat,receiver,esperaDesde,issue='';
+const cielo=document.getElementById('noche');
+const arranque=performance.now();
+const puntos=document.createElement('span');
+puntos.style.cssText='position:absolute;top:0;left:0;width:2px;height:2px;border-radius:50%;box-shadow:'+Array.from({length:105},(_,i)=>
+  (i*61.803%100)+'vw '+(i*i*31.17%85)+'vh #fff0c988').join(',');
+cielo.appendChild(puntos);
 function reply(id,seq){
   if(!receiver)return;
-  receiver.sendCustomMessage(channel,id,{seq,scene:cuadro?cuadro.nombre:house?'house':film.hidden?'cat':'film',issue,stats:cuadro?cuadro.stats:house?house.platon.stats:cat?cat.stats:null});
+  const now=performance.now();
+  receiver.sendCustomMessage(channel,id,{
+    seq,issue,uptime:Math.floor((now-arranque)/1000),
+    waitSeconds:cielo.hidden?null:Math.floor((now-esperaDesde)/1000),
+    scene:!cielo.hidden?'wait':cuadro?cuadro.nombre:house?'house':film.hidden?'cat':'film',
+    stats:cuadro?cuadro.stats:house?house.platon.stats:cat?cat.stats:null
+  });
 }
 function back(problem){
   film.pause();
@@ -27,7 +39,22 @@ function receive(event){
     if(house)house.platon.pose(m.p);
     return;
   }
-  const cambio=['robot','mask','cat','house','film'].includes(m.action);
+  const cambio=['wait','star','robot','mask','cat','house','film'].includes(m.action);
+  if(cambio){
+    const espera=m.action==='wait'||m.action==='star';
+    if(espera&&cielo.hidden)esperaDesde=performance.now();
+    cielo.hidden=!espera;
+  }
+  if(!cielo.hidden&&cambio){
+    film.hidden=screenCat.hidden=true;film.pause();
+    info.textContent=issue='';
+    if(m.action==='star'){
+      const luz=document.createElement('i');
+      luz.style.animation='fugaz 2.4s ease-in-out both';
+      cielo.appendChild(luz);
+      setTimeout(()=>luz.remove(),2600)
+    }
+  }
   if(cambio&&cuadro&&cuadro.nombre!==m.action){cuadro.cerrar();cuadro=null}
   if(cambio&&house&&m.action!=='house'){house.remove();house=null}
   if((m.action==='robot'||m.action==='mask')&&!cuadro){
