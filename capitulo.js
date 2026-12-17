@@ -10,7 +10,7 @@ function flightTime(t){
 }
 function orbitTime(t){return Math.min(6,t)+Math.max(0,t-6)*.37}
 function panelBlend(t){
- if(!filmDone||!T.autorDisponible(g))return 0;
+ if(!filmDone)return 0;
  const k=motion?Math.min(1,Math.max(0,(t-6.92)/.72)):1;
  const fade=returnAt===null?1:Math.max(0,1-(t-returnAt)/.6);
  return k*k*(3-2*k)*fade
@@ -54,12 +54,12 @@ function measureFlight(){
  flightWindow={x:usableW*.5,y:(usableH+pad)*.5,diameter:Math.max(108,Math.min(usableW*.834,(usableH-pad)*.843))}
 }
 const exitNav=()=>`<nav class="goSalon">${btn('discWalk','Atrás','mini','back')}</nav>`;
-const preguntaLibro='¿Qué libro buscas?';
+const preguntaLibro='¿Qué libro debería consultar Platón?';
 function found(){
  filmDone=false;shortFilm=!motion;returnAt=null;lastFrame=0;afterFlight='';swat=-10;
  play.innerHTML=`<section class="scene fill descent"><div id="immersive"></div>
  ${exitNav()}
- <div id="reel"><div class="foot landingCopy"><p>${T.autorDisponible(g)?preguntaLibro:'Los libros esperan a que los dos cuadros se pongan de acuerdo.'}</p>
+ <div id="reel"><div class="foot landingCopy"><p>${preguntaLibro}</p>
  ${textbtn('skipFilm','Saltar escena')}</div></div></section>`;
  if(T.autorDisponible(g))solucionTemporal=()=>{g.chosen=true;go('folio')};
  registerExit();
@@ -100,10 +100,6 @@ function interludeStep(t,u){
  }
  if(t<6.92||filmDone)return;
  filmDone=true;
- if(!T.autorDisponible(g)){
-   $('#reel .landingCopy button').remove();
-   return
- }
  askAuthor();measureFlight();
  addEventListener('resize',measureFlight);
  window.visualViewport?.addEventListener('resize',measureFlight);
@@ -121,7 +117,7 @@ function askAuthor(){
  <p id="bookPrompt" role="status"></p>
  <div class="pickActions"><button type="submit" class="primary">${ico('paw')}Responder</button></div></form>`;
  const form=$('#authorForm'),input=$('#authorName'),feedback=$('#bookPrompt');
- solucionTemporal=()=>{input.value='La divina comedia';form.requestSubmit()};
+ if(T.autorDisponible(g))solucionTemporal=()=>{input.value='La divina comedia';form.requestSubmit()};
  input.oninput=()=>{input.removeAttribute('aria-invalid');feedback.textContent='';measureFlight()};
  form.onsubmit=e=>{
    e.preventDefault();
@@ -135,6 +131,13 @@ function askAuthor(){
      input.focus({preventScroll:true});input.select();measureFlight();return
    }
    input.readOnly=true;
+   if(!T.autorDisponible(g)){
+     input.blur();
+     form.replaceChildren(feedback);
+     feedback.textContent='Los libros esperan a que los dos cuadros se pongan de acuerdo.';
+     form.insertAdjacentHTML('beforeend',btn('discWalk','Volver al salón','primary','back'));
+     measureFlight();return
+   }
    g.chosen=true;purr();endFlight('folio')
  }
 }
