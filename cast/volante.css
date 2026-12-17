@@ -29,8 +29,10 @@
 #secuencia{left:19.2%;width:61.6%;top:18.8%;height:16.5%;display:grid;grid-template-columns:repeat(4,1fr) 1.11fr;gap:1%}
 #secuencia span{height:100%;display:grid;place-items:center;position:relative;background:repeating-linear-gradient(0deg,#2271ac19 0 1px,transparent 1px 3px);border-radius:8%}
 #secuencia span:last-child{margin-left:12%}
-#secuencia span:empty:after{content:'';width:51%;height:4%;background:#dab56c77;box-shadow:0 0 4px #ffdf551c}
-#secuencia span:last-child:empty:after{background:#58b7eead}
+#secuencia{counter-reset:hueco}
+#secuencia span{counter-increment:hueco}
+#secuencia span:empty:after{content:counter(hueco);color:#e5c181;font:bold clamp(14px,min(4.6vw,4.7vh),32px)/1 system-ui,sans-serif}
+#secuencia span:last-child:empty:after{color:#74c9ff}
 #secuencia img{height:83%;width:83%;object-fit:contain;position:absolute;animation:entrar .13s both}
 #botonera{inset:40.5% 16.4% 16.2%;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr;gap:5% 4%;justify-items:center}
 #garaje .pulsador{

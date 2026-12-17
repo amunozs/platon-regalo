@@ -117,20 +117,45 @@ const Firmamento = (() => {
     return c.canvas;
   }
 
-  // Casillas expresadas desde el centro. Cada giro deja un único orificio por fila ocupada.
+  // El índice de cada orificio es su posición en el volante, con la luna a la derecha.
+  // Las coordenadas de la cartulina se expresan con la luna arriba, antes del giro.
   const paso=.182;
-  const huecos=[[-2,-2],[1,-1],[2,0],[0,1]];
+  const huecos=[[-2,-2],[0,1],[1,-1],[2,0]];
   const tabla=['58132','32968','17495','86342','95617'];
   function visibles(giro,atlas){
     const mapa=atlas?.tabla||tabla;
     const g=((giro%4)+4)%4;
-    return huecos.map(([x,y])=>{
+    const lectura=huecos.map(([x,y])=>{
       for(let i=0;i<g;i++)[x,y]=[-y,x];
       return {y,n:mapa[y+2][x+2]};
-    }).sort((a,b)=>a.y-b.y).map(q=>q.n).join('');
+    });
+    // El primer ensayo (cifras sin etiquetas) conserva la lectura de arriba abajo.
+    if(!atlas?.tabla)lectura.sort((a,b)=>a.y-b.y);
+    return lectura.map(q=>q.n).join('');
   }
 
-  function recortar(){
+  function numero(c,x,y,orden){
+    c.save();
+    c.translate(x,y);
+    c.rotate(-cuarto);
+    // La chapa queda fuera del recorte, unida al aro por un trazo fino.
+    c.fillStyle='#edc579';c.fillRect(-94,-2,20,4);
+    c.translate(-127,0);
+    punto(c,0,0,46,'#10131c');
+    punto(c,0,0,43,'#e4b66a');
+    punto(c,0,0,39,'#171520');
+    const tinta=c.createLinearGradient(-18,-35,16,36);
+    tinta.addColorStop(0,'#ffefbb');tinta.addColorStop(1,'#eebe70');
+    punto(c,0,0,36,tinta);
+    c.fillStyle='#171526';c.font='bold 54px system-ui, sans-serif';
+    c.textAlign='center';c.textBaseline='alphabetic';
+    const cifra=String(orden),m=c.measureText(cifra);
+    c.fillText(cifra,(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,
+      (m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
+    c.restore();
+  }
+
+  function recortar(numerada){
     const c=capa(1000),a=azar(429);
     c.translate(500,500);
     const negro=c.createLinearGradient(-500,-500,395,500);
@@ -182,8 +207,9 @@ const Firmamento = (() => {
     }
     c.save();c.rotate(PI/4);estrella(c,0,0,40,oro);c.restore();
     estrella(c,0,0,79,oro);punto(c,0,0,7,'#161723');
-    for(const [u,v] of huecos){
+    for(const [i,[u,v]] of huecos.entries()){
       const x=u*paso*1000,y=v*paso*1000;
+      if(numerada)numero(c,x,y,i+1);
       c.beginPath();c.arc(x,y,74,0,vuelta);c.lineWidth=2.4;c.stroke();
       c.save();c.globalCompositeOperation='destination-out';punto(c,x,y,66,'#000');c.restore();
       c.beginPath();c.arc(x,y,67,0,PI);c.strokeStyle='#ffffff3d';c.stroke();c.strokeStyle=oro;
@@ -193,7 +219,7 @@ const Firmamento = (() => {
 
   function montar(canvas,reyes,atlas){
     const mapa=atlas?.tabla||tabla;
-    const c=canvas.getContext('2d',{alpha:false}),papel=recortar();
+    const c=canvas.getContext('2d',{alpha:false}),papel=recortar(!!atlas);
     let w,h,ratio,fondo,lado,cx,cy,alto,ancho,centro,panorama;
     const a=azar(781);
     const titilan=Array.from({length:135},()=>[a(),a()*.602,.2+a()*.8,a()*vuelta]);

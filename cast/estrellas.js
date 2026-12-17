@@ -67,7 +67,8 @@
     if(fase==='numeros')frase=atlas?'Veinticinco constelaciones en cinco filas.':'Veinticinco cifras doradas en cinco filas.';
     if(fase==='papel'){
       const valores=Firmamento.visibles(giro,atlas).split('');
-      frase='Luna '+luna+'. De arriba abajo, '+(atlas?valores.map(atlas.nombre):valores).join(', ')+'.';
+      const lista=atlas?valores.map((v,i)=>(i+1)+'. '+atlas.nombre(v)).join('. '):'De arriba abajo, '+valores.join(', ');
+      frase='Luna '+luna+'. '+lista+'.';
     }
     if(fase==='premio')frase='Gran Premio de Vallecas desbloqueado.';
     $('estado').textContent=frase;
