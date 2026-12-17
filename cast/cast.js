@@ -3,7 +3,7 @@
 // Esta página nunca inicia el juego ni abre su partida.
 const $ = id => document.getElementById(id);
 const clips = [
-  { title: 'Los Reyes', src: 'reyes.mp4', duration: 61 },
+  { title: 'Los Reyes', src: 'reyes.mp4?v=7dac199e2233', duration: 66 },
   { title: 'Amanecer', src: 'amanecer.mp4', duration: 10 }
 ];
 const loopClip = {title:'Platón', src:'espera.mp4', duration:24};
@@ -29,7 +29,7 @@ function time(s) {
   return [Math.floor(s/60), Math.floor(s%60)].map(n=>String(n).padStart(2,'0')).join(':');
 }
 const errorCode = e => String(e?.name || e?.code || e || 'desconocido').slice(0,64);
-$('diagnostics').querySelector('summary').append(' · R4');
+$('diagnostics').querySelector('summary').append(' · R5');
 const key = 'platon-cast-log-v1';
 let events = [];
 try { events = JSON.parse(sessionStorage.getItem(key) || '[]'); } catch {}
@@ -375,7 +375,7 @@ function unavailable(reason) {
 }
 function init() {
   const browser = navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0] || 'Otro navegador';
-  log('Inicio R4 · '+browser+(navigator.userAgent.includes('Android')?' Android':'')+
+  log('Inicio R5 · '+browser+(navigator.userAgent.includes('Android')?' Android':'')+
     (navigator.presentation?' · Presentation API':' · sin Presentation API')+(isSecureContext?' · seguro':' · inseguro'));
   if (!isSecureContext) return unavailable('se requiere HTTPS');
   const timeout = setTimeout(()=>unavailable('tiempo agotado'),15000);
