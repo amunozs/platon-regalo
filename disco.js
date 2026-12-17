@@ -322,6 +322,7 @@ function vinyl(){
       save();
       Disco.elegir(0,0);
       cargado();
+      Platon.comentar('disco');
     },motion?4450:200);
   }
   function prepararMandos(){

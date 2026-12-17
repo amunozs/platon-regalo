@@ -1,0 +1,52 @@
+/* La cara sigue siendo el mismo lienzo desde el toque hasta el iris. */
+#caraTV{overflow:hidden}
+#caraTV canvas,#caraTV img{display:block}
+.reyesTV:has(.alOjo){background:black}
+body:has(#caraTV:not([hidden])) #dust{visibility:hidden}
+#caraTV>div{transition:transform .65s cubic-bezier(.22,.7,.21,1)}
+#caraTV.hablando>div{transform:translateY(-13dvh)}
+.charla{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;color:#281e23;touch-action:manipulation}
+.charla:active{transform:none}
+.charla:focus-visible{outline-offset:-5px}
+.papelGato,.aparteGato{
+ background:radial-gradient(ellipse at 42% 14%,#fffbef,#ffefcf 90%);
+ color:#30202a;border-radius:26px;
+ box-shadow:inset 0 0 0 5px #fff3da,inset 0 0 0 6px #b77c3a69,0 12px 42px #0006;
+ font-family:Fra,Georgia,serif;text-align:center;text-wrap:balance;line-height:1.26;
+}
+.papelGato{position:absolute;top:calc(37dvh + min(34vw,23dvh));width:min(87vw,420px);padding:19px 22px 14px;animation:apareceGato .34s both}
+.papelGato:before,.aparteGato:before{content:'';position:absolute;top:-15px;left:45%;width:30px;height:20px;clip-path:polygon(5% 100%,85% 100%,0 0);background:#fff6e2}
+.firmaGato{display:flex;align-items:center;justify-content:center;gap:7px;color:#86502b;font:800 .77rem/1 Nun,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.18em}
+.firmaGato svg{width:16px;height:16px}
+.fraseGato{display:grid;align-items:center;min-height:3.78em;font-size:clamp(18px,5.25vw,24px);margin:7px 0}
+.pasosGato{display:flex;align-items:center;justify-content:center;gap:6px;position:relative;height:18px}
+.pasosGato i{background:#ddc8aa;width:5px;height:5px;border-radius:6px}
+.pasosGato .dicho{background:#8c542d}
+.pasosGato svg{position:absolute;right:3px;color:#8c542d;width:20px;height:20px;animation:pulsoGato 1.4s ease-in-out infinite}
+#caraTV.alOjo>div{transform:translate(0,0) scale(var(--escalaOjo,1));transition:transform 1.7s ease-in-out}
+#caraTV.alOjo .charla{opacity:0;transition:opacity .28s}
+@media(orientation:landscape),(max-height:545px){
+ #caraTV.hablando>div{transform:translateX(-22vw) scale(.8)}
+ .papelGato{left:52%;top:auto;width:min(45vw,430px);padding:15px 18px 12px}
+ .fraseGato{font-size:clamp(16px,2.7vw,22px)}
+ .papelGato:before{top:43%;left:-20px;transform:rotate(-90deg)}
+}
+@media(orientation:portrait) and (max-height:545px){
+ #caraTV.hablando>div{transform:translateY(-19dvh) scale(.68)}
+ .papelGato{left:6%;width:88%;top:53%}
+ .papelGato:before{display:none}
+}
+.aparteGato{position:absolute;z-index:8;pointer-events:none;left:50%;translate:-50% 0;top:calc(var(--top) + 60px);padding:16px 21px 17px;width:max-content;max-width:min(86vw,350px);font-size:clamp(17px,4.6vw,21px);animation:apareceGato .28s both,adiosGato .32s 3.26s forwards}
+.aparteGato .firmaGato{font-size:.67rem;margin-bottom:6px}
+.aparteGato:before{top:auto;bottom:-13px;transform:rotate(180deg);background:#fff1d2}
+.balcony .aparteGato{animation-delay:0s,2.56s;top:auto;bottom:15%}
+@keyframes apareceGato{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes adiosGato{to{opacity:0;transform:translateY(-6px)}}
+@keyframes pulsoGato{50%{transform:translateY(3px)}}
+body.despertando #tools,body.despertando #dust,body.despertando .motor>:not(#immersive){visibility:hidden;pointer-events:none}
+#play>section.primeraMirada{animation:none}
+body.despertando:after{content:'';position:fixed;inset:0;z-index:12;background:radial-gradient(ellipse 75vw var(--apertura,.001dvh) at center,transparent 96%,black 100%)}
+@media(prefers-reduced-motion:reduce){
+ #caraTV>div,#caraTV.alOjo>div{transition:none}
+ .papelGato,.pasosGato svg,.aparteGato{animation:none}
+}

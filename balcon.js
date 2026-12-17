@@ -583,6 +583,7 @@ function balcon(){
  pasar(g.mensajera?'caida':'llegada');
  registerExit();
  const stop=Casa.start('balcon',{avanzar,botones});
+ if(!g.mensajera&&numero===1)Platon.comentar('palomas');
  cleanup=()=>{
    mandos(false);document.body.classList.remove('mirada');
    document.removeEventListener('keydown',teclado);

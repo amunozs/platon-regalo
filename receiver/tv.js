@@ -13,7 +13,7 @@ function reply(id,seq){
   if(!receiver)return;
   const now=performance.now();
   receiver.sendCustomMessage(channel,id,{
-    seq,issue,uptime:Math.floor((now-arranque)/1000),
+    seq,issue,phone:document.body.classList.contains('miraMovil'),uptime:Math.floor((now-arranque)/1000),
     waitSeconds:cielo.hidden?null:Math.floor((now-esperaDesde)/1000),
     scene:!cielo.hidden?'wait':cuadro?cuadro.nombre:house?'house':film.hidden?'cat':'film',
     stats:cuadro?cuadro.stats:house?house.platon.stats:cat?cat.stats:null
@@ -40,7 +40,15 @@ function receive(event){
     return;
   }
   const cambio=['wait','star','robot','mask','cat','house','film'].includes(m.action);
+  if(m.action==='phone'&&!document.body.classList.contains('miraMovil')&&cat&&film.hidden&&cielo.hidden&&!cuadro&&!house){
+    document.body.classList.add('miraMovil');
+    cat.gesto('abajo')
+  }
   if(cambio){
+    if(document.body.classList.contains('miraMovil')){
+      document.body.classList.remove('miraMovil');
+      cat.gesto('')
+    }
     const espera=m.action==='wait'||m.action==='star';
     if(espera&&cielo.hidden)esperaDesde=performance.now();
     cielo.hidden=!espera;

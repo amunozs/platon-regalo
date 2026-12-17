@@ -1448,10 +1448,12 @@ function walk(dx,dz){
   if(ok&&Noche.transitable(nx,nz)&&(roaming||nz>=-Z+.21)){s.x=nx;s.z=nz}
  }
 }
+let intentoSalto=null,fallosSalto=0,ultimoFallo=-Infinity;
 function jump(){
  if(!enabled||mode!=='play'||dialog.open||listening||guiding||advancing)return;
  const s=state;
  if(!s.ground&&!(roaming&&s.vy<.8&&s.y<1.38))return;
+ if(s.ground)intentoSalto={x:s.x,y:s.y,z:s.z};
  s.vy=4.47;s.ground=false;landing=0;tone(71,.245,.09);tone(78,.28,.05,.079);
  const choose=anchors.map(id=>sites[id]).filter(([x,y,z])=>y>s.y+.08&&hypot(x-s.x,z-s.z)<1.29).sort(([x,y,z],[a,b,c])=>hypot(x-s.x,z-s.z)-hypot(a-s.x,c-s.z))[0];
  if(choose)focus={x:choose[0],z:choose[2],time:.666};
@@ -1530,6 +1532,15 @@ function movement(dt){
  let ground=floorAt(s.x,max(last,s.y),s.z,.064);
  if(s.vy<=0&&s.y<=ground){
   if(!s.ground&&s.vy< -1.5){landing=1;tone(42,.16,.122);tone(52,.09,.078,.042)}
+  if(intentoSalto&&!s.ground){
+    const desde=intentoSalto;
+    if(ground<=desde.y+.06&&(focus||hypot(s.x-desde.x,s.z-desde.z)<.64)){
+      fallosSalto=clock-ultimoFallo<9?fallosSalto+1:1;
+      ultimoFallo=clock;
+      if(fallosSalto===3)Platon.comentar('salto')
+    }else fallosSalto=0;
+    intentoSalto=null
+  }
   s.y=ground;s.vy=0;s.ground=true;focus=null
  }else s.ground=false;
  if(s.y>2.32){s.y=2.32;s.vy=min(0,s.vy)}
@@ -1946,6 +1957,33 @@ function proyectarCasa(vista,apertura,encuadre=0){
     cam.lookAt(vista.lerp(plano,zoom));
     cam.fov=mix(mix(apertura,60,zoom)+magicT*.94,W/H<.81?82:75,encuadre)
 }
+// El mismo plano acaba exactamente en la cámara de juego, también en modo libre.
+let despertar=false,tiempoOjos=0;
+function abrirOjos(dt){
+ const s=state;
+ tiempoOjos+=min(.1,dt);
+ const t=tiempoOjos;
+ const avance=motion?ease(1.55,4.55,t):1;
+ const abrir=motion?ease(.18,1.22,t)-.52*sin(PI*sat((t-1.22)/.46)):ease(0,.35,t);
+ document.body.style.setProperty('--apertura',max(.001,abrir*74)+'dvh');
+ const fin=cam.quaternion.clone();
+ const ojos=vec(s.x-.21*sin(s.yaw),s.y+.414,s.z-.21*cos(s.yaw));
+ const destino=cam.position.clone();
+ cam.position.copy(ojos);
+ cam.lookAt(s.x-2.45*sin(s.yaw),s.y+.71,s.z-2.45*cos(s.yaw));
+ cam.quaternion.slerp(fin,avance);
+ cam.position.lerp(destino,avance);
+ cam.position.y+=.21*sin(PI*avance);
+ cam.fov=mix(W<H?81:69,cam.fov,avance);
+ // La cámara sale por encima de las orejas antes de mostrar al gato.
+ cat.base.visible=ballShadow.visible=avance>.22;
+ if(t>=(motion?4.55:.35)){
+   despertar=false;
+   document.body.classList.remove('despertando');
+   document.body.style.removeProperty('--apertura');
+   controls()
+ }
+}
 function positionCamera(dt){
  const s=state,small=W/H<.81;
  const menu=mode==='menu'||mode==='eyes';
@@ -2094,6 +2132,7 @@ function positionCamera(dt){
     const apertura=(small?61:56)+fuera*(small?12:7)+cerca*19;
     proyectarCasa(vista,apertura,encuadre)
  }
+ if(despertar)abrirOjos(dt);
  function hip(){return vec(.34,0,1.707)}
  cam.zoom=1;
  let offsetX=0,offsetY=mode==='play'&&!automatica&&W<H?-.233*focoDisco*(1-zoom)*ease(-.05,.5,cos(s.yaw)):0;
@@ -2371,7 +2410,8 @@ function render(now){
  if(mode==='play'){
    if(coverT>0)coverT=max(0,coverT-dt*.96);
    if((hypot(axes.x,axes.y)>.06||keys.size)&&coverT>0)coverT=0;
-   if(tele)petting=castRoom.follow(s,frameTime);
+   if(despertar)fxc.clearRect(0,0,W,H);
+   else if(tele)petting=castRoom.follow(s,frameTime);
    else{let steps=Math.ceil(dt*100);for(let n=0;n<steps;n++)movement(dt/steps)}
  }
  if(mode==='intro')cinema(dt);
@@ -2379,7 +2419,7 @@ function render(now){
  if(mode==='folio')openTome(fastBook?6:elapsed);
 
  cat.base.visible=ballShadow.visible=!['folio','calendario'].includes(mode);
- if(mode==='play'&&!castRoom)listenStep(sceneDt);
+ if(mode==='play'&&!castRoom&&!despertar)listenStep(sceneDt);
  const exhibit=mode==='shelf'||mode==='room'||mode==='carta';
  if(exhibit){
    if(mode==='carta'){s.x=-1.297;s.y=.561;s.z=.643;s.angle=1.419}
@@ -2390,7 +2430,7 @@ function render(now){
  const realSpeed=hypot(s.vx,s.vz),title=mode==='menu'||mode==='eyes';
  cat.base.position.set(s.x,s.y-.024*landing,s.z);cat.base.rotation.y=title?.57:mix(s.angle,.57,coverT);
  cat.animate(clock,dt,title?0:realSpeed,s.vy,title||exhibit||mode==='found'||coverT>.68,petting);
- if(mode==='play')reposo(min(.25,frameTime),realSpeed);
+ if(mode==='play'&&!despertar)reposo(min(.25,frameTime),realSpeed);
  ballShadow.position.set(s.x,support()+.009,s.z);friend.base.visible=friendShadow.visible=mode==='play';ballShadow.rotation.y=cat.base.rotation.y;ballShadow.scale.setScalar(cat.base.scale.x*(1.11-.27*sat(s.y-support())));
  if(mode==='carta'&&chapter===2){
    // Baja la cola y levanta la mirada hacia quien está leyendo.
@@ -2415,7 +2455,7 @@ function render(now){
  if(!tele)espejos.dibujar(scene3,cam,clock);
  if(gpu)gpu.render(scene3,cam);else fallback.render();
  if(castRoom)castRoom.draw(now,s,petting,gpu,board);
- if(tele)return;
+ if(tele||despertar)return;
  if(mode==='calendario'){
    fxc.clearRect(0,0,W,H);chapter.frame(motion?elapsed:Calendario.llegada+7)
  }else drawEffects()
@@ -2530,7 +2570,9 @@ function start(kind,num=0,desdeArriba=false){
    focoMascara=Noche.station(state.x,state.z)==='mascara'&&roaming?ease(.69,.975,sin(state.yaw)):0;
    focoDisco=Noche.station(state.x,state.z)==='vinyl'&&roaming?ease(.54,.91,cos(state.yaw))*ease(4.79,4.35,state.x):0;
    focoArte=Noche.station(state.x,state.z)==='vision'&&roaming?ease(.6,.95,-sin(state.yaw)):0;
-   chaseY=state.y;if(!tele)controls();
+   despertar=num==='despertar';tiempoOjos=0;
+   intentoSalto=null;fallosSalto=0;
+   chaseY=state.y;if(!tele&&!despertar)controls();
 
  }
  const syncClock=()=>{previous=performance.now()};
@@ -2539,6 +2581,11 @@ function start(kind,num=0,desdeArriba=false){
  return ()=>{
    document.removeEventListener('visibilitychange',syncClock);
    cancelAnimationFrame(frameId);
+   if(despertar){
+     despertar=false;
+     document.body.classList.remove('despertando');
+     document.body.style.removeProperty('--apertura')
+   }
    if(unbind){unbind();unbind=null}
    if(mode==='viaje'){
      scene3.add(cat.base);cat.base.scale.setScalar(1);cat.base.rotation.set(0,0,0,'XYZ');

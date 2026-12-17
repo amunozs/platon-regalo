@@ -17,7 +17,8 @@ const ensayos={
  redondo:{x:-.924,y:0,z:-3.32,yaw:.053,angle:Math.PI,pitch:.166}
 };
 const ensayoCarta=test&&rehearsal==='carta';
-const scenePreview=test&&(ensayoCarta||rehearsal==='mirada'||rehearsal==='florencia'||Object.prototype.hasOwnProperty.call(ensayos,rehearsal));
+const ensayoNariz=test&&rehearsal==='platon';
+const scenePreview=test&&(ensayoNariz||ensayoCarta||rehearsal==='mirada'||rehearsal==='florencia'||Object.prototype.hasOwnProperty.call(ensayos,rehearsal));
 const clave='platon-reyes-v6'+(test?'-ensayo':'');
 
 const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -61,6 +62,7 @@ const svgs={
  sparkle:'<path fill="currentColor" stroke="none" d="M12 0C11 9 10 10 0 12c10 1.5 11 3 12 12 1-9 2.5-10.5 12-12C14.5 10 13 9 12 0"/>',
  eye:'<path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>',
  hand:'<path d="M8 13V4a1.6 1.6 0 0 1 3.2 0v7-2a1.6 1.6 0 0 1 3.2 0v3-2a1.6 1.6 0 0 1 3.2 0v3-1a1.6 1.6 0 0 1 3.2 0v4c0 4-2 6-6 6h-3c-3 0-4-2-5-3l-4-6q1-3 3-1l2.2 2z"/>',
+ seguir:'<path d="M6 9l6 6 6-6" stroke-width="2.6"/>',
  down:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>'
 };
 const ico=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${svgs[k]}</svg>`;
@@ -96,7 +98,7 @@ function purr(){
 }
 function chord(full=false){(full?[48,55,60,64,67,72,76,79,84]:[64,69,71,76]).forEach((n,j)=>tone(n,2.4,.15,j*(full?.21:.12)))}
 setInterval(()=>{
- if(scene==='viaje'||Disco.sonando)return;
+ if(scene==='viaje'||scene==='reyes'||Disco.sonando||document.body.classList.contains('despertando'))return;
  if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['carta','globo','found','vinyl','folio','vision','premio','mascara','calendario'].includes(scene)||performance.now()<quietUntil||scene==='intro')return;
  const bars=[[50,57,62,64,69,66,64,57],[47,54,59,62,66,69,62,54],[43,50,59,62,69,71,66,62],[45,52,59,61,64,69,61,52]];
  const note=bars[Math.floor(tick/8)%4][tick%8];if(tick%8!==7)tone(note,2.45,tick%8===0?.066:.044);tick++;
@@ -158,7 +160,7 @@ function toolBar(){
  if(scene==='reyes'){tools.innerHTML='';return}
  tools.innerHTML=circle('audio',sound?'sound':'mute',sound?'Silenciar':'Activar sonido')+(scene==='cover'&&document.documentElement.requestFullscreen?circle('full','full',document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'):scene!=='cover'&&scene!=='room'&&scene!=='carta'&&scene!=='viaje'?circle('menu','menu','Menú de la partida'):'')
 }
-function go(name){
+function go(name,despertar=false){
  if(name==='author')name='vinyl'; // Partidas anteriores al lector QR.
  // Las partidas guardadas en las huellas ya habían resuelto los cascabeles.
  if(name==='pads'){T.prepare(g);g.coordenadas=true;g.chosen=true;name='folio'}
@@ -179,7 +181,7 @@ function go(name){
    g.completed=g.page==='ending';save()
  }
  toolBar();
- const screens={reyes:()=>{cleanup=Tele.abrir()},carta,cover,intro,explore,premio,balcon,vision,mascara,calendario,found,vinyl,folio,tray,globo,viaje,ending,room};
+ const screens={reyes:()=>{cleanup=Tele.abrir()},carta,cover,intro,explore:()=>explore(despertar),premio,balcon,vision,mascara,calendario,found,vinyl,folio,tray,globo,viaje,ending,room};
  screens[name]();
 }
 
@@ -213,7 +215,7 @@ function cover(){
   if(!test)Tele.alVolver();
   cleanup=Casa.start('menu')
 }
-function explore(){
+function explore(despertar){
  const jump='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M5 25C8 8 19 3 26 15m-8 0h8V7M3 28h7m11-8h8"/></svg>';
  const miaow='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 4 5 11 10Q16 8 21 10L28 5V16C32 31 0 31 4 16Z"/><path d="M9 16v2m14-2v2m-9 2 2 1 2-1M2 19l6 1m-6 4 6-2m22-3-6 1m6 4-6-2"/><path class="voces" d="M-1 6l-4-3M-1 12h-5M33 6l4-3M33 12h5"/></svg>';
  nearStation=null;
@@ -223,7 +225,11 @@ function explore(){
  <div id="joy" role="application" aria-label="Mando para mover a Platón"><i></i><i></i><i></i><i></i><div id="knob">${ico('paw')}</div></div>
  <div class="moves"><button id="miaow">${miaow}<span>Miau</span><b hidden></b></button><button id="leap">${jump}<span>Salto</span></button></div>
 </section>`;
- drawHUD();cleanup=Casa.start('play',0,scenePreview&&rehearsal==='plano')
+ if(despertar){
+   document.body.classList.add('despertando');
+   $('.motor').classList.add('primeraMirada')
+ }
+ drawHUD();cleanup=Casa.start('play',despertar?'despertar':0,scenePreview&&rehearsal==='plano')
 }
 const textbtn=(a,t)=>btn(a,t,'text');
 let film=0,quietUntil=0,wrong=false;
@@ -402,4 +408,5 @@ if(ensayoCast){
  document.head.append(css);
  T.prepare(g);g.avatar={...ensayos.libros};
  go('explore')
-}else go(primeraVisita()?(test?'carta':'reyes'):'cover');
+}else if(ensayoNariz)go('reyes');
+else go(primeraVisita()?(test?'carta':'reyes'):'cover');

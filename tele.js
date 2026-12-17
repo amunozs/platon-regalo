@@ -1,7 +1,7 @@
 'use strict';
 // Una sola sesión para toda la partida. Los cambios de escena no sustituyen al emisor.
 const Tele=(()=>{
- let ctx,sesion,cargando=false,fallo=false,objetivo='wait',fase='',cara,transicion;
+ let ctx,sesion,cargando=false,fallo=false,objetivo='wait',fase='',cara,transicion,detenerCharla;
  let espera=0,seq=0,ultima=0,ultimoEnvio=0,respuesta=0,segundos=0,ms=0,aviso='',inicio=0;
  const pendientes=new Map();
  // La partida y la preferencia de Cast tienen ciclos de vida independientes.
@@ -122,6 +122,8 @@ const Tele=(()=>{
      aviso='El vídeo no ha arrancado. Desconecta y vuelve a elegir la tele.'
    }
    if(fase==='video'&&m.scene==='cat'){fase='nariz';aviso='';mostrarCara()}
+   // Si se perdió el aviso, repetirlo sin volver a activar el gesto de la nariz.
+   if(fase==='charla'&&p.action==='ping'&&m.scene==='cat'&&m.phone===false)enviar('phone');
    if(!fase&&objetivo==='wait'&&m.scene!=='wait'&&p.action==='ping'&&scene!=='cover')enviar('wait');
    actualizar()
  }
@@ -169,11 +171,17 @@ const Tele=(()=>{
    $('#narizTV').onclick=()=>{
      if(fase!=='nariz')return;
      fase='salto';init();cara?.tap();enviar('tap');Surco.play('miau',.9);
+     $('#narizTV').hidden=true;
      transicion=setTimeout(()=>{
-       objetivo='wait';enviar('wait');
-       try{localStorage.setItem(claveCarta,'1')}catch{}
-       go(hasSave?g.page:'intro')
-     },1250)
+       fase='charla';enviar('phone');
+       detenerCharla=Platon.charla(zona,cara,()=>{
+         objetivo='wait';enviar('wait');
+         if(!test)try{localStorage.setItem(claveCarta,'1')}catch{}
+         // Una repetición desde la portada nunca cambia el punto de guardado.
+         if(hasSave&&g.page!=='intro'&&g.page!=='explore')go(g.page);
+         else go('explore',true)
+       })
+     },motion?1050:380)
    }
  }
  function abrir(){
@@ -191,18 +199,22 @@ const Tele=(()=>{
     </div>
     <div id="caraTV" hidden><div><canvas></canvas><button id="narizTV" aria-label="Tocar la nariz de Platón"></button></div></div>
    </section>`;
-   $('#conectarTV').onclick=()=>{
-     if(!ctx){
-       if(!fallo){toast('Un momento… Vuelve a tocar el sobre en unos segundos.');return}
-       go(hasSave?'cover':'carta');return
-     }
-     init();Surco.load('miau');conectar('film')
-   };
-   $('#salirTV').onclick=desconectar;
-   $('#omitirTV').onclick=()=>{desconectar();go(hasSave?'cover':'carta')};
-   if(sesion)conectar('film');
-   else{recuperar();cargar();actualizar()}
-   return ()=>{clearTimeout(transicion);cara?.dispose();cara=null;fase='';objetivo='wait'}
+   if(ensayoNariz){
+     fase='nariz';mostrarCara()
+   }else{
+     $('#conectarTV').onclick=()=>{
+       if(!ctx){
+         if(!fallo){toast('Un momento… Vuelve a tocar el sobre en unos segundos.');return}
+         go(hasSave?'cover':'carta');return
+       }
+       init();Surco.load('miau');conectar('film')
+     };
+     $('#salirTV').onclick=desconectar;
+     $('#omitirTV').onclick=()=>{desconectar();go(hasSave?'cover':'carta')};
+     if(sesion)conectar('film');
+     else{recuperar();cargar();actualizar()}
+   }
+   return ()=>{clearTimeout(transicion);detenerCharla?.();detenerCharla=null;cara?.dispose();cara=null;fase='';objetivo='wait'}
  }
  function panel(){
    modal('La tele del salón','<p id="estadoTV" role="status"></p><p id="avisoTV"></p>',
