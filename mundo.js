@@ -1797,7 +1797,7 @@ let automatica=true;
 const seguimiento={
  entrada:null, recorrido:0, correccion:false, vx:0, vz:0, lateral:0, tramo:0, corredor:0, rumbo:0, marcha:0, reposo:0,
  manual:null, centrado:null, anguloVista:null, azimut:null,
- objeto:null, punto:null, permanencia:0, giro:0, distancia:null, altura:null, inclinacion:null, apertura:null
+ objeto:null, punto:null, permanencia:0, giro:0, distancia:null, altura:null, inclinacion:null
 };
 const intereses={
  found:[1.08,1.56,-2.87], vision:[2.08,2.06,.41], balcon:[-.19,1.26,2.82],
@@ -1811,7 +1811,7 @@ function reiniciarSeguimiento(){
  f.rumbo=state.yaw;
  f.vx=f.vz=f.lateral=f.tramo=0;
  f.marcha=f.reposo=f.permanencia=f.giro=f.corredor=0;
- f.objeto=f.distancia=f.altura=f.inclinacion=f.apertura=f.punto=null
+ f.objeto=f.distancia=f.altura=f.inclinacion=f.punto=null
 }
 function mostrarCamara(){
  const boton=$('#centrar');
@@ -1839,7 +1839,6 @@ function girarVista(dx,dy){
    const actual=atan2((f.altura??chaseY+1.6)-chaseY-.35,f.distancia??2);
    m.vertical=sat(m.vertical*m.peso+dy,min(.015-actual,0),max(1.27-actual,0));
    m.margen=f.inclinacion;
-   m.apertura=f.apertura;
    m.avance=0;m.peso=1;
    f.giro=f.tramo=f.corredor=0;coverT=0
  }else state.pitch=sat(state.pitch+dy,-.08,.996);
@@ -2024,6 +2023,8 @@ function orientarBrazo(ojo,radio,sx,sz,pasillo,dt){
  ojo.x=s.x+sin(f.azimut)*radio;
  ojo.z=s.z+cos(f.azimut)*radio
 }
+// En exploración, la focal sólo depende del formato de la pantalla.
+function campoDeVision(small){return small?70:60}
 function camaraAutomatica(dt,small){
  const s=state,f=seguimiento;
  const punto=f.punto;
@@ -2032,7 +2033,9 @@ function camaraAutomatica(dt,small){
  const pasillo=roaming?max(ease(1.74,3.15,-s.z),umbral*.68):0;
  const estudio=roaming?ease(2.26,2.78,s.x)*ease(-2.87,-2.51,s.z):0;
  const interior=max(estudio,pasillo);
- const largo=mix(small?2.22:2.48,small?2.62:2.82,pasillo);
+ // Recoger el brazo antes de alcanzar la jamba de salida.
+ const salida=pasillo*ease(2.74,3.82,-s.z)*ease(.06,.52,sz);
+ const largo=mix(mix(small?2.22:2.48,small?2.44:2.55,pasillo),1.81,salida);
  const ojo=cam.position;
  const altura=chaseY+mix(mix(1.93,1.51,estudio),1.42,pasillo);
  ojo.set(s.x+sx*largo,altura,s.z+sz*largo);
@@ -2042,7 +2045,15 @@ function camaraAutomatica(dt,small){
  const fisico=hypot(ojo.x-s.x,ojo.z-s.z);
  // Reservar distancia horizontal para ver el siguiente tramo del pasillo.
  const hueco=s.z<=-2.67||Noche.transitable(s.x,-3.15)||(s.x>2.67&&s.x<3.55);
- const minimo=max(1.42*estudio,hueco?1.72*ease(2.1,2.84,-s.z):0);
+ // Al entrar a una habitación aprovechar el espacio tras el pasillo.
+ // Respetar el rellano de la entrada y el contorno exterior del estudio.
+ const haciaDentro=ease(.27,-.23,sz)*ease(1.48,2.36,-s.z);
+ const radioPasillo=mix(1.74*ease(2.1,2.84,-s.z),largo,haciaDentro);
+ const margenEstudio=min(s.x-1.22,4.2-s.z,6.96-s.x);
+ const margenPasillo=min(5.77+s.z,(s.x+4.69)/max(.01,-sx),(5.13-s.x)/max(.01,sx));
+ // Frente a la repisa, dejar sitio para los coches por encima de la silla.
+ const repisa=ease(.25,.85,-sx)*ease(.24,1.12,s.z);
+ const minimo=max(min(mix(1.85,2.52,repisa),margenEstudio)*estudio,hueco?min(radioPasillo,margenPasillo):0);
  const limite=max(fisico,minimo);
  let libre=limite;
  // Anticipar el cruce del marco para acercarse antes de doblar la esquina.
@@ -2058,7 +2069,7 @@ function camaraAutomatica(dt,small){
  }
  const rapidez=libre<f.distancia?mix(15,17,pasillo):5.6;
  // El contorno prolongado del estudio da margen para suavizar el paso por las jambas.
- const extra=estudio*sat(min(s.x-1.22,4.2-s.z,6.96-s.x)-minimo,0,.32);
+ const extra=estudio*sat(margenEstudio-minimo,0,.32);
  f.distancia=min(limite+extra,damp(f.distancia??libre,libre,rapidez,dt));
  const cercaMarco=interior*ease(2.3,.74,f.distancia);
  const puertas=pasillo*ease(-1.85,-2.40,s.x)*ease(.76,.985,abs(sz));
@@ -2068,10 +2079,12 @@ function camaraAutomatica(dt,small){
  const alSubir=mix(max(f.altura,alturaDeseada),f.altura,f.manual?.peso??0);
  f.altura=mix(alSubir,min(f.altura,alturaMaxima),interior);
  ojo.set(s.x+sx*f.distancia,f.altura,s.z+sz*f.distancia);
- const cerca=ease(1.7,.15,f.distancia);
+ const apertura=campoDeVision(small);
  const alGato=atan2(ojo.y-chaseY-.35,f.distancia);
+ // Con la focal fija, acotar la posición del lomo al mirar hacia arriba.
+ const margenAlto=mix(small?.47:.36,small?.39:.32,interior);
+ const maxMargen=Math.atan(mix(margenAlto,.19,ease(2.12,1.42,f.distancia))*Math.tan(apertura*PI/360));
  let margen=mix(small?.216:.155,small?.174:.14,interior)-.024*cercaMarco;
- let apertura=(small?70:60)+cerca*(13+10*interior);
  if(punto){
    const dx=ojo.x-punto[0],dz=ojo.z-punto[2];
    const frente=dx*sx+dz*sz;
@@ -2079,22 +2092,18 @@ function camaraAutomatica(dt,small){
    const delante=mix(1,ease(-.15,.28,frente-f.distancia),estudio);
    const visible=delante*ease(.55,.14,lateral/max(.1,frente))*ease(.32,.73,f.permanencia);
    const alObjeto=atan2(ojo.y-punto[1],frente);
-   // En una repisa alta, abrir el campo antes de perder de vista las patas.
+   // Al mirar una repisa alta, reservar la parte inferior para las patas.
    const amplitud=max(0,alGato-alObjeto);
-   const necesaria=min(108,amplitud*180/PI+32);
-   apertura=mix(apertura,max(apertura,necesaria),visible);
-   margen=mix(margen,sat(amplitud*.49,.13,.68),visible)
+   margen=mix(margen,max(.13,amplitud*.49),visible)
  }
- // Desde el hueco opuesto, encuadrar tanto las patas como el dintel.
+ // Mirar hacia el dintel sin perder a Platón en la parte inferior.
  if(puertas){
    const fondo=sz>0?s.z+4.41:-3.41-s.z;
    const dintel=atan2(ojo.y-2.8,f.distancia+fondo);
    const pies=atan2(ojo.y-chaseY,f.distancia);
    margen=mix(margen,alGato-(dintel+pies)*.5,puertas);
-   apertura=mix(apertura,sat((pies-dintel)*180/PI+19,small?88:80,105),puertas);
-   // Mantener las patas por encima del mando al mirar las puertas de frente.
-   margen=min(margen,Math.atan(.34*Math.tan(apertura*PI/360)))
  }
+ margen=min(margen,maxMargen);
  if(f.manual)margen=mix(margen,f.manual.margen??margen,f.manual.peso);
  f.inclinacion=damp(f.inclinacion??margen,margen,6,dt);
  let inclinacion=alGato-f.inclinacion;
@@ -2106,12 +2115,10 @@ function camaraAutomatica(dt,small){
    const angulo=sat(alGato+delta,min(.015,alGato),max(1.27,alGato));
    const brazo=max(.015,min(f.distancia,radio*cos(angulo)));
    ojo.set(s.x+sx*brazo,min(2.96,chaseY+.35+brazo*Math.tan(angulo)),s.z+sz*brazo);
-   inclinacion=atan2(ojo.y-chaseY-.35,brazo)-f.inclinacion;
-   apertura=mix(apertura,m.apertura??apertura,m.peso)
+   inclinacion=atan2(ojo.y-chaseY-.35,brazo)-f.inclinacion
  }
  const radio=hypot(ojo.x-s.x,ojo.z-s.z);
  const alLomo=atan2(ojo.y-chaseY-.35,radio);
- f.apertura=damp(f.apertura??apertura,apertura,7,dt);
  orientarBrazo(ojo,radio,sx,sz,pasillo,dt);
  // Limitar el cabeceo al recuperar el seguimiento junto a un obstáculo.
  if(f.anguloVista!==null&&(!m||m.avance>0)){
@@ -2126,14 +2133,12 @@ function camaraAutomatica(dt,small){
  const angulo=inclinacion*(1-nivel);
  const ux=sin(f.azimut),uz=cos(f.azimut);
  const vista=vec(ojo.x-2*ux*cos(angulo),ojo.y-2*sin(angulo),ojo.z-2*uz*cos(angulo));
- // Al nivelar la lente, conservar el tamaño y la altura del gato en pantalla.
- const escala=cos(alLomo-inclinacion)/max(.01,cos(alLomo-angulo));
- const aperturaReal=360/PI*Math.atan(Math.tan(f.apertura*PI/360)*escala);
- proyectarCasa(vista,aperturaReal);
- return (Math.tan(alLomo-inclinacion)*escala-Math.tan(alLomo-angulo))/Math.tan(cam.fov*PI/360)
+ // Corregir sólo la altura en pantalla al nivelar la cámara.
+ proyectarCasa(vista,apertura);
+ return (Math.tan(alLomo-inclinacion)-Math.tan(alLomo-angulo))/Math.tan(cam.fov*PI/360)
 }
 
-function proyectarCasa(vista,apertura,encuadre=0){
+function proyectarCasa(vista,apertura){
     // El ojo permite caminar por las dos estancias y ver el trayecto.
     const plano=roaming?vec(1.05,0,-.8):vec(0,0,.01);
     // En el plano han de caber también los bordes altos de los muros.
@@ -2145,7 +2150,7 @@ function proyectarCasa(vista,apertura,encuadre=0){
     cam.position.x=mix(cam.position.x,plano.x,desplazar);
     cam.position.z=mix(cam.position.z,plano.z+.53,desplazar);
     cam.lookAt(vista.lerp(plano,zoom));
-    cam.fov=mix(mix(apertura,60,zoom)+magicT*.94,W/H<.81?82:75,encuadre)
+    cam.fov=mix(apertura,60,zoom)
 }
 // El mismo plano acaba exactamente en la cámara de juego, también en modo libre.
 let despertar=false,tiempoOjos=0;
@@ -2323,8 +2328,7 @@ function positionCamera(dt){
     // Reservar sitio en pantalla para las patas si la cámara está cerca.
     vista.lerp(tgt.clone().add(vec(-sy*.23,.17,-cy*.23)),cerca*(1-encuadre)*(1-focoDisco)*.52);
     if(small)vista.y-=.065*fuera*(1-focoDisco);
-    const apertura=(small?61:56)+fuera*(small?12:7)+cerca*19;
-    proyectarCasa(vista,apertura,encuadre)
+    proyectarCasa(vista,campoDeVision(small))
  }
  if(despertar)offsetY*=abrirOjos(dt);
  function hip(){return vec(.34,0,1.707)}

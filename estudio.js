@@ -1144,6 +1144,9 @@ const Ampliacion=(()=>{
 
      // Abrir solo el lado que queda entre la cámara y Platón al retroceder.
      // El fondo tiene que estar listo desde el primer fotograma del fundido.
+     // En un giro rápido, la lente puede atravesar el muro antes de
+     // terminar su fundido. La cara interior no debe velar el plano.
+     if(autoPasillo&&p.z< -4.37)estadoDe(norte).nivel=0;
      const sinNorte=atenuar(norte,autoPasillo?min(p.z,proxima.z+.1)+4.315:1);
      const sinFondo=atenuar(fondo,autoPasillo?p.x-oeste-.115:1);
      const sinFinal=atenuar(final,autoPasillo?3.735-max(p.x,proxima.x-.16):1);
