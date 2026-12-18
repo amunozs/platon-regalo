@@ -78,6 +78,9 @@ function crearCabina({atlas,poco,campana,final,motor,acierto}){
 
   // Amanecer desde el asiento. Los cinco semáforos se encienden al dar el contacto.
   function recta(encendidas=0){
+    // La recta ilustrada pertenece sólo a la demo. En el juego se ve
+    // el mundo 3D en primera persona detrás del volante.
+    if(!pista)return;
     const w=pista.clientWidth,h=pista.clientHeight;
     if(!w||!h)return;
     const d=min(devicePixelRatio||1,2.5,Math.sqrt(2140000/w/h));

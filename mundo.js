@@ -2490,7 +2490,7 @@ function render(now){
    return
  }
  if(mode==='premio'){
-   const v=chapter.frame(dt,W,H,fxc);
+   const v=chapter.frame(dt,W,H,fxc,frameTime);
    if(v.mundo===scene3){
      salon.visible=anexo.mostrar(v.cam,v.cam.position,!!v.aerea,clock,true);
      for(const [o]of walls)o.visible=true;

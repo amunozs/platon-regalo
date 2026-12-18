@@ -8,6 +8,7 @@ function premio(){
  const verPremio=ensayoCoches&&new URLSearchParams(location.search).has('telemetria');
  const claveCarrera=clave+'-carrera-casa';
  const probarParrilla=ensayoCoches&&new URLSearchParams(location.search).has('parrilla');
+ const probarVolante=ensayoCoches&&new URLSearchParams(location.search).has('volante');
  // Las partidas anteriores guardaban el tiempo en "pole", que también
  // desactiva la entrada automática al acercarse de nuevo a los coches.
  if(g.pole){
@@ -35,7 +36,6 @@ function premio(){
    <nav class="goSalon">${circle('discWalk','back','Volver al estudio')}</nav>
    <div id="garaje" hidden>
     <article id="gpCabina" aria-label="Volante de Fernando Alonso">
-      <canvas id="recta" aria-hidden="true"></canvas>
       ${Tele.conCielo()?'<button class="mini" id="gpTele" data-a="tele">'+ico('sparkle')+'Tele</button>':''}
     </article>
    </div>
@@ -55,7 +55,8 @@ function premio(){
  const puesto=$('#puesto'),vuelta=$('#vuelta'),marca=$('#gpMarca');
  g.juntoACoches=true;save();
  let fase='vuelo',cabina,motor,soporte,origen,cam,visor,circuito,pista,p,oscilador,volumen;
- let tiempo=0,celebracion=0,resto=0,cuenta=0,luces=0,ultimo=0;
+ let geometriaOriginal,geometriaCabina;
+ let tiempo=0,tiempoVuelo=0,celebracion=0,resto=0,cuenta=0,luces=0,ultimo=0;
  const conTema=()=>['previa','parrilla','luces','carrera'].includes(fase);
  const mando=new Map();
  function faseNueva(f){
@@ -98,7 +99,7 @@ function premio(){
  on(window,'blur',soltar);on(document,'visibilitychange',soltar);
  on(document,'click',e=>{if(e.target.closest('[data-a="menu"]'))soltar()});
  function volante(){
-   restaurar();faseNueva('volante');
+   prepararCabina();faseNueva('volante');
    cabina=crearCabina({
      atlas:Constelaciones,poco:!motion,
      campana(f,d,v,lag){init();tone(69+12*Math.log2(f/440),d,v*.55,lag)},
@@ -120,48 +121,57 @@ function premio(){
    motor=datos;
    const {maqueta,M}=motor;
    soporte=maqueta.parent;
-   origen=maqueta.position.clone();
-   visor=new M.Scene();cam=new M.PerspectiveCamera(42,1,.005,15);
+   origen=maqueta.position.clone();geometriaOriginal=maqueta.geometry;
+   visor=new M.Scene();cam=new M.PerspectiveCamera(42,1,.0018,15);
    faseNueva('vuelo');
-   if(probarParrilla)previa();
+   if(probarVolante){if(motion)prepararCabina();else volante()}
+   else if(probarParrilla)previa();
    else if(telemetriaDisponible())telemetria();
    else if(g.parrilla)previa();
    else if(ensayoCielo)volante();
-   else if(motion){tone(62,.64,.085,.38);tone(69,.8,.075,.63);tone(78,.93,.06,1.08)}
+   else if(motion){prepararCabina();tone(62,.64,.085,.38);tone(69,.8,.075,.63);tone(78,.93,.06,1.08)}
+   else volante();
  }
  function ease(a,b,t){const u=min(1,max(0,(t-a)/(b-a)));return u*u*(3-2*u)}
- function maquetaEnVuelo(w,h,c){
-   const {maqueta,scene3}=motor,t=motion?tiempo:4;
-   const vertical=h>w*1.07,altura=min(h*.62,w*2.03,675);
-   const longitud=vertical?altura:min(w*.85,h*1.49,840);
-   cam.aspect=w/h;cam.updateProjectionMatrix();
-   const avance=ease(.26,1.3,t),sale=ease(.48,1.32,t),vuelta=ease(2.18,3.38,t);
-   const alturaCam=2.28+.27*avance;
-   cam.position.set(3.94+.41*avance,alturaCam,origen.z-.66*(1-avance));
-   cam.lookAt(origen.x-.56*avance,2.426+.124*avance,origen.z);
-   const aislado=t>=1.29;
-   if(aislado&&maqueta.parent!==visor)visor.add(maqueta);
-   if(!aislado){
-     maqueta.position.set(origen.x-.56*sale,origen.y+.115*sale,origen.z);
-   }else{
-     const ampliacion=ease(1.29,1.92,t);
-     const escala=(.102+(longitud/h*2*Math.tan(PI*42/360)*.579/4.47-.102)*ampliacion);
-     maqueta.scale.setScalar(escala);
-     const a=PI/2*(ease(1.30,1.98,t)*.83-1.83*vuelta);
-     const b=vertical?-PI/2*ease(1.3,1.97,t):0;
-     maqueta.rotation.set(b,0,a,'XYZ');
-     maqueta.position.set(4.929,2.55,origen.z);
-     maqueta.translateY(-.33*escala)
+ // La cámara recorre el espacio real de la estantería. No se monta el
+ // circuito, no se escala el coche y no se abandona la habitación.
+ function prepararCabina(){
+   const {maqueta,Model}=motor;
+   if(!geometriaCabina){
+     const interior=Circuito.coche(Model,undefined,undefined,true,undefined,false).mesh(soporte);
+     geometriaCabina=interior.geometry;soporte.remove(interior)
    }
-   if(t>1.08&&t<1.53){
-     c.fillStyle='rgba(12,21,38,'+(t<1.29?ease(1.08,1.29,t):1-ease(1.29,1.53,t))+')';
-     c.fillRect(0,0,w,h)
-   }
-   if(t>=3.95&&fase==='vuelo')volante();
-   return {mundo:aislado?visor:scene3,cam}
+   maqueta.geometry=geometriaCabina
+ }
+ function camaraCabina(w,h,u){
+   const {M,maqueta,scene3}=motor;
+   const a=w/h;
+   const desde=new M.Vector3(-15.2,-1.18,-6.47);
+   const p1=new M.Vector3(-10.2,2.8,-5.7);
+   const p2=new M.Vector3(-.2,4.0,-2.3);
+   const ojos=new M.Vector3(0,.845,-.125);
+   const posicion=new M.CubicBezierCurve3(desde,p1,p2,ojos).getPoint(u);
+   const mirar=new M.Vector3(0,.64,.045).lerp(
+     new M.Vector3(0,.5,2.1),ease(.40,1,u));
+   maqueta.updateWorldMatrix(true,false);
+   cam.position.copy(maqueta.localToWorld(posicion));
+   cam.lookAt(maqueta.localToWorld(mirar));
+   cam.aspect=a;
+   // En vertical se abre el encuadre para que se intuya también el morro.
+   const fov=max(54,min(82,2*Math.atan(Math.tan(24*PI/180)/a)*180/PI));
+   cam.fov=42+(fov-42)*ease(.40,.98,u);cam.updateProjectionMatrix();
+   return {mundo:scene3,cam}
+ }
+ function maquetaEnVuelo(w,h,real){
+   tiempoVuelo+=real;
+   const u=motion?ease(0,3.35,tiempoVuelo):1;
+   const vista=camaraCabina(w,h,u);
+   if(u===1&&fase==='vuelo')volante();
+   return vista
  }
  function restaurar(){
    const {maqueta}=motor;
+   if(maqueta.geometry!==geometriaOriginal)maqueta.geometry=geometriaOriginal;
    if(maqueta.parent!==soporte)soporte.add(maqueta);
    maqueta.position.copy(origen);maqueta.scale.setScalar(.102);maqueta.rotation.set(0,0,0)
  }
@@ -171,7 +181,7 @@ function premio(){
  }
  function telemetria(victoria=false){
    faseNueva('telemetria');
-   circuito?.dispose();circuito=null;
+   restaurar();circuito?.dispose();circuito=null;
    panel.innerHTML=`<article class="gpDatos">
      <header><span>RENAULT</span>${victoria?'¡Victoria!':'Telemetría'}</header>
      <div class="gpLectura">
@@ -401,10 +411,11 @@ function premio(){
    c.restore()
  }
  function absLateral(){return Math.abs(p.l)>Parrilla.ancho-.35}
- function frame(dt,w,h,c){
+ function frame(dt,w,h,c,real=dt){
    tiempo+=dt;c.clearRect(0,0,w,h);
-   if(fase==='previa'||fase==='volante')return {mundo:visor,cam};
-   if(fase==='vuelo')return maquetaEnVuelo(w,h,c);
+   if(fase==='previa')return {mundo:visor,cam};
+   if(fase==='volante')return camaraCabina(w,h,1);
+   if(fase==='vuelo')return maquetaEnVuelo(w,h,real);
    if(fase==='parrilla')return presentar(dt,w,h,c);
    const teclas=[...mando.values()],freno=teclas.includes(0),dir=+teclas.includes(1)-teclas.includes(-1);
    if(fase==='luces'||fase==='carrera'){
@@ -461,6 +472,6 @@ function premio(){
  cleanup=()=>{
    cabina?.cerrar();observarMenu.disconnect();
    if(tema){tema.pause();tema.removeAttribute('src');tema.load()}
-   abort.abort();oscilador?.stop();volumen?.disconnect();stop();restaurar();circuito?.dispose();unregisterExit()
+   abort.abort();oscilador?.stop();volumen?.disconnect();stop();restaurar();geometriaCabina?.dispose();circuito?.dispose();unregisterExit()
  }
 }

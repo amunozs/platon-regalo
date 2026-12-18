@@ -3,7 +3,7 @@
 // primer plano y la carrera, con colores de vértice para ambos motores.
 const Circuito=(()=>{
  const {sin,cos,PI,abs,min,max}=Math;
- function coche(Model,azul=0x218edc,oro=0xffcf18,detalle=true,cascoPiloto=0x24adff){
+ function coche(Model,azul=0x218edc,oro=0xffcf18,detalle=true,cascoPiloto=0x24adff,piloto=true){
    const b=new Model(2),carbon=0x1b2030,goma=0x161926,gris=0x44495c,blanco=0xfffaeb;
    const tono=(n,k)=>[(n>>16)*k/255,(n>>8&255)*k/255,(n&255)*k/255].map(v=>min(1,v));
    function panel(c,...p){b.face(...p.map(a=>b.vert(...a,c)))}
@@ -40,7 +40,17 @@ const Circuito=(()=>{
    casco([[.51,.511,.13,.07],[1.42,.368,.119,.099],[2.178,.196,.068,.084]],oro);
    b.ball(0,.907,-.265,.085,.081,.038,goma);
    b.ball(0,.57,.002,.236,.065,.285,carbon);
-   b.ball(0,.652,0,.168,.184,.174,(x,y,z)=>z>.42&&abs(y)<.27?0x121a35:y>.48?cascoPiloto:y>.13?blanco:y>-.27?(detalle?0xff3926:azul):oro,16,10);
+   if(piloto){
+     b.ball(0,.652,0,.168,.184,.174,(x,y,z)=>z>.42&&abs(y)<.27?0x121a35:y>.48?cascoPiloto:y>.13?blanco:y>-.27?(detalle?0xff3926:azul):oro,16,10);
+   }else{
+     // Cabina vacía: la cámara ocupa el lugar del piloto. El morro y
+     // los retrovisores siguen siendo los de la misma maqueta.
+     b.ball(0,.59,-.085,.146,.11,.142,0x101521,16,10);
+     for(const lado of [-1,1]){
+       b.rod([lado*.218,.595,-.17],[lado*.22,.59,.22],.025,.018,carbon,8);
+       b.rod([lado*.22,.59,.22],[lado*.13,.617,.38],.018,.012,carbon,8);
+     }
+   }
    barra(0,1.059,-.376,.22,.043,.104,0xff4432);
    // Alas y soportes.
    barra(0,.729,-2.015,1.13,.078,.328,azul,-.18);

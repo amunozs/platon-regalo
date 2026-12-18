@@ -4,7 +4,8 @@
 /* El volante queda bajo los controles de la partida. */
 .gp #garaje{
  position:absolute;--abajo:var(--bot);--arriba:var(--top);text-align:center;
- animation:appear .38s both;line-height:1.35
+ background:linear-gradient(180deg,transparent 35%,#070c1500 46%,#040914ba 84%,#040914ee);
+ animation:none;line-height:1.35
 }
 .gp #gpTele{position:absolute;z-index:2;top:var(--top);left:calc(var(--edge) + 52px);color:var(--gold)}
 .gp #contacto button{background-color:#071529e0;border-radius:32px}
@@ -283,4 +284,16 @@ body:has(.gp[data-fase=parrilla]) #dust{visibility:hidden}
  .gpDistincion{margin-bottom:3px}
  .gpEquipo{margin-top:4px}
  #gpOrden li{min-height:17px}
+}
+
+/* El mando se incorpora al encuadre del cockpit, sin una segunda escena. */
+.gp[data-fase=volante]::before{display:none}
+.gp[data-fase=volante] #aro{animation:gpEntrarCockpit .48s cubic-bezier(.16,.76,.25,1) both}
+@keyframes gpEntrarCockpit{
+ from{opacity:0;transform:translateY(25%) scale(.84)}
+ to{opacity:1;transform:none}
+}
+.gp[data-fase=volante] #gpCabina.encendido #aro{animation:temblor .115s linear infinite}
+@media(prefers-reduced-motion:reduce){
+ .gp[data-fase=volante] #aro,.gp[data-fase=volante] #gpCabina.encendido #aro{animation:none}
 }
