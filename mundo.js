@@ -1883,6 +1883,21 @@ function seguirRumbo(dt){
  if(objeto==='mascara'&&(s.z> -3.36||sin(s.yaw)<.06))return null;
  return punto
 }
+// En el paso junto al armario dejar espacio para las puertas y tiradores.
+// Desplazar el ojo en horizontal y compensar el encuadre en la proyección
+// mantiene al gato en su sitio sin cambiar la orientación del joystick.
+function margenArmario(ojo,sx,sz,inclinacion,apertura){
+ const s=state;
+ if(!roaming||s.x<2.28||s.z< -2.86||abs(sz)<.58)return 0;
+ const paso=ease(-2.86,-2.16,s.z)*ease(.58,.88,abs(sz))*ease(2.15,2.52,ojo.x);
+ const distancia=hypot(ojo.x-s.x,ojo.z-s.z);
+ const ancho=cam.aspect*Math.tan(apertura*PI/360)*
+   (distancia*cos(inclinacion)+(ojo.y-chaseY-.35)*sin(inclinacion));
+ const lateral=paso*min(max(0,3.22-ojo.x)/abs(sz),.7*ancho)*Math.sign(sz);
+ ojo.x+=lateral*sz;
+ ojo.z-=lateral*sx;
+ return -lateral/max(.1,ancho)
+}
 function camaraAutomatica(dt,small){
  const s=state,f=seguimiento;
  const punto=f.punto;
@@ -1978,9 +1993,11 @@ function camaraAutomatica(dt,small){
  // Trasladar juntos la cámara y su objetivo conserva los ejes del mando.
  const centrado=ease(3.27,3.49,-s.z)*ease(.76,.994,abs(sx))*(1-(m?.peso??0));
  ojo.z+=(-3.90-s.z)*.74*centrado;
- const vista=vec(ojo.x-sx*cos(inclinacion)*2,ojo.y-sin(inclinacion)*2,ojo.z-sz*cos(inclinacion)*2);
  f.apertura=damp(f.apertura??apertura,apertura,7,dt);
- proyectarCasa(vista,f.apertura)
+ const ajuste=margenArmario(ojo,sx,sz,inclinacion,f.apertura);
+ const vista=vec(ojo.x-sx*cos(inclinacion)*2,ojo.y-sin(inclinacion)*2,ojo.z-sz*cos(inclinacion)*2);
+ proyectarCasa(vista,f.apertura);
+ return ajuste
 }
 
 function proyectarCasa(vista,apertura,encuadre=0){
@@ -2036,6 +2053,7 @@ function positionCamera(dt){
  const hero=mode==='eyes',a=hero?0:small?.034:.166;
  const dist=hero?1.01:small?1.994:1.702;
 
+ let ajuste=0;
  const intro=mode==='play'&&coverT>0;
  const display=mode==='shelf'||mode==='room'||mode==='tray';
  if(tele){
@@ -2115,7 +2133,7 @@ function positionCamera(dt){
     cam.position.copy(eye);cam.lookAt(aim);cam.fov=hero?50:small?51:45
  }else if(mode==='play'&&automatica){
     chaseY=damp(chaseY,s.y,6,dt);
-    camaraAutomatica(dt,small)
+    ajuste=camaraAutomatica(dt,small)
  }else{
     chaseY=damp(chaseY,s.y,6,dt);
     const fuera=roaming?max(ease(2.12,2.95,s.x),ease(2.26,3.54,-s.z)):0;
@@ -2177,7 +2195,7 @@ function positionCamera(dt){
  function hip(){return vec(.34,0,1.707)}
  cam.zoom=1;
  let offsetX=0,offsetY=mode==='play'&&!automatica&&W<H?-.233*focoDisco*(1-zoom)*ease(-.05,.5,cos(s.yaw)):0;
- if(mode==='play'&&automatica&&!tele&&!despertar)offsetX=seguimiento.mirar*(small?.16:.09)*(1-zoom);
+ if(mode==='play'&&automatica&&!tele&&!despertar)offsetX=(ajuste+seguimiento.mirar*(small?.16:.09))*(1-zoom);
  if(mode==='folio')offsetY=tomeCamera(fastBook?6:elapsed);
  if(mode==='found'){
    const k=panelBlend(elapsed);

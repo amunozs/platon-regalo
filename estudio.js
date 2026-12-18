@@ -407,7 +407,7 @@ const Ampliacion=(()=>{
    }
    luzTecho.mesh(techo);
    // Estudio. El armario da la espalda al televisor.
-   const izq=new Model(),der=new Model(),paredDiscos=new Model(),lienzo=new Model();
+   const acceso=new Model(),izq=new Model(),der=new Model(),paredDiscos=new Model(),lienzo=new Model();
    const tabique=new Model();
    const fondoSala=fachada+2.888,centroZ=fachada-fondoSala/2;
    pared(tabique,2.28,centroZ,fondoSala,PI/2);
@@ -429,12 +429,15 @@ const Ampliacion=(()=>{
    portal.wall(3.729,1.56,-3.087,.265,3.12,.357,yeso);
    portal.mesh(paso);izquierda.mesh(jamba);
    // Hoja abierta contra la pared, con casetones y picaporte.
-   puerta(izq,2.612,-2.39,.93,PI/2,false);
+   puerta(acceso,2.612,-2.39,.93,PI/2,false);
    block(2.455,-2.38,.42,1.04,3.12);
-   izq.wall(2.654,.304,-1.777,.43,.608,.372,0x24212a,.042);
-   izq.wall(2.654,.625,-1.777,.435,.048,.383,0x38333b,.021);
-   izq.wall(2.654,.657,-1.777,.042,.022,.152,negro,.01);
-   block(2.654,-1.777,.43,.38,.66);
+   const caja=new Model(),cajaX=2.654,cajaZ=-1.777;
+   caja.wall(cajaX,.304,cajaZ,.43,.608,.372,0x24212a,.042);
+   caja.wall(cajaX,.625,cajaZ,.435,.048,.383,0x38333b,.021);
+   caja.wall(cajaX,.657,cajaZ,.042,.022,.152,negro,.01);
+   block(cajaX,cajaZ,.43,.38,.66);
+   const puertaAbierta=acceso.mesh(estudio),cajaEntrada=caja.mesh(estudio);
+   muebles.set(cajaEntrada,[[cajaEntrada,cajaX,cajaZ,.218,.192,.67]]);
    const inicio=-1.539,largo=fachada-inicio,medio=inicio+largo/2,hoja=largo/10;
    // Las dos hojas más próximas al pasillo se abren sobre un módulo hueco.
    const centroCompra=inicio+hoja,puertas=[];
@@ -855,9 +858,26 @@ const Ampliacion=(()=>{
            const dy=p.y+(s.y+.33-p.y)*t-h;
            espacio=min(espacio,max(abs(dx)-a,abs(dz)-b,dy))
          }
+         // Al girar junto a la puerta, el hocico puede rozar la caja
+         // aunque el segmento hasta el lomo siga libre.
+         if(objeto===cajaEntrada){
+           const dx=s.x+.35*sin(s.angle)-x,dz=s.z+.35*cos(s.angle)-z;
+           espacio=min(espacio,max(abs(dx)-a,abs(dz)-b,s.y+.43-h))
+         }
        }
        atenuar(objeto,espacio)
      }
+   }
+   // El frente es siempre opaco. Si la cámara ha retrocedido detrás de
+   // él, comprobar que el mueble realmente se interpone antes de retirarlo.
+   function tapaArmario(p,s){
+     if(p.x>=2.98)return false;
+     const borde=max(inicio,min(fachada,p.z));
+     if(borde===p.z)return true;
+     if(p.z<inicio?s.z<inicio-.12:s.z>fachada+.12)return false;
+     // Margen para la cara y el lomo al asomarse por la esquina.
+     const t=abs(borde-p.z)/(abs(s.z-p.z)+.12);
+     return p.x+(s.x-p.x)*t<2.98+.22*t
    }
    function mostrar(cam,s,mapa,tiempo,interior,autoPasillo=false,autoEstudio=false,jugando=false){
      copa.visible=Noche.victoria(g);
@@ -887,7 +907,9 @@ const Ampliacion=(()=>{
      const trasMuro=autoPasillo&&s.z<=-3.48&&p.z> -3.46&&
        (min(tabique,marcoIzq,marcoDer)<.16||p.z> -2.82&&(p.x< -1.78||p.x>-.41));
      const enPaso=autoPasillo&&s.z< -2.45&&s.x>2.65;
-     atenuar(armario,autoEstudio||enPaso?p.x-2.98:1);
+     // La puerta puede estorbar desde el pasillo sin que el armario lo haga.
+     atenuar(puertaAbierta,autoEstudio||enPaso?p.x-2.76:1);
+     armario.visible=!(autoEstudio||enPaso)||!tapaArmario(p,s);
      paredTV.visible=!(autoEstudio||enPaso)||p.x>2.35;
      ventana.visible=!autoEstudio||p.z<fachada-.29;
      lateral.visible=!autoEstudio||p.x<5.39;
@@ -929,7 +951,7 @@ const Ampliacion=(()=>{
      sueloSalon.visible=verSalon||trasMuro||enPaso;
      return verSalon
    }
-   const interiores=[sueloSalon,corredor,norte,sur,fondo,final,techo,estudio,suelo,ventilador,armario,paredTV,ventana,lateral,paso,jamba,discos,lampara,tolva,entrada];
+   const interiores=[sueloSalon,corredor,norte,sur,fondo,final,techo,estudio,suelo,ventilador,armario,puertaAbierta,cajaEntrada,paredTV,ventana,lateral,paso,jamba,discos,lampara,tolva,entrada];
    return {suelo,sueloSalon,mostrar,corredor,margen,trasEntrada,contorno,interiores,maqueta,compra}
  }
  return {crear,luz,salientes}
