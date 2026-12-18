@@ -16,7 +16,7 @@ function software(canvas){
  const ctx=canvas?.getContext('2d',{alpha:true}),vp=new M.Matrix4(),mvp=new M.Matrix4();
  let W,H,halfX,halfY,pix,buf,depth,near=.045,vidrio,screen=new Float32Array(500000);
  const pendientes=[],tenues=[];
- let fondo,opacidad=1,exterior=1,centroX,centroY,invX,invY;
+ let fondo,franja,opacidad=1,exterior=1,centroX,centroY,invX,invY;
  let silueta=false;
  function resize(w,h){
    W=w;H=h;halfX=w/2;halfY=h/2;
@@ -61,7 +61,12 @@ function software(canvas){
        if(opacidad<1){
          const a=fondo[index],b=buf[index];
          let k=opacidad;
-         if(exterior>opacidad){
+         if(franja){
+           const {lado:l,fondo:f}=franja,u=2*x/W-1,v=1-2*y/H;
+           const ancho=abs((l.x*u+l.y*v+l.z)/z+l.w);
+           const avance=(f.x*u+f.y*v+f.z)/z+f.w;
+           k=mix(1,k,(1-ease(.43,.87,ancho))*ease(-.31,-.06,avance))
+         }else if(exterior>opacidad){
            const dx=(x-centroX)*invX,dy=(y-centroY)*invY;
            k=mix(k,exterior,ease(.82,1.86,sqrt(dx*dx+dy*dy)))
          }
@@ -134,6 +139,7 @@ function software(canvas){
     fondo.set(buf);
     for(const o of tenues){
       const {zonaGato:z,bordeGato}=o.material.userData;
+      franja=o.material.userData.franja;
       centroX=z.x*W;centroY=(1-z.y)*H;invX=1/(W*z.z);invY=1/(H*z.w);
       opacidad=o.material.opacity;exterior=bordeGato.value;
       paint(o)
@@ -1422,6 +1428,33 @@ function reset(){
  Object.assign(state,{x:.34,y:0,z:1.707,yaw:0,angle:0,pitch:.23,vy:0,vx:0,vz:0,ground:true});
  wide=false;zoom=0;focus=null;magicT=0;userLook=false
 }
+// El punto de apoyo del mando es más pequeño que la cabeza. Replegar
+// la postura al mirar de frente un obstáculo sin tocar la ruta del jugador.
+function espacioHocico(){
+ const p=cat.base.position;
+ const ang=cat.base.rotation.y;
+ const dx=.21*sin(ang),dz=.21*cos(ang);
+ // La normal del punto más cercano cambia gradualmente en una esquina.
+ function contacto(x,z,a,b){
+   const u=p.x-x,v=p.z-z;
+   const ex=u-sat(u,-a,a),ez=v-sat(v,-b,b);
+   const d=hypot(ex,ez);
+   if(d<.01||d>.38)return;
+   const nx=ex/d,nz=ez/d;
+   const ajuste=max(0,.154-d-dx*nx-dz*nz)*ease(.01,.12,d);
+   p.x+=nx*ajuste;p.z+=nz*ajuste
+ }
+ for(const o of obstacles){
+   if(o.h<=p.y+.27||o.bottom>p.y+.46||!nearBox(o,p.x,p.z,.39))continue;
+   contacto(o.x,o.z,o.a,o.b)
+ }
+ if(p.z< -2.4){
+   // La cabeza puede asomar por la puerta, pero no atravesar el marco.
+   contacto(1.16,-3.08,1.50,.25);
+   contacto(4.58,-3.08,1.04,.25);
+   contacto(-2.70,-3.08,.82,.25)
+ }
+}
 function nearBox(o,x,z,r=0){return abs(x-o.x)<o.a+r&&abs(z-o.z)<o.b+r}
 function floorAt(x,y,z,r=0){
  let level=0;
@@ -1468,6 +1501,12 @@ function esperarPalomas(dt){
 // palomas siguen siendo los mismos que con el mando libre.
 function alinearPuerta(x,z,vx,vz){
  const haciaSala=vz>0;
+ // La caja junto a la hoja del estudio sobresale del marco. Mantener
+ // libre el paso de salida hasta rebasar su esquina si se sigue avanzando.
+ if(haciaSala&&x>2.65&&x<3.17&&z> -2.95&&z< -1.32&&vz>abs(vx)*.82){
+   const fuerza=ease(-2.95,-2.49,z)*ease(-1.32,-1.78,z)*ease(3.17,3.07,x);
+   return mix(vx,max(vx,min((3.17-x)*7,vz*.87)),fuerza)
+ }
  const distancia=haciaSala?-3.48-z:z-Noche.umbral;
  if(distancia<-.81||distancia>.53||abs(vz)<.1||abs(vz)<abs(vx)*.82)return vx;
  const puerta=Noche.puertas[x>1?1:0];
@@ -1857,7 +1896,8 @@ function ejeDePaso(puerta){
  const pasillo=roaming&&s.z<=-3.48;
  if(!pasillo)f.corredor=0;
  if(abs(f.entrada)>2.35)return null;
- const entrando=puerta&&f.vz>.16&&f.vz>abs(f.vx)*1.22&&cos(s.yaw)<.45;
+ const enEstudio=s.z> -3.5&&s.x>2.42&&cos(s.yaw)<-.35;
+ const entrando=puerta&&f.vz>.16&&(f.vz>abs(f.vx)*1.22||enEstudio)&&cos(s.yaw)<.45;
  if(entrando)return PI;
  if(pasillo){
    if(abs(f.vx)>.16&&abs(f.vx)>abs(f.vz)*.82)f.corredor=-Math.sign(f.vx);
@@ -1881,9 +1921,13 @@ function giroEnMarcha(puerta,velocidad,dt){
    // completar el giro hasta que se vea el fondo del siguiente tramo.
    const error=turn(s.yaw,eje,1)-s.yaw;
    // En el hueco más estrecho, dar más tiempo para pasar la jamba.
-   const margen=(eje===PI?1.12:.88)*ease(.48,PI/2,abs(f.entrada));
+   // Al entrar al estudio, adelantar el giro para que la lente pase
+   // por el hueco antes de que el tabique tape a Platón.
+   const enMarco=eje===PI&&s.z< -2.05&&s.x>2.42;
+   const margen=(enMarco?.58:eje===PI?1.12:.88)*ease(.48,PI/2,abs(f.entrada));
    const giro=Math.sign(error)*max(0,abs(error)-margen);
-   return paso*sat(giro*5.7,-2.62,2.62)
+   const rapidez=enMarco?3.4:2.62;
+   return paso*sat(giro*(enMarco?9:5.7),-rapidez,rapidez)
  }
  // El ángulo entre la vista y el desplazamiento marca cuánto acompañar.
  // Atenuar con la distancia recorrida en un mismo gesto evita que un
@@ -2008,7 +2052,7 @@ function camaraAutomatica(dt,small){
  // Reservar sitio para mirar por encima del lomo incluso pegado al armario.
  const fisico=hypot(ojo.x-s.x,ojo.z-s.z);
  // Reservar distancia horizontal para ver el siguiente tramo del pasillo.
- const hueco=s.z<=-2.67||Noche.transitable(s.x,-3.15);
+ const hueco=s.z<=-2.67||Noche.transitable(s.x,-3.15)||(s.x>2.67&&s.x<3.55);
  const minimo=max(1.42*estudio,hueco?1.72*ease(2.1,2.84,-s.z):0);
  const limite=max(fisico,minimo);
  let libre=limite;
@@ -2082,12 +2126,32 @@ function camaraAutomatica(dt,small){
    inclinacion-=sat(cambio-sat(cambio,-paso,paso),-.17,.17)
  }
  f.anguloVista=inclinacion;
- // Separar el encuadre del rodapié si Platón camina pegado a la pared.
- // Trasladar juntos la cámara y su objetivo conserva los ejes del mando.
- const centrado=ease(3.27,3.49,-s.z)*ease(.76,.994,abs(sx))*(1-(m?.peso??0));
- ojo.z+=(-3.90-s.z)*.74*centrado;
  f.apertura=damp(f.apertura??apertura,apertura,7,dt);
  let ajuste=margenArmario(ojo,sx,sz,inclinacion,f.apertura);
+ if(pasillo&&!wide){
+   // La cámara se desliza por el interior del pasillo al rozar la
+   // pared. Compensar en pantalla sin girar los ejes del joystick.
+   const ancho=cam.aspect*Math.tan(f.apertura*PI/360)*
+     (hypot(ojo.x-s.x,ojo.z-s.z)*cos(inclinacion)+(ojo.y-chaseY-.35)*sin(inclinacion));
+   const paralelo=ease(.66,.91,abs(sx))*ease(3.29,3.48,-s.z);
+   const centro=ease(.81,.985,abs(sx))*.58;
+   const z=mix(sat(ojo.z,-4.18,-3.56),-3.91,centro);
+   // Si la vista apunta a través de un umbral, acercarse a su eje
+   // en vez de eliminar la jamba al doblar la esquina.
+   const puerta=Noche.puertas[s.x>1?1:0];
+   const paso=ease(.42,.73,abs(sz))*ease(1.37,2.35,-s.z)*
+     ease(3.73,3.20,-s.z)*ease(.41,.02,max(puerta.min-s.x,s.x-puerta.max));
+   const x=sat(ojo.x,puerta.min,puerta.max);
+   // Desplazamiento perpendicular a la mirada. Conservar la distancia
+   // proyectada al gato también cuando se solapan pasillo y umbral.
+   const desvio=(paralelo?(ojo.z-z)*paralelo/sx:0)+(paso?(x-ojo.x)*paso/sz:0);
+   // Limitar la separación respecto al muro opuesto cuando se mira
+   // en diagonal. Conservar el tamaño del gato en pantallas estrechas.
+   const limite=min(1.38,ancho*(.80+.96*paso));
+   const lateral=sat(desvio,-limite,limite);
+   ojo.x+=lateral*sz;ojo.z-=lateral*sx;
+   ajuste-=lateral/max(.1,ancho)
+ }
  // Probar ambos lados sin alterar ni el rumbo ni los ejes del joystick.
  const libreParaGirar=!m&&!wide&&!despertar&&!f.centrado&&zoom<.01&&abs(ajuste)<.01;
  const deseado=libreParaGirar?anexo.esquivar(ojo,s,f.desvio):0;
@@ -2765,9 +2829,10 @@ function render(now){
  if(motion&&escucha>=0&&escucha<1.34)cat.escuchar(escucha,Math.sign(avisoSalida.giro));
  if(mode==='play'&&!despertar){
    if(!castRoom)mirarObjeto(dt,realSpeed);
-   reposo(min(.25,frameTime),realSpeed)
+   reposo(min(.25,frameTime),realSpeed);
+   if(s.ground&&!castRoom)espacioHocico()
  }
- ballShadow.position.set(s.x,support()+.009,s.z);friend.base.visible=friendShadow.visible=mode==='play';ballShadow.rotation.y=cat.base.rotation.y;ballShadow.scale.setScalar(cat.base.scale.x*(1.11-.27*sat(s.y-support())));
+ ballShadow.position.set(cat.base.position.x,support()+.009,cat.base.position.z);friend.base.visible=friendShadow.visible=mode==='play';ballShadow.rotation.y=cat.base.rotation.y;ballShadow.scale.setScalar(cat.base.scale.x*(1.11-.27*sat(s.y-support())));
  if(mode==='carta'&&chapter===2){
    // Baja la cola y levanta la mirada hacia quien está leyendo.
    const mira=motion?ease(.6,1.7,elapsed):1;

@@ -20,7 +20,7 @@ const Ampliacion=(()=>{
    const norte=group(corredor),entrada=group(corredor),sur=group(corredor),final=group(corredor),fondo=group(corredor);
    const armario=group(estudio),lateral=group(estudio),ventana=group(estudio),discos=group(estudio);
    const techo=group(scene3),lampara=group(estudio);
-   const paso=group(estudio),jamba=group(estudio),paredTV=group(estudio);
+   const paso=group(corredor),jamba=group(sur),paredTV=group(estudio);
    const yeso=0xf5ebda,crema=0xffebc6,miel=0xc08448,roble=0x9e5733,nogal=0x6a3624,
      caoba=0x753520,oro=0xe7b763,tinta=0x191927,laton=0xcc984b,negro=0x181724;
    let seed=1312;
@@ -354,16 +354,19 @@ const Ampliacion=(()=>{
    puertaPrincipal();
    const otras=new Model();
    // Tramo entre los dos huecos, con marco exterior de la librería y dos láminas.
-   pared(otras,1.166,-3.293,2.94,PI);
-   // Cerrar el espesor de las jambas por detrás de los revestimientos.
-   otras.wall(-2.06,1.56,-3.077,.281,3.12,.364,yeso);
+   pared(otras,.972,-3.293,2.552,PI);
+   // El espesor, los tapajuntas y el zócalo de cada extremo pertenecen
+   // al mismo tramo que el yeso. El dintel queda sobre el hueco.
+   const izqSalon=new Model(),dintel=new Model();
+   izqSalon.wall(-2.06,1.56,-3.077,.281,3.12,.364,yeso);
+   izqSalon.wall(-1.902,1.26,-3.184,.08,2.52,.25,miel);
+   izqSalon.mesh(entrada);
    otras.wall(-.151,1.56,-3.087,.269,3.12,.364,yeso);
-   otras.wall(2.432,1.56,-3.095,.378,3.12,.382,yeso);
-   otras.wall(-1.11,2.867,-3.11,1.688,.511,.32,yeso);
    otras.wall(-.314,1.26,-3.184,.061,2.52,.25,miel);
-   otras.wall(-1.902,1.26,-3.184,.08,2.52,.25,miel);
-   otras.wall(-1.11,2.554,-3.184,1.686,.08,.25,miel);
-   otras.wall(-1.11,2.852,-3.261,1.686,.536,.053,yeso);
+   dintel.wall(-1.11,2.867,-3.11,1.688,.511,.32,yeso);
+   dintel.wall(-1.11,2.554,-3.184,1.686,.08,.25,miel);
+   dintel.wall(-1.11,2.852,-3.261,1.686,.536,.053,yeso);
+   dintel.mesh(corredor);
    for(let i=0;i<2;i++){
      let x=1.28+i*.62;
      otras.wall(x,1.722,-3.326,.46,.571,.043,i?negro:0xd9c280);
@@ -414,6 +417,8 @@ const Ampliacion=(()=>{
    const portal=new Model(),izquierda=new Model();
    pared(portal,4.59,-2.888,2.06,0);
    pared(izquierda,2.465,-2.888,.37,0);
+   pared(izquierda,2.442,-3.293,.388,PI);
+   izquierda.wall(2.432,1.56,-3.095,.378,3.12,.382,yeso);
    portal.wall(3.107,2.86,-2.91,.956,.564,.09,yeso);
    for(const x of [2.623,3.584]){
      const marco=x<3?izquierda:portal;
@@ -422,8 +427,9 @@ const Ampliacion=(()=>{
    }
    portal.wall(3.1,2.568,-3.083,1.042,.082,.55,miel);
    portal.wall(3.1,2.865,-3.083,1.042,.515,.44,yeso);
-   portal.wall(3.73,1.563,-3.293,.261,3.126,.05,yeso);
-   portal.wall(3.729,1.56,-3.087,.265,3.12,.357,yeso);
+   portal.wall(3.737,1.563,-3.293,.285,3.126,.05,yeso);
+   portal.wall(3.748,.06,-3.335,.244,.12,.034,miel);
+   portal.wall(3.735,1.56,-3.087,.28,3.12,.357,yeso);
    portal.mesh(paso);izquierda.mesh(jamba);
    // Hoja abierta contra la pared, con casetones y picaporte.
    puerta(acceso,2.612,-2.39,.93,PI/2,false);
@@ -948,6 +954,36 @@ const Ampliacion=(()=>{
        diffuseColor.a = mix(diffuseColor.a, bordeGato, smoothstep(0.82,1.86,length(radio)));
        #include <opaque_fragment>`)
    }
+   // En los muros se protege una franja en planta entre el gato y la
+   // cámara. Su anchura no depende de la altura: el zócalo, la madera
+   // y el yeso se funden juntos. Al otro lado de Platón siguen opacos.
+   const franja={lado:new M.Vector4(),fondo:new M.Vector4()};
+   function proyectarFranja(cam,s){
+     const p=cam.position,d=max(.001,hypot(p.x-s.x,p.z-s.z));
+     const ux=(p.x-s.x)/d,uz=(p.z-s.z)/d;
+     // Reconstruir las dos distancias en el plano XZ usando la profundidad
+     // y las coordenadas normalizadas. Incluye la proyección descentrada.
+     const e=cam.matrixWorld.elements,q=cam.projectionMatrix.elements;
+     function eje(v,x,z){
+       const a=(x*e[0]+z*e[2])/q[0],b=(x*e[4]+z*e[6])/q[5];
+       v.set(a,b,a*q[8]+b*q[9]-x*e[8]-z*e[10],x*(p.x-s.x)+z*(p.z-s.z))
+     }
+     eje(franja.lado,uz,-ux);
+     eje(franja.fondo,ux,uz)
+   }
+   function localizarMuro(shader){
+     shader.uniforms.ladoMuro={value:franja.lado};
+     shader.uniforms.fondoMuro={value:franja.fondo};
+     shader.uniforms.pixelMuro={value:pixelMuro};
+     shader.fragmentShader='uniform vec4 ladoMuro, fondoMuro; uniform vec2 pixelMuro;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+       vec3 rayo = vec3(gl_FragCoord.xy*pixelMuro-1.0,1.0)/gl_FragCoord.w;
+       float lateral = abs(dot(ladoMuro.xyz,rayo)+ladoMuro.w);
+       float avance = dot(fondoMuro.xyz,rayo)+fondoMuro.w;
+       float hueco = (1.0-smoothstep(0.43,0.87,lateral))*smoothstep(-0.31,-0.06,avance);
+       diffuseColor.a = mix(1.0,diffuseColor.a,hueco);
+       #include <opaque_fragment>`)
+   }
+   const pixelMuro=new M.Vector2();
    const estados=new WeakMap(),materiales=new WeakMap(),fundidos=[];
    const anterior=vec(),proxima=vec();
    let dtVista=0;
@@ -983,7 +1019,15 @@ const Ampliacion=(()=>{
      estado.espacio=espacio;
      estado.oculto=espacio<margen+avance;
      const nivel=estado.oculto?0:1;
-     return fundir(estado,nivel,nivel,espacio<.015)
+     estado.muro=true;
+     return fundir(estado,nivel,1,espacio<.015)
+   }
+   function atenuarTramo(grupo,distancia){
+     const estado=estadoDe(grupo);
+     const margen=dtVista&&estado.oculto ? .132 : .10;
+     estado.oculto=distancia<margen;
+     estado.muro=true;
+     return fundir(estado,estado.oculto?0:1,1,true)
    }
    // Los muebles tienen muchas piezas superpuestas. Dibujar sólo la cara
    // más cercana evita sumar transparencias o ver el interior del armario.
@@ -994,9 +1038,10 @@ const Ampliacion=(()=>{
      if(!fundidos.length)return;
      if(gpu){
        const {width:w,height:h}=gpu.domElement;
+       pixelMuro.set(2/w,2/h);
        region.set(zona.x*w,zona.y*h,1/(zona.z*w),1/(zona.w*h))
      }
-     for(const {objeto,opacidad,borde} of fundidos)objeto.traverseVisible(n=>{
+     for(const {objeto,opacidad,borde,muro} of fundidos)objeto.traverseVisible(n=>{
        if(!n.isMesh)return;
        let par=materiales.get(n);
        if(!par){
@@ -1004,8 +1049,11 @@ const Ampliacion=(()=>{
          tenue.transparent=true;
          tenue.forceSinglePass=true;
          tenue.userData.bordeGato={value:1};
-         if(gpu)tenue.onBeforeCompile=localizar;
-         else tenue.userData.zonaGato=zona;
+         if(gpu)tenue.onBeforeCompile=muro?localizarMuro:localizar;
+         else{
+           tenue.userData.zonaGato=zona;
+           if(muro)tenue.userData.franja=franja
+         }
          const silueta=gpu&&new M.Mesh(n.geometry,profundidad);
          if(silueta)silueta.renderOrder=-1;
          par={n,tenue,silueta,normal:n.material};
@@ -1070,30 +1118,31 @@ const Ampliacion=(()=>{
      brazo.rotation.y=g.vinilo?-.28-.08*(Disco.pista+Disco.avance):0;
      const p=cam.position;
      if(jugando)proyectarZona(cam);
+     if(jugando||dt)proyectarFranja(cam,s);
      // Al cruzar un tabique el plano cercano puede ocupar toda la pantalla.
      // Empezar a retirarlo antes de que la cámara entre en él.
      proxima.copy(p).sub(anterior).multiplyScalar(dt ? .115/dt : 0).clampLength(0,.64).add(p);
      anterior.copy(p);
-     // Permitir que la cámara retroceda tras el tabique del pasillo al
-     // girar. Conservar los marcos cuando se mira por el hueco de la puerta.
-     let tabique=1,marcoIzq=1,marcoDer=1;
-     if(autoPasillo&&s.z< -2.45){
-       // Durante el giro la cabeza cruza la puerta antes que el lomo.
-       // Comprobar ambos segmentos para despejar el marco a tiempo.
-       const cara=s.x>2.55?.37:0;
-       const dx=cara*sin(s.angle),dz=cara*cos(s.angle);
-       for(let i=0;i<16;i++){
-         const t=i/16,x=p.x+(s.x-p.x)*t,z=p.z+(s.z-p.z)*t;
-         const fondo=max(-3.36-z,z+2.79);
-         tabique=min(tabique,max(fondo,-.32-x,x-2.64));
-         const hx=x+dx*t,hz=z+dz*t,frente=max(-3.36-hz,hz+2.79);
-         marcoIzq=min(marcoIzq,max(fondo,2.27-x,x-2.66),max(frente,2.27-hx,hx-2.66));
-         marcoDer=min(marcoDer,max(fondo,3.55-x,x-3.89),max(frente,3.55-hx,hx-3.89))
+     // Sólo el segmento entre la lente y el centro de Platón puede
+     // interponer un tabique. Un roce del hocico no abre la habitación.
+     // Recortar el recorrido a la franja del muro antes de comprobar X.
+     const pasoInterior=autoPasillo||autoEstudio;
+     function cruce(x0,x1,z0=-3.325,z1=-2.815){
+       if(!pasoInterior||max(s.z,p.z)<z0-.1||min(s.z,p.z)>z1+.1)return 1;
+       const dz=p.z-s.z;
+       let a=0,b=1;
+       if(abs(dz)>.0001){
+         a=max(0,min(1,((dz>0?z0:z1)-s.z)/dz));
+         b=max(0,min(1,((dz>0?z1:z0)-s.z)/dz))
        }
+       const u=s.x+(p.x-s.x)*a,v=s.x+(p.x-s.x)*b;
+       return max(z0-max(p.z,s.z),min(s.z,p.z)-z1,x0-max(u,v),min(u,v)-x1)
      }
-     atenuar(sur,tabique);
-     const trasMuro=autoPasillo&&s.z<=-3.48&&p.z> -3.46&&
-       (min(tabique,marcoIzq,marcoDer)<.16||p.z> -2.82&&(p.x< -1.78||p.x>-.41));
+     const tabique=cruce(-.34,2.664),marcoDer=cruce(3.54,5.63);
+     const trasMuro=autoPasillo&&s.z<=-3.48&&p.z> -3.325&&
+       (min(tabique,marcoDer)<.045||p.z> -2.82&&(p.x< -1.78||p.x>-.41));
+     atenuarTramo(sur,tabique);
+     atenuarTramo(paso,marcoDer);
      const enPaso=autoPasillo&&s.z< -2.45&&s.x>2.65;
      // La puerta puede estorbar desde el pasillo sin que el armario lo haga.
      const enEstudio=jugando&&(autoEstudio||enPaso||s.x>2.28&&s.z> -2.87);
@@ -1102,32 +1151,22 @@ const Ampliacion=(()=>{
        o.x<2.35&&s.z>=inicio&&cubre(armario,o,true)>0);
      despejar(puertaAbierta,p,enEstudio,enEstudio&&(trasHoja(p)||trasHoja(proxima)));
      despejar(armario,p,enEstudio,enEstudio&&(trasArmario(p)||trasArmario(proxima)));
-     const sinPared=atenuar(paredTV,(autoEstudio||enPaso)&&min(p.x,proxima.x)<=2.35?0:1);
+     const sinPared=atenuarTramo(paredTV,(autoEstudio||enPaso)&&s.x>2.28?cruce(2.2,2.31,-2.888,fachada):1);
      const sinVentana=atenuar(ventana,autoEstudio&&max(p.z,proxima.z)>=fachada-.29?0:1);
      const sinLateral=atenuar(lateral,autoEstudio&&max(p.x,proxima.x)>=5.39?0:1);
-     // Conservar el pasillo cuando la línea de visión pasa por el hueco real.
-     function enHueco(ojo,z){
-       const t=ojo.z<s.z?min(1,max(0,(z-s.z)/(ojo.z-s.z))):1;
-       const x=s.x+(ojo.x-s.x)*t;
-       return x>2.7&&x<3.49
-     }
-     const cruzaMarco=ojo=>ojo.z< -2.75&&(!enHueco(ojo,-2.86)||!enHueco(ojo,-3.33));
-     const trasPuerta=autoEstudio&&cruzaMarco(p);
-     const apartar=trasPuerta||autoEstudio&&cruzaMarco(proxima);
-     atenuar(paso,apartar?0:marcoDer);
-     atenuar(jamba,apartar?0:marcoIzq);
-     atenuar(discos,apartar?0:1);
+     const trasPuerta=autoEstudio&&p.z< -2.85&&min(marcoDer,tabique)<.038;
+     atenuarTramo(discos,autoEstudio&&p.z< -2.48?cruce(3.57,5.63,-3.3,-2.56):1);
      const juntoAlPie=ojo=>ojo.x>=5.07&&abs(ojo.z-pieZ)<=.32;
      despejar(lampara,p,enEstudio,enEstudio&&(juntoAlPie(p)||juntoAlPie(proxima)));
-     contorno.visible=trasPuerta||p.z> -2.86&&(sinPared||sinVentana||sinLateral);
+     contorno.visible=p.z> -2.86&&(sinPared||sinVentana||sinLateral);
      for(const obj of muebles)despejar(obj,p,enEstudio);
      for(const obj of sala)despejar(obj,p,jugando&&s.x<2.2&&s.z> -3.48);
 
      // Abrir solo el lado que queda entre la cámara y Platón al retroceder.
      // El fondo tiene que estar listo desde el primer fotograma del fundido.
-     const sinNorte=atenuar(norte,autoPasillo?p.z+4.315:1);
+     const sinNorte=atenuar(norte,autoPasillo?min(p.z,proxima.z+.16)+4.315:1);
      const sinFondo=atenuar(fondo,autoPasillo?p.x-oeste-.115:1);
-     const sinFinal=atenuar(final,autoPasillo?3.735-p.x:1);
+     const sinFinal=atenuar(final,autoPasillo?3.735-max(p.x,proxima.x-.16):1);
      trasEntrada.visible=atenuar(entrada,autoPasillo&&s.x< -1.90&&s.z<=-3.48?-3.49-p.z:1);
      rincon.visible=extremos[0].visible=sinFondo;
      extremos[1].visible=sinFinal;
@@ -1137,8 +1176,7 @@ const Ampliacion=(()=>{
      // tanto Platón como el objetivo están dentro de la misma estancia.
      const dentro=interior&&!mapa&&s.z> -2.79&&p.z> -2.79;
      estudio.visible=suelo.visible=mapa||interior&&!(dentro&&s.x<2.2&&p.x<2.2);
-     if(trasMuro)estudio.visible=false;
-     corredor.visible=!trasPuerta&&(interior||p.z> -3.28);
+     corredor.visible=interior||p.z> -3.28;
      if(corredor.visible&&fondo.visible&&(mapa||s.z< -1.65||p.z< -2.75))actualizarKlee(tiempo);
      techo.visible=p.y<3.07;
      ventilador.visible=p.y<2.53;ventilador.rotation.y=tiempo*.14;
