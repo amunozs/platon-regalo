@@ -16,11 +16,11 @@ const Ampliacion=(()=>{
      .79/(1+3*((x-5.12)**2+(z-banquero)**2+(y-1.31)**2))
  }
  function crear({M,Model,group,scene3,block,shadow,glow,occlusion,gpu,vec,espejos,muroFachada}){
-   const corredor=group(scene3),estudio=group(scene3),suelo=group(scene3);
+   const corredor=group(scene3),estudio=group(scene3),suelo=group(scene3),sueloSalon=group(scene3);
    const norte=group(corredor),entrada=group(corredor),sur=group(corredor),final=group(corredor),fondo=group(corredor);
    const armario=group(estudio),lateral=group(estudio),ventana=group(estudio),discos=group(estudio);
    const techo=group(scene3),lampara=group(estudio);
-   const paso=group(estudio),paredTV=group(estudio);
+   const paso=group(estudio),jamba=group(estudio),paredTV=group(estudio);
    const yeso=0xf5ebda,crema=0xffebc6,miel=0xc08448,roble=0x9e5733,nogal=0x6a3624,
      caoba=0x753520,oro=0xe7b763,tinta=0x191927,laton=0xcc984b,negro=0x181724;
    let seed=1312;
@@ -414,19 +414,20 @@ const Ampliacion=(()=>{
    tabique.mesh(paredTV);
    pared(der,5.62,centroZ,fondoSala,-PI/2);
    muroFachada(lienzo,2.2,5.62);
-   const portal=new Model();
+   const portal=new Model(),izquierda=new Model();
    pared(portal,4.59,-2.888,2.06,0);
-   pared(portal,2.465,-2.888,.37,0);
+   pared(izquierda,2.465,-2.888,.37,0);
    portal.wall(3.107,2.86,-2.91,.956,.564,.09,yeso);
    for(const x of [2.623,3.584]){
-     portal.wall(x,1.279,-3.085,.06,2.558,.45,miel);
-     for(const z of [-3.32,-2.84])portal.wall(x,1.274,z,.089,2.55,.059,miel,.007)
+     const marco=x<3?izquierda:portal;
+     marco.wall(x,1.279,-3.085,.06,2.558,.45,miel);
+     for(const z of [-3.32,-2.84])marco.wall(x,1.274,z,.089,2.55,.059,miel,.007)
    }
    portal.wall(3.1,2.568,-3.083,1.042,.082,.55,miel);
    portal.wall(3.1,2.865,-3.083,1.042,.515,.44,yeso);
    portal.wall(3.73,1.563,-3.293,.261,3.126,.05,yeso);
    portal.wall(3.729,1.56,-3.087,.265,3.12,.357,yeso);
-   portal.mesh(paso);
+   portal.mesh(paso);izquierda.mesh(jamba);
    // Hoja abierta contra la pared, con casetones y picaporte.
    puerta(izq,2.612,-2.39,.93,PI/2,false);
    block(2.455,-2.38,.42,1.04,3.12);
@@ -865,8 +866,24 @@ const Ampliacion=(()=>{
      if(Disco.sonando&&motion)vinilo.rotation.y=-tiempo*TAU*33/60;
      brazo.rotation.y=g.vinilo?-.28-.08*(Disco.pista+Disco.avance):0;
      const p=cam.position;
-     atenuar(armario,autoEstudio?p.x-2.98:1);
-     paredTV.visible=!autoEstudio||p.x>2.35;
+     // Permitir que la cámara retroceda tras el tabique del pasillo al
+     // girar. Conservar los marcos cuando se mira por el hueco de la puerta.
+     let tabique=1,marcoIzq=1,marcoDer=1;
+     if(autoPasillo&&s.z< -2.45){
+       for(let i=0;i<16;i++){
+         const t=i/16,x=p.x+(s.x-p.x)*t,z=p.z+(s.z-p.z)*t;
+         const fondo=max(-3.36-z,z+2.79);
+         tabique=min(tabique,max(fondo,-.32-x,x-2.64));
+         marcoIzq=min(marcoIzq,max(fondo,2.27-x,x-2.66));
+         marcoDer=min(marcoDer,max(fondo,3.55-x,x-3.89))
+       }
+     }
+     atenuar(sur,tabique);
+     const trasMuro=autoPasillo&&s.z<=-3.48&&p.z> -3.46&&
+       (min(tabique,marcoIzq,marcoDer)<.16||p.z> -2.82&&(p.x< -1.78||p.x>-.41));
+     const enPaso=autoPasillo&&s.z< -2.45&&s.x>2.65;
+     atenuar(armario,autoEstudio||enPaso?p.x-2.98:1);
+     paredTV.visible=!(autoEstudio||enPaso)||p.x>2.35;
      ventana.visible=!autoEstudio||p.z<fachada-.29;
      lateral.visible=!autoEstudio||p.x<5.39;
      // Conservar el pasillo cuando la línea de visión pasa por el hueco real.
@@ -876,7 +893,9 @@ const Ampliacion=(()=>{
        return x>2.7&&x<3.49
      }
      const trasPuerta=autoEstudio&&p.z< -2.75&&(!enHueco(-2.86)||!enHueco(-3.33));
-     paso.visible=discos.visible=!trasPuerta;
+     atenuar(paso,trasPuerta?0:marcoDer);
+     atenuar(jamba,trasPuerta?0:marcoIzq);
+     discos.visible=!trasPuerta;
      lampara.visible=!autoEstudio||p.x<5.07||abs(p.z-pieZ)>.32;
      contorno.visible=trasPuerta||p.z> -2.86&&(!paredTV.visible||!ventana.visible||!lateral.visible);
      despejar(p,s,autoEstudio,muebles);
@@ -896,14 +915,17 @@ const Ampliacion=(()=>{
      // tanto Platón como el objetivo están dentro de la misma estancia.
      const dentro=interior&&!mapa&&s.z> -2.79&&p.z> -2.79;
      estudio.visible=suelo.visible=mapa||interior&&!(dentro&&s.x<2.2&&p.x<2.2);
+     if(trasMuro)estudio.visible=false;
      corredor.visible=!trasPuerta&&(interior||p.z> -3.28);
      if(corredor.visible&&fondo.visible&&(mapa||s.z< -1.65||p.z< -2.75))actualizarKlee(tiempo);
      techo.visible=p.y<3.07;
      ventilador.visible=p.y<2.53;ventilador.rotation.y=tiempo*.14;
-     return !trasPuerta&&!(dentro&&s.x>2.28&&(p.x>2.28||autoEstudio))
+     const verSalon=!trasMuro&&!(enPaso&&p.x<2.65)&&!trasPuerta&&!(dentro&&s.x>2.28&&(p.x>2.28||autoEstudio));
+     sueloSalon.visible=verSalon||trasMuro||enPaso;
+     return verSalon
    }
-   const interiores=[corredor,norte,fondo,final,techo,estudio,suelo,ventilador,armario,paredTV,ventana,lateral,paso,discos,lampara,tolva,entrada];
-   return {suelo,mostrar,corredor,margen,trasEntrada,contorno,interiores,maqueta,compra}
+   const interiores=[sueloSalon,corredor,norte,sur,fondo,final,techo,estudio,suelo,ventilador,armario,paredTV,ventana,lateral,paso,jamba,discos,lampara,tolva,entrada];
+   return {suelo,sueloSalon,mostrar,corredor,margen,trasEntrada,contorno,interiores,maqueta,compra}
  }
  return {crear,luz,salientes}
 })();
