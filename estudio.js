@@ -29,13 +29,10 @@ const Ampliacion=(()=>{
    const bola=(m,x,y,z,r,c,n=8)=>m.ball(x,y,z,r,r,r,c,n,6);
    const mueble=(x,z,w,d,h,base=0)=>{block(x,z,w,d,h,base);shadow(x,z,w*.69,d*.73,.57)};
    // Antes de registrar el estudio, separar los obstáculos del salón.
-   const sala=new Map(occlusion.map(caja=>[caja[0],[caja]]));
-   const muebles=new Map();
+   const sala=new Set(occlusion.map(caja=>caja[0])),muebles=new Set();
    function registrar(o,x,z,w,d,h){
-     const limites=[o,x,z,w*.5,d*.5,h];
-     occlusion.push(limites);
-     if(!muebles.has(o))muebles.set(o,[]);
-     muebles.get(o).push(limites)
+     occlusion.push([o,x,z,w*.5,d*.5,h]);
+     muebles.add(o)
    }
    function plano(m,centro,u,v,col,n=1,k=1){
      const ini=m.p.length/3,normal=vec(...u).cross(vec(...v)).normalize();
@@ -437,7 +434,7 @@ const Ampliacion=(()=>{
    caja.wall(cajaX,.657,cajaZ,.042,.022,.152,negro,.01);
    block(cajaX,cajaZ,.43,.38,.66);
    const puertaAbierta=acceso.mesh(estudio),cajaEntrada=caja.mesh(estudio);
-   muebles.set(cajaEntrada,[[cajaEntrada,cajaX,cajaZ,.218,.192,.67]]);
+   muebles.add(cajaEntrada);
    const inicio=-1.539,largo=fachada-inicio,medio=inicio+largo/2,hoja=largo/10;
    // Las dos hojas más próximas al pasillo se abren sobre un módulo hueco.
    const centroCompra=inicio+hoja,puertas=[];
@@ -572,7 +569,7 @@ const Ampliacion=(()=>{
    surcos.wall(0,.011,-.038,.098,.003,.026,0xf32932);
    for(let i=0;i<4;i++)surcos.wall(.044-.022*i,.011,.035,.015,.003,.018,crema);
    for(let i=0;i<3;i++)surcos.wall(.133,.005,i*.009,.091,.002,.004,0x5d5862);
-   const equipo=group(discos);
+   const equipo=group(estudio);
    const vinilo=surcos.mesh(equipo,px-.023,1.425,pz-.024);
    palo(aguja,[0,0,0],[0,0,.222],.009,0xe4ddca);
    palo(aguja,[0,0,.222],[-.018,-.015,.248],.011,crema);
@@ -596,7 +593,7 @@ const Ampliacion=(()=>{
      }
      for(let j=1;j<=7;j++)bola(mesa,mx2+s*j*.029,.898+.032*sin(j),pz+.283,.023,laton,6)
    }
-   registrar(mesa.mesh(discos),mx2,pz,1.13,.599,1.067);mueble(mx2,pz,1.13,.599,1.067,.81);
+   registrar(mesa.mesh(estudio),mx2,pz,1.13,.599,1.067);mueble(mx2,pz,1.13,.599,1.067,.81);
    // El comedero se aparta de la vista de la cámara, pero no bloquea el paso.
    const comedero=new Model();
    comedero.cyl(3.604,.29,-2.42,.125,.57,0x282731,16);
@@ -604,8 +601,8 @@ const Ampliacion=(()=>{
      est.cyl(x,.049,-2.151,.101,.085,0x918c84,18,.116);
      est.cyl(x,.092,-2.151,.094,.003,x<3.6?0x7197af:0x905638,18)
    }
-   const tolva=comedero.mesh(discos);
-   muebles.set(tolva,[[tolva,3.604,-2.42,.13,.13,.58]]);
+   const tolva=comedero.mesh(estudio);
+   muebles.add(tolva);
    est.mesh(discos);
    // Tejido bicolor. El hilo forma rombos en el centro y espigas en los bordes.
    const alfombra=new Model(2),ac=new Model(),asiento=new Model();
@@ -643,7 +640,6 @@ const Ampliacion=(()=>{
    }
    const butaca=ac.mesh(estudio);
    registrar(butaca,cx+.22,cz,.37,.771,1.16);
-   muebles.get(butaca).push([butaca,cx,cz,.365,.365,.56]);
    mueble(cx,cz,.72,.722,.551);block(cx+.304,cz,.164,.748,1.16);
    const ox=4.751,oz=ez-1.19,mostaza=0xcf8731;
    asiento.wall(ox,.256,oz,1.563,.487,.735,0xb3742b,.112);
@@ -822,33 +818,172 @@ const Ampliacion=(()=>{
    pared(borde,4.09,4.28,5.86,PI);pared(borde,4.09,-5.66,5.86,0);
    plano(borde,[4.09,3.13,-.69],[5.86,0,0],[0,0,9.94],yeso,12,16);
    borde.mesh(contorno);
-   // Dos umbrales evitan que al rozar una esquina la cámara alterne
-   // entre ocultar y mostrar. La distancia decide el destino, no la opacidad.
+   // Puntos sobre la cabeza y el tronco animados. La cola, las orejas y
+   // las patas pueden pasar por detrás de un mueble sin retirarlo.
+   const cabeza=vec(),lomo=vec(),grupa=vec(),lado=vec(),arriba=vec();
+   const puntos=Array.from({length:10},()=>vec());
+   function seguirGato(gato,sx,sz){
+     fotograma++;
+     gato.skull.getWorldPosition(cabeza);
+     gato.rib.getWorldPosition(lomo);
+     grupa.set(0,0,-.17).applyMatrix4(gato.rib.matrixWorld);
+     lado.set(sz,0,-sx);
+     arriba.set(0,1,0);
+     puntos[0].copy(cabeza);
+     puntos[1].copy(cabeza).addScaledVector(lado,.103);
+     puntos[2].copy(cabeza).addScaledVector(lado,-.103);
+     puntos[3].copy(cabeza).addScaledVector(arriba,.088);
+     puntos[4].copy(cabeza).addScaledVector(arriba,-.081);
+     puntos[5].copy(lomo);
+     puntos[6].copy(lomo).addScaledVector(lado,.093);
+     puntos[7].copy(lomo).addScaledVector(lado,-.093);
+     puntos[8].copy(lomo).addScaledVector(arriba,.09);
+     puntos[9].copy(grupa)
+   }
+   // Los límites de movimiento no describen los huecos de una silla o la
+   // altura del asiento. Las piezas se modelan por caras consecutivas. Indexar
+   // grupos de 24 triángulos permite descartar casi todos sin probar cada cara.
+   const rayo=new M.Ray(),v0=vec(),v1=vec(),v2=vec(),impacto=vec();
+   const obstaculos=new Map();
+   function registrarVista(objeto){
+     const limites=new M.Box3().setFromObject(objeto),partes=[];
+     objeto.traverseVisible(n=>{
+       if(!n.isMesh)return;
+       const pos=n.geometry.attributes.position,indices=n.geometry.index.array,lotes=[];
+       for(let inicio=0;inicio<indices.length;inicio+=72){
+         const fin=min(inicio+72,indices.length),caja=new M.Box3();
+         for(let j=inicio;j<fin;j++)caja.expandByPoint(v0.fromBufferAttribute(pos,indices[j]));
+         lotes.push({caja,inicio,fin})
+       }
+       partes.push({n,pos,indices,lotes,inversa:new M.Matrix4()})
+     });
+     const tam=limites.getSize(vec());
+     obstaculos.set(objeto,{objeto,partes,limites,grande:max(tam.x,tam.y,tam.z)>1.05})
+   }
+   for(const obj of [...sala,...muebles,armario,puertaAbierta,lampara])registrarVista(obj);
+   let fotograma=0;
+   function tapaPunto(mueble,p,punto){
+     if(mueble.frame!==fotograma){
+       mueble.objeto.updateWorldMatrix(true,true);
+       for(const pieza of mueble.partes)pieza.inversa.copy(pieza.n.matrixWorld).invert();
+       mueble.frame=fotograma
+     }
+     for(const {n,inversa,pos,indices,lotes} of mueble.partes){
+       if(n!==mueble.objeto&&!n.visible)continue;
+       rayo.origin.copy(p).applyMatrix4(inversa);
+       rayo.direction.copy(punto).applyMatrix4(inversa).sub(rayo.origin);
+       const distancia=rayo.direction.length();
+       if(distancia<.12)continue;
+       rayo.direction.multiplyScalar(1/distancia);
+       rayo.recast(.04);
+       const hasta=(distancia-.11)**2;
+       for(const {caja,inicio,fin} of lotes){
+         if(!rayo.intersectsBox(caja)||caja.distanceToPoint(rayo.origin)>distancia)continue;
+         for(let i=inicio;i<fin;i+=3){
+           v0.fromBufferAttribute(pos,indices[i]);
+           v1.fromBufferAttribute(pos,indices[i+1]);
+           v2.fromBufferAttribute(pos,indices[i+2]);
+           if(rayo.intersectTriangle(v0,v1,v2,false,impacto)&&
+              rayo.origin.distanceToSquared(impacto)<hasta)return true
+         }
+       }
+     }
+     return false
+   }
+   function cubre(objeto,p,rapido=false){
+     const mueble=obstaculos.get(objeto),limites=mueble.limites;
+     // Descartar en bloque los muebles que quedan fuera de la vista del gato.
+     const a=limites.min,b=limites.max;
+     if(min(p.x,lomo.x-.43)>b.x||max(p.x,lomo.x+.43)<a.x||
+        min(p.z,lomo.z-.43)>b.z||max(p.z,lomo.z+.43)<a.z||
+        min(p.y,lomo.y-.17)>b.y||max(p.y,lomo.y+.37)<a.y)return 0;
+     objeto.visible=true;
+     objeto.updateWorldMatrix(true,true);
+     if(rapido)return 2*Number(tapaPunto(mueble,p,cabeza))+Number(tapaPunto(mueble,p,lomo));
+     let cara=0,cuerpo=0;
+     for(let i=0;i<5;i++){
+       if(tapaPunto(mueble,p,puntos[i]))cara++;
+       if(tapaPunto(mueble,p,puntos[i+5]))cuerpo++
+     }
+     // Tolerar roces. Una cara tapada importa más que la grupa.
+     if(cara<2&&cuerpo<3&&cara+cuerpo<4)return 0;
+     return min(1,(cara*2+cuerpo)/10)
+   }
+   const prueba=vec();
+   function esquivar(ojo,s,previo){
+     const estudio=s.x>2.28;
+     const grupo=estudio?muebles:sala;
+     if(s.z< -2.54||ojo.z< -2.78||ojo.z>fachada-.1||ojo.x<(estudio?3.04:-2.1)||ojo.x>(estudio?5.48:2.1))return 0;
+     function coste(p){
+       let valor=0;
+       for(const objeto of grupo)valor+=cubre(objeto,p,true);
+       return valor
+     }
+     let mejor=coste(ojo),desvio=0;
+     if(!mejor)return 0;
+     // Mantener el lado elegido si ambos permiten la misma visibilidad.
+     const paso=previo<0?-.19:.19;
+     for(const d of [paso,-paso]){
+       prueba.copy(ojo).addScaledVector(lado,d);
+       if(prueba.x<(estudio?3.06:-2.06)||prueba.x>(estudio?5.39:2.06)||prueba.z< -2.72||prueba.z>fachada-.14)continue;
+       const valor=coste(prueba);
+       if(valor<mejor){mejor=valor;desvio=d}
+     }
+     return desvio
+   }
+   // Elipse en píxeles de la vista final, también con el encuadre desplazado.
+   const zona=new M.Vector4(),aPantalla=vec(),bPantalla=vec();
+   function proyectarZona(cam){
+     const a=aPantalla.copy(cabeza).project(cam),b=bPantalla.copy(grupa).project(cam);
+     const escala=cam.projectionMatrix.elements[5]/max(.5,cam.position.distanceTo(lomo));
+     zona.set(.5+.25*(a.x+b.x),.5+.25*(a.y+b.y),
+       .25*abs(a.x-b.x)+.115*escala/cam.aspect,.25*abs(a.y-b.y)+.144*escala)
+   }
+   const region=new M.Vector4();
+   function localizar(shader){
+     shader.uniforms.zonaGato={value:region};
+     shader.uniforms.bordeGato=this.userData.bordeGato;
+     shader.fragmentShader='uniform vec4 zonaGato; uniform float bordeGato;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+       vec2 radio = (gl_FragCoord.xy-zonaGato.xy)*zonaGato.zw;
+       diffuseColor.a = mix(diffuseColor.a, bordeGato, smoothstep(0.82,1.86,length(radio)));
+       #include <opaque_fragment>`)
+   }
    const estados=new WeakMap(),materiales=new WeakMap(),fundidos=[];
    const anterior=vec(),proxima=vec();
    let dtVista=0;
-   function atenuar(objeto,espacio){
+   function estadoDe(objeto){
      let estado=estados.get(objeto);
      if(!estado){
-       estado={objeto,oculto:false,nivel:1,espacio,opacidad:1};
+       estado={objeto,oculto:false,nivel:1,espacio:1,opacidad:1,borde:1,cruce:0,bloqueo:0,retardo:0};
        estados.set(objeto,estado)
      }
+     return estado
+   }
+   function acercar(valor,destino,duracion){
+     const paso=dtVista?min(.4,dtVista/duracion):1;
+     return valor+max(-paso,min(paso,destino-valor))
+   }
+   const suave=t=>t*t*(3-2*t);
+   function fundir(estado,destino,exterior,rapido){
+     const {objeto}=estado;
+     const duracion=rapido ? .15 : .2;
+     estado.nivel=acercar(estado.nivel,destino,destino<estado.nivel?duracion:.28);
+     estado.borde=acercar(estado.borde,exterior,exterior<estado.borde?duracion:.28);
+     estado.opacidad=suave(estado.nivel);
+     objeto.visible=estado.borde>0;
+     if(objeto.visible&&estado.nivel<1)fundidos.push(estado);
+     return estado.nivel<1
+   }
+   // Los tabiques sólo se retiran cuando el objetivo los cruza. Dos
+   // umbrales impiden que vuelvan a aparecer al rozar la misma esquina.
+   function atenuar(objeto,espacio){
+     const estado=estadoDe(objeto);
      const margen=dtVista&&estado.oculto ? .21 : .145;
      const avance=dtVista&&estado.espacio<1 ? min(.24,max(0,estado.espacio-espacio)*.09/dtVista) : 0;
-     const oculto=espacio<margen+avance;
      estado.espacio=espacio;
-     estado.oculto=oculto;
-     // Al invertir el giro continuar desde el valor actual. Despejar antes
-     // si el obstáculo ya cruza el lomo y recuperar el mueble más despacio.
-     const duracion=oculto ? (espacio<.015 ? .15 : .2) : .28;
-     const paso=dtVista?min(.4,dtVista/duracion):1;
-     const t=estado.nivel=oculto?max(0,estado.nivel-paso):min(1,estado.nivel+paso);
-     objeto.visible=t>0;
-     if(t>0&&t<1){
-       estado.opacidad=t*t*(3-2*t);
-       fundidos.push(estado)
-     }
-     return t<1
+     estado.oculto=espacio<margen+avance;
+     const nivel=estado.oculto?0:1;
+     return fundir(estado,nivel,nivel,espacio<.015)
    }
    // Los muebles tienen muchas piezas superpuestas. Dibujar sólo la cara
    // más cercana evita sumar transparencias o ver el interior del armario.
@@ -856,21 +991,29 @@ const Ampliacion=(()=>{
    if(profundidad)profundidad.forceSinglePass=true;
    const piezas=[];
    function aplicarFundidos(){
-     for(const {objeto,opacidad} of fundidos)objeto.traverseVisible(n=>{
+     if(!fundidos.length)return;
+     if(gpu){
+       const {width:w,height:h}=gpu.domElement;
+       region.set(zona.x*w,zona.y*h,1/(zona.z*w),1/(zona.w*h))
+     }
+     for(const {objeto,opacidad,borde} of fundidos)objeto.traverseVisible(n=>{
        if(!n.isMesh)return;
        let par=materiales.get(n);
        if(!par){
          const tenue=n.material.clone();
          tenue.transparent=true;
          tenue.forceSinglePass=true;
+         tenue.userData.bordeGato={value:1};
+         if(gpu)tenue.onBeforeCompile=localizar;
+         else tenue.userData.zonaGato=zona;
          const silueta=gpu&&new M.Mesh(n.geometry,profundidad);
          if(silueta)silueta.renderOrder=-1;
          par={n,tenue,silueta,normal:n.material};
          materiales.set(n,par)
        }
-       // El equipo de música también puede estar detrás de la puerta.
-       if(par.tenue.opacity===1)piezas.push(par);
-       par.tenue.opacity=min(par.tenue.opacity,opacidad)
+       piezas.push(par);
+       par.tenue.opacity=opacidad;
+       par.tenue.userData.bordeGato.value=suave(borde)
      });
      for(const {n,tenue,silueta} of piezas){
        n.material=tenue;
@@ -878,44 +1021,44 @@ const Ampliacion=(()=>{
      }
    }
    function restaurarFundidos(){
-     for(const {n,normal,tenue,silueta} of piezas){
+     for(const {n,normal,silueta} of piezas){
        n.material=normal;
-       tenue.opacity=1;
        if(silueta)n.remove(silueta)
      }
      piezas.length=0
    }
-   function despejar(p,s,activa,grupo){
-     for(const [objeto,cajas] of grupo){
-       let espacio=1;
-       if(activa)for(const [,x,z,a,b,h,apoyo=h] of cajas){
-         // No desvanecer una superficie sobre la que está subido Platón.
-         if(s.y>=h-.04||s.y>=apoyo-.04&&abs(s.x-x)<a+.06&&abs(s.z-z)<b+.06)continue;
-         for(let j=0;j<14;j++){
-           const t=j/14;
-           const dx=p.x+(s.x-p.x)*t-x,dz=p.z+(s.z-p.z)*t-z;
-           const dy=p.y+(s.y+.33-p.y)*t-h;
-           espacio=min(espacio,max(abs(dx)-a,abs(dz)-b,dy))
-         }
-         // Al girar junto a la puerta, el hocico puede rozar la caja
-         // aunque el segmento hasta el lomo siga libre.
-         if(objeto===cajaEntrada){
-           const dx=s.x+.35*sin(s.angle)-x,dz=s.z+.35*cos(s.angle)-z;
-           espacio=min(espacio,max(abs(dx)-a,abs(dz)-b,s.y+.43-h))
-         }
+   function despejar(objeto,p,activa,atraviesa=false){
+     const estado=estadoDe(objeto);
+     let bloqueo=0;
+     if(activa&&!atraviesa){
+       const mueble=obstaculos.get(objeto),{limites}=mueble;
+       // Si la lente está dentro del volumen, confirmar que hay una
+       // superficie real junto a ella antes de retirar todo el mueble.
+       bloqueo=cubre(objeto,p);
+       // El plato, la tapa y el mueble de discos comparten un solo volumen sólido.
+       if(objeto===equipo)atraviesa=limites.containsPoint(p)||limites.containsPoint(proxima);
+       else if(limites.containsPoint(p))atraviesa=tapaPunto(mueble,p,prueba.lerpVectors(p,lomo,.23));
+       if(!atraviesa&&p.distanceToSquared(proxima)>.001&&limites.distanceToPoint(p)<.7){
+         atraviesa=tapaPunto(mueble,p,proxima)||
+           limites.containsPoint(proxima)&&tapaPunto(mueble,proxima,prueba.lerpVectors(proxima,lomo,.23))
        }
-       atenuar(objeto,espacio)
      }
-   }
-   // No basta con pasar cerca del frente del armario para ocultarlo.
-   function tapaArmario(p,s){
-     if(p.x>=2.98)return false;
-     const borde=max(inicio,min(fachada,p.z));
-     if(borde===p.z)return true;
-     if(p.z<inicio?s.z<inicio-.12:s.z>fachada+.12)return false;
-     // Margen para la cara y el lomo al asomarse por la esquina.
-     const t=abs(borde-p.z)/(abs(s.z-p.z)+.12);
-     return p.x+(s.x-p.x)*t<2.98+.22*t
+     if(atraviesa)estado.cruce=.075;
+     else estado.cruce=activa&&dtVista?max(0,estado.cruce-dtVista):0;
+     if(estado.cruce>0){
+       estado.retardo=estado.bloqueo=0;
+       return fundir(estado,0,0,true)
+     }
+     if(bloqueo)estado.retardo=.075;
+     else if(activa&&dtVista&&estado.retardo>0){
+       estado.retardo-=dtVista;
+       bloqueo=estado.bloqueo
+     }
+     estado.bloqueo=bloqueo;
+     // Tras suavizar, una obstrucción completa deja el centro al 28 %.
+     const nivel=bloqueo ? .55-.20*bloqueo : 1;
+     const borde=obstaculos.get(objeto).grande?1:nivel;
+     return fundir(estado,nivel,borde,bloqueo>=.7)
    }
    function mostrar(cam,s,mapa,tiempo,interior,autoPasillo=false,autoEstudio=false,jugando=false,dt=0){
      dtVista=dt;
@@ -926,6 +1069,7 @@ const Ampliacion=(()=>{
      if(Disco.sonando&&motion)vinilo.rotation.y=-tiempo*TAU*33/60;
      brazo.rotation.y=g.vinilo?-.28-.08*(Disco.pista+Disco.avance):0;
      const p=cam.position;
+     if(jugando)proyectarZona(cam);
      // Al cruzar un tabique el plano cercano puede ocupar toda la pantalla.
      // Empezar a retirarlo antes de que la cámara entre en él.
      proxima.copy(p).sub(anterior).multiplyScalar(dt ? .115/dt : 0).clampLength(0,.64).add(p);
@@ -952,9 +1096,12 @@ const Ampliacion=(()=>{
        (min(tabique,marcoIzq,marcoDer)<.16||p.z> -2.82&&(p.x< -1.78||p.x>-.41));
      const enPaso=autoPasillo&&s.z< -2.45&&s.x>2.65;
      // La puerta puede estorbar desde el pasillo sin que el armario lo haga.
-     atenuar(puertaAbierta,autoEstudio||enPaso?p.x-2.76:1);
-     const tapa=(autoEstudio||enPaso)&&(tapaArmario(p,s)||tapaArmario(proxima,s));
-     atenuar(armario,tapa?0:1);
+     const enEstudio=jugando&&(autoEstudio||enPaso||s.x>2.28&&s.z> -2.87);
+     const trasHoja=o=>o.x<2.74&&o.z> -2.98&&o.z< -1.86;
+     const trasArmario=o=>o.x<2.98&&(o.z>=inicio&&o.z<=fachada||
+       o.x<2.35&&s.z>=inicio&&cubre(armario,o,true)>0);
+     despejar(puertaAbierta,p,enEstudio,enEstudio&&(trasHoja(p)||trasHoja(proxima)));
+     despejar(armario,p,enEstudio,enEstudio&&(trasArmario(p)||trasArmario(proxima)));
      const sinPared=atenuar(paredTV,(autoEstudio||enPaso)&&min(p.x,proxima.x)<=2.35?0:1);
      const sinVentana=atenuar(ventana,autoEstudio&&max(p.z,proxima.z)>=fachada-.29?0:1);
      const sinLateral=atenuar(lateral,autoEstudio&&max(p.x,proxima.x)>=5.39?0:1);
@@ -971,10 +1118,10 @@ const Ampliacion=(()=>{
      atenuar(jamba,apartar?0:marcoIzq);
      atenuar(discos,apartar?0:1);
      const juntoAlPie=ojo=>ojo.x>=5.07&&abs(ojo.z-pieZ)<=.32;
-     atenuar(lampara,autoEstudio&&(juntoAlPie(p)||juntoAlPie(proxima))?0:1);
+     despejar(lampara,p,enEstudio,enEstudio&&(juntoAlPie(p)||juntoAlPie(proxima)));
      contorno.visible=trasPuerta||p.z> -2.86&&(sinPared||sinVentana||sinLateral);
-     despejar(p,s,autoEstudio,muebles);
-     despejar(p,s,jugando&&s.x<2.2&&s.z> -3.48,sala);
+     for(const obj of muebles)despejar(obj,p,enEstudio);
+     for(const obj of sala)despejar(obj,p,jugando&&s.x<2.2&&s.z> -3.48);
 
      // Abrir solo el lado que queda entre la cámara y Platón al retroceder.
      // El fondo tiene que estar listo desde el primer fotograma del fundido.
@@ -1000,7 +1147,7 @@ const Ampliacion=(()=>{
      return verSalon
    }
    const interiores=[sueloSalon,corredor,norte,sur,fondo,final,techo,estudio,suelo,ventilador,armario,puertaAbierta,cajaEntrada,paredTV,ventana,lateral,paso,jamba,discos,lampara,tolva,entrada];
-   return {suelo,sueloSalon,mostrar,aplicarFundidos,restaurarFundidos,corredor,margen,trasEntrada,contorno,interiores,maqueta,compra}
+   return {suelo,sueloSalon,mostrar,seguirGato,esquivar,aplicarFundidos,restaurarFundidos,corredor,margen,trasEntrada,contorno,interiores,maqueta,compra}
  }
  return {crear,luz,salientes}
 })();

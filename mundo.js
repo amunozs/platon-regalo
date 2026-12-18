@@ -16,7 +16,7 @@ function software(canvas){
  const ctx=canvas?.getContext('2d',{alpha:true}),vp=new M.Matrix4(),mvp=new M.Matrix4();
  let W,H,halfX,halfY,pix,buf,depth,near=.045,vidrio,screen=new Float32Array(500000);
  const pendientes=[],tenues=[];
- let fondo,opacidad=1;
+ let fondo,opacidad=1,exterior=1,centroX,centroY,invX,invY;
  let silueta=false;
  function resize(w,h){
    W=w;H=h;halfX=w/2;halfY=h/2;
@@ -59,7 +59,12 @@ function software(canvas){
         buf[index]=0xff000000|(((pixel>>16&255)*.984)<<16)|(((pixel>>8&255)*.945)<<8)|((pixel&255)*.914)
        }else buf[index]=0xff000000|((ab+u*rb+v*sb)<<16)|((ag+u*rg+v*sg)<<8)|(ar+u*rr+v*sr)
        if(opacidad<1){
-         const a=fondo[index],b=buf[index],k=opacidad;
+         const a=fondo[index],b=buf[index];
+         let k=opacidad;
+         if(exterior>opacidad){
+           const dx=(x-centroX)*invX,dy=(y-centroY)*invY;
+           k=mix(k,exterior,ease(.82,1.86,sqrt(dx*dx+dy*dy)))
+         }
          buf[index]=0xff000000|(mix(a>>16&255,b>>16&255,k)<<16)|
            (mix(a>>8&255,b>>8&255,k)<<8)|mix(a&255,b&255,k)
        }
@@ -116,7 +121,7 @@ function software(canvas){
   // que queda detrás de un tablero y finalmente las partes visibles.
   world.traverseVisible(o=>{
     if(!o.isMesh||!camera.layers.test(o.layers))return;
-    if(o.material.transparent&&o.material.opacity<1)tenues.push(o);
+    if(o.material.userData.zonaGato)tenues.push(o);
     else if(o.renderOrder===2)pendientes.push(o);
     else {silueta=o.renderOrder===1;paint(o)}
   });
@@ -127,7 +132,12 @@ function software(canvas){
     // Mezclar la cara más próxima con la habitación ya dibujada una sola vez.
     fondo??=new Uint32Array(buf.length);
     fondo.set(buf);
-    for(const o of tenues){opacidad=o.material.opacity;paint(o)}
+    for(const o of tenues){
+      const {zonaGato:z,bordeGato}=o.material.userData;
+      centroX=z.x*W;centroY=(1-z.y)*H;invX=1/(W*z.z);invY=1/(H*z.w);
+      opacidad=o.material.opacity;exterior=bordeGato.value;
+      paint(o)
+    }
     opacidad=1;tenues.length=0
   }
   if(ctx)ctx.putImageData(pix,0,0);else return {buf,w:W,h:H}
@@ -567,7 +577,7 @@ function kitten(other=false){
      g.rotation.y=(j?.11:.75)+.107*sin(5*t-j*.34)
    }
  }
- return {base,animate,descansar,chase,reactToName,escuchar,vigilar,pedir,planear,atrapar}
+ return {base,rib,skull,animate,descansar,chase,reactToName,escuchar,vigilar,pedir,planear,atrapar}
 }
 const {recibidor}=Noche;
 const X=2.2,Z=Noche.fachada,obstacles=[],walls=[],sparks3=[],floating=[],balls=[],glows=[],occlusion=[];
@@ -1719,7 +1729,7 @@ function ajustarVista(s,p,anticipar=false,pasillo=0,estudio=0){
 }
 let automatica=true;
 const seguimiento={
- entrada:null, vx:0, vz:0, lateral:0, tramo:0, corredor:0, rumbo:0, marcha:0, reposo:0,
+ entrada:null, vx:0, vz:0, desvio:0, lateral:0, tramo:0, corredor:0, rumbo:0, marcha:0, reposo:0,
  manual:null, centrado:null, mirar:0, anguloVista:null,
  objeto:null, punto:null, permanencia:0, giro:0, distancia:null, altura:null, inclinacion:null, apertura:null
 };
@@ -1730,7 +1740,7 @@ const intereses={
 };
 function reiniciarSeguimiento(){
  const f=seguimiento;
- f.entrada=null;
+ f.entrada=null;f.desvio=0;
  f.manual=f.centrado=f.anguloVista=null;
  f.rumbo=state.yaw;
  f.vx=f.vz=f.lateral=f.tramo=f.mirar=0;
@@ -2008,7 +2018,18 @@ function camaraAutomatica(dt,small){
  const centrado=ease(3.27,3.49,-s.z)*ease(.76,.994,abs(sx))*(1-(m?.peso??0));
  ojo.z+=(-3.90-s.z)*.74*centrado;
  f.apertura=damp(f.apertura??apertura,apertura,7,dt);
- const ajuste=margenArmario(ojo,sx,sz,inclinacion,f.apertura);
+ let ajuste=margenArmario(ojo,sx,sz,inclinacion,f.apertura);
+ // Probar ambos lados sin alterar ni el rumbo ni los ejes del joystick.
+ const libreParaGirar=!m&&!wide&&!despertar&&!f.centrado&&zoom<.01&&abs(ajuste)<.01;
+ const deseado=libreParaGirar?anexo.esquivar(ojo,s,f.desvio):0;
+ f.desvio=damp(f.desvio,deseado,9,dt);
+ if(abs(f.desvio)>.001){
+   const ancho=cam.aspect*Math.tan(f.apertura*PI/360)*
+     (hypot(ojo.x-s.x,ojo.z-s.z)*cos(inclinacion)+(ojo.y-chaseY-.35)*sin(inclinacion));
+   const lateral=sat(f.desvio,-.2*ancho,.2*ancho);
+   ojo.x+=lateral*sz;ojo.z-=lateral*sx;
+   ajuste-=lateral/max(.1,ancho)
+ }
  const vista=vec(ojo.x-sx*cos(inclinacion)*2,ojo.y-sin(inclinacion)*2,ojo.z-sz*cos(inclinacion)*2);
  proyectarCasa(vista,f.apertura);
  return ajuste
@@ -2069,6 +2090,7 @@ function positionCamera(dt){
 
  let ajuste=0;
  const intro=mode==='play'&&coverT>0;
+ if(mode==='play'&&!intro)anexo.seguirGato(cat,sin(s.yaw),cos(s.yaw));
  const display=mode==='shelf'||mode==='room'||mode==='tray';
  if(tele){
    // Vista elevada desde el salón. En el pasillo miramos a lo largo del corredor.
@@ -2234,7 +2256,7 @@ function positionCamera(dt){
  // Al cargar una escena se aplica directamente su visibilidad inicial.
  const jugando=mode==='play'&&!intro;
  const dtVista=jugando&&elapsed>dt&&!despertar?dt:0;
- salon.visible=anexo.mostrar(cam,mode==='compra'?cam.position:s,mapa,clock,interior,autoPasillo,autoEstudio,jugando&&!mapa,dtVista);
+ salon.visible=anexo.mostrar(cam,mode==='compra'?cam.position:s,mapa,clock,interior,autoPasillo,autoEstudio,jugando&&(!mapa||cam.position.y<3.12),dtVista);
  for(const [object,k,limit,sign]of walls){
   // Los objetos que sobresalen de la pared también pueden tapar la cámara.
   const airConditioner=limit===Z&&cam.position.y>2.31&&abs(cam.position.x+1.52)<.87;
