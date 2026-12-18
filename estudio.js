@@ -6,7 +6,7 @@ const Ampliacion=(()=>{
  const {recibidor}=Noche;
  const fachada=Noche.fachada,ez=fachada-.96,banquero=ez-.577,pieZ=-.20;
  // Los límites de la cámara siguen a la lámpara de pie y a la repisa.
- const salientes=[[5.16,5.63,pieZ-.25,pieZ+.25],[5.39,5.63,ez-.86,ez+.19]];
+ const salientes=[[5.16,5.63,pieZ-.25,pieZ+.25],[5.16,5.63,.8,2.2]];
  function luz(x,y,z){
    if(z< -3.27){
      return .36+1.05/(1+1.16*((x-recibidor.puerta)**2+(y-2.95)**2+(z+3.89)**2))+1.6/(1+.88*((x+.78)**2+(y-2.95)**2+(z+3.83)**2))+
@@ -762,15 +762,8 @@ const Ampliacion=(()=>{
    registrar(silla,bx-.308,bz,.204,.758,1.666);
    mueble(bx,bz,.689,.712,.598);block(bx-.318,bz,.211,.743,1.635);
    // Repisa de maquetas y láminas sobre el escritorio.
-   der.wall(5.495,2.1,ez-.292,.221,.038,1.118,miel);
-   der.wall(5.504,2.308,ez-.614,.105,.385,.252,0x183a40);
-   papel(lateral,5.448,2.309,ez-.614,.249,.372,-PI/2,c=>{
-     c.fillStyle='#192e2a';c.fillRect(0,0,100,100);
-     for(let [i,t] of ['HOW TO','BUILD A','CAR'].entries())letra(c,t,50,24+13*i,13,'#c38c53');
-     letra(c,'Adrian Newey',50,68,8,'#caab73')
-   });
-   const maqueta=Circuito.coche(Model).mesh(lateral,5.489,2.4,ez-.17);
-   maqueta.scale.setScalar(.102);
+   const coleccion=crearMaquetas({M,Model,group,vec,papel,letra,trazo},lateral,der);
+   const {maqueta}=coleccion;
    // Copa de dos asas, base de mármol y placa del dorsal.
    const trofeo=new Model(0),dorado=0xf5b63b,ribete=0xffe595;
    trofeo.wall(0,.026,0,.118,.052,.145,0x151828,.008);
@@ -786,21 +779,13 @@ const Ampliacion=(()=>{
      const asa=t=>[0,.21-.058*t+.023*sin(t*PI*2),lado*(.063+.051*sin(t*PI))];
      for(let i=0;i<16;i++)palo(trofeo,asa(i/16),asa((i+1)/16),.008,ribete)
    }
-   const copa=trofeo.mesh(lateral,5.464,2.119,ez+.112);
+   const copa=trofeo.mesh(lateral,5.49,2.119,.975);
    copa.visible=false;
    papel(copa,-.063,.026,0,.076,.03,-PI/2,c=>{
      c.fillStyle='#eab750';c.fillRect(0,0,100,100);
      letra(c,'05',50,78,79,'#282032')
    },72);
-   for(let j=0;j<2;j++){
-     const y=2.133+j*.137;
-     der.wall(5.497,y+.115,ez-.171,.187,.014,.559,negro);
-     der.wall(5.488,y+.039,ez-.17,.094,.048,.431,[0x711f26,0xdb211b][j],.011);
-     der.wall(5.489,y+.074,ez-.227,.083,.045,.152,rojo,.01);
-     der.wall(5.489,y+.09,ez-.382,.147,.069,.023,rojo);
-     for(let x of [5.432,5.542])for(let z of [ez-.31,ez-.019])palo(der,[x-.02,y+.034,z],[x+.02,y+.034,z],.044,negro,10)
-   }
-   for(const [z,y,w,h,t] of [[ez-.253,1.782,.453,.384,0],[ez+.4,2.108,.479,.689,1]]){
+   for(const [z,y,w,h,t] of [[1.672,1.763,.604,.493,0],[2.494,2.108,.479,.689,1]]){
      der.wall(5.582,y,z,.056,h,w,negro);
      papel(lateral,5.551,y,z,w-.051,h-.049,-PI/2,c=>marco(c,t))
    }
@@ -1168,7 +1153,7 @@ const Ampliacion=(()=>{
      return verSalon
    }
    const interiores=[sueloSalon,corredor,norte,sur,fondo,final,techo,estudio,suelo,ventilador,armario,puertaAbierta,cajaEntrada,paredTV,ventana,lateral,paso,jamba,discos,lampara,tolva,entrada];
-   return {suelo,sueloSalon,mostrar,seguirGato,aplicarFundidos,restaurarFundidos,corredor,margen,trasEntrada,contorno,interiores,maqueta,compra}
+   return {suelo,sueloSalon,mostrar,seguirGato,aplicarFundidos,restaurarFundidos,corredor,margen,trasEntrada,contorno,interiores,maqueta,coleccion,compra}
  }
  return {crear,luz,salientes}
 })();

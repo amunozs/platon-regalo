@@ -1554,7 +1554,7 @@ function jump(){
  const s=state;
  if(!s.ground&&!(roaming&&s.vy<.8&&s.y<1.38))return;
  if(s.ground)intentoSalto={x:s.x,y:s.y,z:s.z};
- if(!despertar)estanteria?.salto(s);
+ if(!despertar){estanteria?.salto(s);anexo.coleccion.salto(s)}
  s.vy=4.47;s.ground=false;landing=0;tone(71,.245,.09);tone(78,.28,.05,.079);
  const choose=anchors.map(id=>sites[id]).filter(([x,y,z])=>y>s.y+.08&&hypot(x-s.x,z-s.z)<1.29).sort(([x,y,z],[a,b,c])=>hypot(x-s.x,z-s.z)-hypot(a-s.x,c-s.z))[0];
  if(choose)focus={x:choose[0],z:choose[2],time:.666};
@@ -2112,16 +2112,20 @@ function camaraAutomatica(dt,small){
  const apertura=campoDeVision(small);
  const alGato=atan2(ojo.y-chaseY-.35,f.distancia);
  // Con la focal fija, acotar la posición del lomo al mirar hacia arriba.
- const margenAlto=mix(small?.47:.36,small?.39:.32,interior);
+ // La curva del monoplaza necesita algo más de margen sobre la balda.
+ // Conservar la focal y dejar libre el giro manual junto al escritorio.
+ const juntoABalda=f.objeto==='premio'&&!f.manual;
+ const margenAlto=mix(small?.47:.36,juntoABalda?(small?.43:.555):(small?.39:.32),interior);
  const maxMargen=Math.atan(mix(margenAlto,.19,ease(2.12,1.42,f.distancia))*Math.tan(apertura*PI/360));
  let margen=mix(small?.216:.155,small?.174:.14,interior)-.024*cercaMarco;
- if(punto){
-   const dx=ojo.x-punto[0],dz=ojo.z-punto[2];
+ const objetivo=juntoABalda?intereses.premio:punto;
+ if(objetivo){
+   const dx=ojo.x-objetivo[0],dz=ojo.z-objetivo[2];
    const frente=dx*sx+dz*sz;
    const lateral=abs(dx*sz-dz*sx);
    const delante=mix(1,ease(-.15,.28,frente-f.distancia),estudio);
    const visible=delante*ease(.55,.14,lateral/max(.1,frente))*ease(.32,.73,f.permanencia);
-   const alObjeto=atan2(ojo.y-punto[1],frente);
+   const alObjeto=atan2(ojo.y-objetivo[1],frente);
    // Al mirar una repisa alta, reservar la parte inferior para las patas.
    const amplitud=max(0,alGato-alObjeto);
    margen=mix(margen,max(.13,amplitud*.49),visible)
@@ -2578,12 +2582,13 @@ function iluminarObjetivo(c,project,halo,star,W,H){
    for(let i=0;i<3;i++)aro(a=>esfera(i*PI/3+t*.21,a),.52);
    for(let i=0;i<7;i++)luz(esfera(i*2.4+t*.21,.98*sin(i*3.4)),.138,.65,.79+.23*sin(4*t+i))
  }else if(id==='premio'){
-   for(const [i,y] of [2.4,2.27,2.133].entries()){
-     const linea=[[5.42,y+.07,1.53],[5.42,y+.09,1.61],[5.42,y+.10,1.72],[5.42,y+.06,1.8],[5.42,y+.021,1.97]];
-     filo(linea,.87,.82);
-     for(const p of linea)luz(p,.109,.57);
-     const paso=(t*.64+.23*i)%1;
-     luz([5.4,y+.054+.042*sin(PI*paso),1.53+.44*paso],.16,.95,i?1.18:1.75)
+   // La luz sigue el canto de la balda y deja las carrocerías a la vista.
+   filo([[5.157,2.079,.832],[5.157,2.079,2.182]],.87,1.26);
+   const paso=(t*.51)%1;
+   luz([5.15,2.082,.844+1.314*paso],.235,.87,1.25);
+   for(const [i,y] of [2.396,2.257,2.119].entries()){
+     const u=(paso+.24*i)%1;
+     luz([5.354,y,1.50+.50*u],.125,.49,i?.65:.93)
    }
  }else if(id==='balcon'){
    for(let i=0;i<36;i++){
@@ -2851,6 +2856,9 @@ function render(now){
  if(estanteria&&mode==='play'&&!despertar&&!guiding){
    estanteria.explorar(dt,s,cat.base.rotation.y+cat.skull.rotation.y,cam,!wide&&zoom<.1,adelantoLibro())
  }
+ if(mode==='play'&&!despertar&&!guiding){
+   anexo.coleccion.explorar(dt,s,cat.base.rotation.y+cat.skull.rotation.y,cam,!wide&&zoom<.1)
+ }
  actualizarBaldas();
  if(!tele)espejos.dibujar(scene3,cam,clock);
  // La transparencia sólo afecta a la cámara de juego, nunca a los espejos.
@@ -3037,7 +3045,7 @@ function start(kind,num=0,desdeArriba=false){
  if(kind!=='vision')juzgon?.reposo();
  cat.base.scale.setScalar(mode==='play'||mode==='vision'||mode==='compra'?escalaPlaton:1);
  margenMiau=atencion=0;estanciaMiau=null;
- if(mode==='premio')chapter.iniciar({M,Model,vec,scene3,maqueta:anexo.maqueta,kitten,
+ if(mode==='premio')chapter.iniciar({M,Model,vec,scene3,maqueta:anexo.maqueta,coleccion:anexo.coleccion,kitten,
    apartar(){
      // El circuito utiliza los mismos muebles que la exploración. Sólo se
      // despeja el suelo durante la carrera y se recupera al desmontarla.
@@ -3099,6 +3107,7 @@ function start(kind,num=0,desdeArriba=false){
      ventana.dispose();ventana=null
    }
    if(mode==='compra')anexo.compra.cerrar();
+   if(mode==='play'||mode==='premio')anexo.coleccion.reposo();
    if(mode==='play'||mode==='found')estanteria?.guardar();
    if(mode==='found'||mode==='folio')shelve();
    if(iluminacion)iluminacion.plano.visible=false;

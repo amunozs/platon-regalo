@@ -129,7 +129,11 @@ function premio(){
    else if(telemetriaDisponible())telemetria();
    else if(g.parrilla)previa();
    else if(ensayoCielo)volante();
-   else if(motion){prepararCabina();tone(62,.64,.085,.38);tone(69,.8,.075,.63);tone(78,.93,.06,1.08)}
+   else if(motion){
+     prepararCabina();
+     if(motor.coleccion.animar)Surco.play('miau',.8);
+     else{tone(62,.64,.085,.38);tone(69,.8,.075,.63);tone(78,.93,.06,1.08)}
+   }
    else volante();
  }
  function ease(a,b,t){const u=min(1,max(0,(t-a)/(b-a)));return u*u*(3-2*u)}
@@ -143,7 +147,7 @@ function premio(){
    }
    maqueta.geometry=geometriaCabina
  }
- function camaraCabina(w,h,u){
+ function camaraCabina(w,h,u,balda=0){
    const {M,maqueta,scene3}=motor;
    const a=w/h;
    const desde=new M.Vector3(-15.2,-1.18,-6.47);
@@ -153,19 +157,29 @@ function premio(){
    const posicion=new M.CubicBezierCurve3(desde,p1,p2,ojos).getPoint(u);
    const mirar=new M.Vector3(0,.64,.045).lerp(
      new M.Vector3(0,.5,2.1),ease(.40,1,u));
+   // Vista general de la colección antes de bajar a la cabina. Se
+   // interpola dentro del mismo travelling y se mantiene el tramo final.
+   if(balda){
+     posicion.lerp(new M.Vector3(-21.7,.74,-3.84),balda);
+     mirar.lerp(new M.Vector3(-1.22,-.88,-2.36),balda)
+   }
    maqueta.updateWorldMatrix(true,false);
    cam.position.copy(maqueta.localToWorld(posicion));
    cam.lookAt(maqueta.localToWorld(mirar));
    cam.aspect=a;
    // En vertical se abre el encuadre para que se intuya también el morro.
    const fov=max(54,min(82,2*Math.atan(Math.tan(24*PI/180)/a)*180/PI));
-   cam.fov=42+(fov-42)*ease(.40,.98,u);cam.updateProjectionMatrix();
+   cam.fov=42+(fov-42)*ease(.40,.98,u);
+   cam.fov+=balda*(max(35,min(100,2*Math.atan(.397/a)*180/PI))-cam.fov);
+   cam.updateProjectionMatrix();
    return {mundo:scene3,cam}
  }
  function maquetaEnVuelo(w,h,real){
    tiempoVuelo+=real;
-   const u=motion?ease(0,3.35,tiempoVuelo):1;
-   const vista=camaraCabina(w,h,u);
+   const conLuces=motor.coleccion.animar;
+   if(conLuces)motor.coleccion.llamada(tiempoVuelo);
+   const u=motion?ease(0,3.35,tiempoVuelo-(conLuces?1.82:0)):1;
+   const vista=camaraCabina(w,h,u,conLuces?1-ease(1.47,3.15,tiempoVuelo):0);
    if(u===1&&fase==='vuelo')volante();
    return vista
  }
