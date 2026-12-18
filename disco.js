@@ -273,7 +273,6 @@ function vinyl(){
       <div class="mueble">
         <div class="plato"></div>
         <div class="brazo"><i></i><b></b></div>
-        <div class="marca">33 <small>RPM</small></div>
       </div>
       <div class="mandos"></div>
     </div>
@@ -367,7 +366,7 @@ function vinyl(){
   }
   function cargado(){
     mueble.classList.add('cargado');
-    plato.innerHTML=`<img class="record lpArtwork" src="gatarrakos-vinilo.webp" alt="Vinilo de Los Gatarrakos" draggable="false">
+    plato.innerHTML=`<div class="record"><img class="lpArtwork" src="gatarrakos-vinilo.webp" alt="Vinilo de Los Gatarrakos" draggable="false"></div>
       <canvas class="golpes" width="600" height="600" aria-hidden="true"></canvas>`;
     prepararMandos();
     const botones=[...mandos.querySelectorAll('.pistas button')],titulo=mandos.querySelector('h2');

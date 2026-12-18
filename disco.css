@@ -88,9 +88,11 @@
  background:radial-gradient(circle,#3c4243 0 13%,transparent 14%),repeating-radial-gradient(circle,#414748 0 1%,#33393a 1.3% 3.2%);
  box-shadow:0 0 0 .6cqw #a4a6a0,0 0 0 1cqw #383434,0 1.4cqw 2cqw #060408}
 .plato:after,.brazo i{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:100%;width:4%;aspect-ratio:1;background:radial-gradient(circle at 37% 30%,#fff5cd,#b49666 49%,#745031 70%);box-shadow:0 3px 4px #000b}
-.marca{position:absolute;right:7%;bottom:9%;font:bold 4cqw Georgia;color:#f7d29b}
-.marca small{font:2.4cqw Nun;letter-spacing:.08em}
-.record{display:block;width:100%;height:100%;border-radius:100%;animation:spinLP 1.818s linear infinite paused}
+.record{position:relative;width:100%;height:100%;animation:spinLP 1.818s linear infinite paused}
+.lpArtwork{display:block;width:100%;height:100%;border-radius:100%}
+/* La franja bajo «CARA A» cubre la velocidad impresa en el vinilo en ambas escenas. */
+.extraido::after,.record::after{content:'';position:absolute;left:32%;top:50.4%;width:7%;height:2.2%;
+ background:linear-gradient(#efe9d8 22%,#b51d23 22% 78%,#efe9d8 78%);pointer-events:none}
 .activo .record{animation-play-state:running}
 @keyframes spinLP{to{transform:rotate(360deg)}}
 .golpes{position:absolute;inset:-47%;width:194%;pointer-events:none;z-index:3}
