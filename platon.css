@@ -37,6 +37,11 @@ body:has(#caraTV:not([hidden])) #dust{visibility:hidden}
  .papelGato:before{display:none}
 }
 .aparteGato{position:absolute;z-index:8;pointer-events:none;left:50%;translate:-50% 0;top:calc(var(--top) + 60px);padding:16px 21px 17px;width:max-content;max-width:min(86vw,350px);font-size:clamp(17px,4.6vw,21px);animation:apareceGato .28s both,adiosGato .32s 3.26s forwards}
+.aparteGato.umbral{animation:apareceGato .24s both}
+@media(orientation:landscape) and (max-height:520px){
+ .aparteGato.umbral{top:calc(var(--top) + 10px);max-width:min(48vw,365px);padding:11px 16px;font-size:16px}
+ .aparteGato.umbral .firmaGato{display:none}
+}
 .aparteGato .firmaGato{font-size:.67rem;margin-bottom:6px}
 .aparteGato:before{top:auto;bottom:-13px;transform:rotate(180deg);background:#fff1d2}
 .balcony .aparteGato{animation-delay:0s,2.56s;top:auto;bottom:15%}
@@ -48,5 +53,5 @@ body.despertando #tools,body.despertando #dust,body.despertando .motor>:not(#imm
 body.despertando:after{content:'';position:fixed;inset:0;z-index:12;background:radial-gradient(ellipse 75vw var(--apertura,.001dvh) at center,transparent 96%,black 100%)}
 @media(prefers-reduced-motion:reduce){
  #caraTV>div,#caraTV.alOjo>div{transition:none}
- .papelGato,.pasosGato svg,.aparteGato{animation:none}
+ .papelGato,.pasosGato svg,.aparteGato,.aparteGato.umbral{animation:none}
 }

@@ -296,7 +296,7 @@ const Firmamento = (() => {
         halo(c,luz,x,y,l*.11);
         c.globalAlpha=nace*op*(.22+.78*foco);
         if(atlas){
-          atlas.dibujar(c,q.n,x,y,l*.127);
+          atlas.dibujar(c,q.n,x,y,l*.12);
         }else{
           c.fillStyle='#ffe3a1';c.shadowColor='#ffad37';c.shadowBlur=ratio*l*(.03-.022*foco);
           c.fillText(q.n,x,y+.002*l);
@@ -345,14 +345,14 @@ const Firmamento = (() => {
       // La hoja del recetario pasa entre la tele y la cartulina perforada.
       if(receta>0&&hojas.receta){
         c.save();c.translate(cx+(1-receta)*(w-cx+l*.58),cy);
-        c.shadowBlur=l*.036*ratio;c.shadowColor='#030718bc';c.shadowOffsetY=l*.014*ratio;
+        c.shadowBlur=l*.013*ratio;c.shadowColor='#030718bc';c.shadowOffsetY=l*(atlas?.002:.014)*ratio;
         c.drawImage(hojas.receta,-l/2,-l/2,l,l);
         c.restore();
       }
       if(b>0){
         c.save();c.translate(cx,cy+(1-b)*(h-cy+l*.78));c.rotate(giro*cuarto-(1-b)*.17);
         c.scale(1+(1-b)*.15,1+(1-b)*.15);
-        c.shadowBlur=l*.032*ratio;c.shadowColor=atlas?'#01010571':'#010105cc';c.shadowOffsetY=l*.014*ratio;
+        c.shadowBlur=l*(atlas?.01:.032)*ratio;c.shadowColor=atlas?'#01010571':'#010105cc';c.shadowOffsetY=l*(atlas?.002:.014)*ratio;
         c.drawImage(hojas.luna,-l/2,-l/2,l,l);
         c.restore();
       }

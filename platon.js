@@ -63,18 +63,39 @@ const Platon=(()=>{
    victoria:'Enhorabuena. Supongo.',
    disco:'Por fin algo de cultura en esta casa.'
  };
+ function bocadillo(frase){
+   const lugar=play.firstElementChild;
+   const voz=document.createElement('aside');
+   voz.className='aparteGato';
+   voz.setAttribute('role','status');
+   voz.innerHTML=`<span class="firmaGato">${ico('paw')} Platón</span>`;
+   voz.append(frase);
+   lugar.append(voz);
+   return voz
+ }
+ function puerta(insiste){
+   $('.aparteGato')?.remove();
+   let voz=bocadillo(insiste?'Ana. Las palomas.':'Espera, ahora no.');
+   voz.classList.add('umbral');
+   return {
+     mirar(){
+       voz.remove();
+       voz=bocadillo('Creo que hay palomas en el balcón.');
+       voz.classList.add('umbral');
+       (g.comentarios??={}).umbral=true;
+       save()
+     },
+     cerrar(){voz.remove()}
+   }
+ }
  function comentar(id){
    if(ensayoCast||dialog.open||g.comentarios?.[id])return;
    const lugar=play.firstElementChild;
    if(!lugar||lugar.querySelector('.aparteGato'))return;
-   const voz=document.createElement('aside');
-   voz.className='aparteGato';
-   voz.setAttribute('role','status');
-   voz.innerHTML=`<span class="firmaGato">${ico('paw')} Platón</span>${comentarios[id]}`;
-   lugar.append(voz);
+   const voz=bocadillo(comentarios[id]);
    (g.comentarios??={})[id]=true;
    save();
    setTimeout(()=>voz.remove(),id==='palomas'?2900:3600)
  }
- return {charla,comentar}
+ return {charla,comentar,puerta}
 })();

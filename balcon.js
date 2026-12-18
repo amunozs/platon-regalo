@@ -461,6 +461,17 @@ const Ventana=(()=>{
  return {crear}
 })();
 
+function aleteoPalomas(){
+  if(!audio||!sound)return;
+  const len=Math.floor(audio.sampleRate*.48),pulso=audio.createBuffer(1,len,audio.sampleRate);
+  const v=pulso.getChannelData(0);let r=0;
+  for(let j=0;j<len;j++){
+    const x=j/len;r=.83*r+.17*(2*Math.random()-1);
+    v[j]=r*.36*Math.sin(Math.PI*x)*Math.sin(3*Math.PI*x)**4
+  }
+  const fuente=audio.createBufferSource();fuente.buffer=pulso;fuente.connect(master);fuente.start()
+}
+
 function balcon(){
  const {total}=Palomar;
  play.innerHTML=`<section class="scene fill balcony"><nav class="goSalon">${circle('discWalk','back','Volver al salón')}</nav>
@@ -534,22 +545,12 @@ function balcon(){
    init();elegida=i;
    if(i===indice)pasar(numero===total?'caida':'acierto');else pasar('fallo')
  });
- function aleteo(){
-   if(!audio||!sound)return;
-   const len=Math.floor(audio.sampleRate*.48),pulso=audio.createBuffer(1,len,audio.sampleRate);
-   const v=pulso.getChannelData(0);let r=0;
-   for(let j=0;j<len;j++){
-     const x=j/len;r=.83*r+.17*(2*Math.random()-1);
-     v[j]=r*.36*Math.sin(Math.PI*x)*Math.sin(3*Math.PI*x)**4
-   }
-   const fuente=audio.createBufferSource();fuente.buffer=pulso;fuente.connect(master);fuente.start()
- }
  function avanzar(dt){
    const antes=t;
    t+=dt*(fase==='vuelo'&&!motion?.72:1);
    const al=s=>antes<s&&t>=s;
    if(fase==='llegada'){
-     if(al(.83)||al(3.35)||al(4.02))aleteo();
+     if(al(.83)||al(3.35)||al(4.02))aleteoPalomas();
      if(t>=(numero===1?5.28:3.34)||!motion)pasar('lista')
    }else if(fase==='lista'){
      if(t>=1.48)pasar('vuelo')
@@ -559,18 +560,18 @@ function balcon(){
        // sea el mismo en pantallas de 30, 60 o 120 Hz.
        t-=paso().segundos;fila=paso().hasta;indice=fila[plan.inicio];k++;
        if(!paso())pasar('elegir');
-       else if(paso().tipo!=='parar')aleteo()
+       else if(paso().tipo!=='parar')aleteoPalomas()
      }
    }else if(fase==='fallo'){
-     if(al(.57)||al(.82)||al(1.14))aleteo();
+     if(al(.57)||al(.82)||al(1.14))aleteoPalomas();
      if(al(2.35))queueMicrotask(()=>{if(ui.isConnected)leavePuzzle()})
    }else if(fase==='acierto'&&t>=.82){
      numero++;
      if(!g.mensajera){g.palomar={numero,indice};save()}
      plan=Palomar.ronda(numero,indice);pasar('lista')
    }else if(fase==='caida'){
-     if(al(.94)){aleteo();tone(35,.33,.23);tone(48,.17,.12)}
-     if(al(1.34))aleteo();
+     if(al(.94)){aleteoPalomas();tone(35,.33,.23);tone(48,.17,.12)}
+     if(al(1.34))aleteoPalomas();
      if(al(2.42))tone(68,.42,.085);
      if(al(4.32)){chime(1);Tele.sincronizar()}
      if(gesto.toques.some(al)){tone(97,.112,.12);tone(78,.096,.073,0,'triangle')}

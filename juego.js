@@ -3,6 +3,7 @@ const $=q=>document.querySelector(q), play=$('#play'), dialog=$('#dialog'), tool
 const T=Noche,test=location.hash==='#ensayo'||new URLSearchParams(location.search).has('ensayo');
 const rehearsal=new URLSearchParams(location.search).get('escena');
 const ensayos={
+ salida:{x:-1.09,y:0,z:-1.82,yaw:0,angle:Math.PI,pitch:.23},
  recibidor:{x:T.recibidor.puerta,y:0,z:-4.04,yaw:Math.PI,angle:0,pitch:.16},
  cocina:{x:T.recibidor.puerta,y:0,z:-3.76,yaw:0,angle:Math.PI,pitch:.16},
  mascara:{x:-2.39,y:0,z:-3.86,yaw:Math.PI/2,angle:-Math.PI/2,pitch:.16},
@@ -20,6 +21,8 @@ const ensayoCielo=test&&rehearsal==='estrellas';
 const ensayoCarta=test&&rehearsal==='carta';
 const ensayoNariz=test&&rehearsal==='platon';
 const scenePreview=test&&(ensayoNariz||ensayoCarta||rehearsal==='mirada'||rehearsal==='florencia'||Object.prototype.hasOwnProperty.call(ensayos,rehearsal));
+// Los ensayos aislados del resto de la casa siguen siendo de acceso libre.
+const esperarEnSalon=!scenePreview||ensayoNariz||ensayoCarta||rehearsal==='salida';
 const clave='platon-reyes-v6'+(test?'-ensayo':'');
 
 const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -427,5 +430,7 @@ if(ensayoCast){
  // El ensayo entra en el mismo volante sin leer ni escribir las partidas.
  g.avatar={...T.coches};g.mensajera=true;
  go('premio');Tele.panel()
+}else if(scenePreview&&rehearsal==='salida'){
+ g.avatar={...ensayos.salida};go('explore')
 }else if(ensayoNariz)go('reyes');
 else go(primeraVisita()?(test?'carta':'reyes'):'cover');

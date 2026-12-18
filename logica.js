@@ -64,8 +64,14 @@ const Noche=(()=>{
  function zona(x,z){
    return z< -2.88?'El pasillo':x>2.2?'El estudio':'El salón'
  }
+ const umbral=-2.67;
+ // Solo cuenta el paso del salón al pasillo. El estudio y la vuelta a casa
+ // siguen libres, incluso al reanudar una partida guardada al otro lado.
+ function saleDelSalon(x,z,nz){
+   return z>=umbral&&nz<umbral&&x>=-1.68&&x<=-.51
+ }
  function transitable(x,z){
-   if(z>=-2.67){
+   if(z>=umbral){
      return z<=fachada-.21&&((x>=-1.99&&x<=1.99)||(x>=2.49&&x<=5.41))
    }
    if(z> -3.48)return (x>=-1.68&&x<=-.51)||(x>=2.83&&x<=3.41);
@@ -120,6 +126,6 @@ const Noche=(()=>{
  // Los lectores que ya habían identificado a Dante conservan su avance.
  const autorDisponible=g=>!!(g.carroVisto||g.chosen||g.coordenadas);
  const atlasCompleto=g=>!!g.coordenadas;
- return {victoria,libre,autorDisponible,atlasCompleto,recibidor,station,interaction,distanciaCoches,fachada,coches,estudio,disco,globo,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,pair,spots}
+ return {victoria,libre,autorDisponible,atlasCompleto,saleDelSalon,recibidor,station,interaction,distanciaCoches,fachada,coches,estudio,disco,globo,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,pair,spots}
 })();
 if(typeof module!=='undefined')module.exports=Noche;

@@ -93,8 +93,8 @@
     $('verLuna').hidden=!receta;
     $('quitar').hidden=f==='numeros';
     $('alternar').hidden=!(ambas||luna&&superpuestas);
-    $('alternar').querySelector('span').textContent=ambas?'Ver dibujos':'Ver números';
-    $('alternar').querySelector('use').setAttribute('href',ambas?'#astros':'#capas');
+    $('alternar').querySelector('span').textContent=ambas?'Solo la azul':'Superponer';
+    $('alternar').querySelector('use').setAttribute('href',ambas?'#luna':'#capas');
     $('probar').hidden=!(luna||ambas);
     $('probar').className=superpuestas?'oro':'oscuro';
     $('receta').hidden=receta||luna&&!superpuestas;
@@ -295,5 +295,10 @@
     animacion?.(t);escena.pintar(m);
   }
   reiniciar();
+  if(atlas&&new URLSearchParams(location.search).has('juntas')){
+    Object.assign(m,{tiempo:5,zoom:1,papel:1,receta:1});
+    superpuestas=true;
+    cambiar('juntas');escena.pintar(m);
+  }
   requestAnimationFrame(pintar);
 })();

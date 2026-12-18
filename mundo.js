@@ -475,6 +475,16 @@ function kitten(other=false){
   }
   rib.rotation.x+=hit*.16
  }
+ function escuchar(t,lado){
+   // La oreja más próxima reacciona antes de que gire la cabeza.
+   const alerta=ease(0,.15,t)*(1-ease(.78,1.34,t));
+   skull.rotation.y+=lado*.93*alerta*(1-ease(.23,.82,t));
+   skull.rotation.x-=.19*alerta;
+   for(const [i,oreja] of earParts.entries()){
+     const u=t-((i?1:-1)===lado?0:.08);
+     oreja.rotation.x+=.43*ease(0,.12,u)*(1-ease(.13,.41,u))-.19*alerta
+   }
+ }
  function vigilar(x,y,salto,t,sacudida=0){
    skull.rotation.y=x;
    skull.rotation.x=y;
@@ -543,7 +553,7 @@ function kitten(other=false){
      g.rotation.y=(j?.11:.75)+.107*sin(5*t-j*.34)
    }
  }
- return {base,animate,descansar,chase,reactToName,vigilar,pedir,planear,atrapar}
+ return {base,animate,descansar,chase,reactToName,escuchar,vigilar,pedir,planear,atrapar}
 }
 const {recibidor}=Noche;
 const X=2.2,Z=Noche.fachada,obstacles=[],walls=[],sparks3=[],floating=[],balls=[],glows=[],occlusion=[];
@@ -1371,6 +1381,38 @@ function support(){
  const s=state;return floorAt(s.x,s.y,s.z,.052)
 }
 const escalaPlaton=.85, radioPaso=.114*escalaPlaton;
+// La pista usa el mismo reloj que la marcha. Se pausa con el menú y
+// no puede reaparecer por mantener el joystick hacia el pasillo.
+let avisoSalida=null,retenido=false;
+function detenerSalida(){
+ const s=state;
+ s.vx=s.vz=0;focus=intentoSalto=null;
+ if(retenido)return;
+ retenido=true;
+ if(avisoSalida)return;
+ const insiste=!!g.comentarios?.umbral;
+ const destino=atan2(Palomar.punto.x-s.x,Palomar.punto.z-s.z);
+ avisoSalida={t:0,insiste,voz:Platon.puerta(insiste),inicio:s.angle,
+   giro:turn(s.angle,destino,1)-s.angle,sonido:insiste?.1:.77};
+ stash()
+}
+function esperarPalomas(dt){
+ const a=avisoSalida;
+ if(!a)return false;
+ const antes=a.t;
+ a.t+=dt;
+ if(antes<a.sonido&&a.t>=a.sonido)aleteoPalomas();
+ if(!a.insiste&&antes<1.6&&a.t>=1.6)a.voz.mirar();
+ if(a.t>=(a.insiste?2.45:4.85)){
+   a.voz.cerrar();avisoSalida=null;return false
+ }
+ const giro=a.t-a.sonido;
+ if(giro<.96){
+   state.angle=a.inicio+a.giro*(motion?ease(.18,.94,giro):Number(giro>=.3));
+   return true
+ }
+ return false
+}
 function walk(dx,dz){
  const s=state;
  for(let axis of ['x','z']){
@@ -1382,12 +1424,17 @@ function walk(dx,dz){
    }
    ok=false;break
   }
-  if(ok&&Noche.transitable(nx,nz)&&(roaming||nz>=-Z+.21)){s.x=nx;s.z=nz}
+  if(ok&&Noche.transitable(nx,nz)&&(roaming||nz>=-Z+.21)){
+   if(esperarEnSalon&&!g.mensajera&&Noche.saleDelSalon(nx,s.z,nz)){
+     detenerSalida();return
+   }
+   s.x=nx;s.z=nz
+  }
  }
 }
 let intentoSalto=null,fallosSalto=0,ultimoFallo=-Infinity;
 function jump(){
- if(!enabled||mode!=='play'||dialog.open||guiding||advancing)return;
+ if(retenido||!enabled||mode!=='play'||dialog.open||guiding||advancing)return;
  const s=state;
  if(!s.ground&&!(roaming&&s.vy<.8&&s.y<1.38))return;
  if(s.ground)intentoSalto={x:s.x,y:s.y,z:s.z};
@@ -1431,6 +1478,8 @@ function movement(dt){
  const referencia=referenciaMando(x,z);
  const cy=cos(referencia),sy=sin(referencia),rate=keys.has('ShiftLeft')?3.56:1.93;
  let ax=(x*cy+z*sy)*rate,az=(z*cy-x*sy)*rate;
+ if(az>=-.08||abs(ax)>-az)retenido=false;
+ if(esperarPalomas(dt)||retenido){ax=az=0;focus=null}
  if(focus){
   const f=focus;f.time-=dt;
   const vx=f.x-s.x,vz=f.z-s.z;
@@ -2451,7 +2500,10 @@ function render(now){
  if(mode==='tray'){s.x=.722;s.z=-1.864;s.y=.571}
  const realSpeed=hypot(s.vx,s.vz),title=mode==='menu'||mode==='eyes';
  cat.base.position.set(s.x,s.y-.024*landing,s.z);cat.base.rotation.y=title?.57:mix(s.angle,.57,coverT);
- cat.animate(clock,dt,title?0:realSpeed,s.vy,title||exhibit||mode==='found'||coverT>.68,petting);
+ const escucha=avisoSalida?avisoSalida.t-avisoSalida.sonido:-1;
+ const pasos=motion&&escucha>.18&&escucha<.94?1.06*sin(PI*(escucha-.18)/.76):0;
+ cat.animate(clock,dt,title?0:max(realSpeed,pasos),s.vy,title||exhibit||mode==='found'||coverT>.68,petting);
+ if(motion&&escucha>=0&&escucha<1.34)cat.escuchar(escucha,Math.sign(avisoSalida.giro));
  if(mode==='play'&&!despertar)reposo(min(.25,frameTime),realSpeed);
  ballShadow.position.set(s.x,support()+.009,s.z);friend.base.visible=friendShadow.visible=mode==='play';ballShadow.rotation.y=cat.base.rotation.y;ballShadow.scale.setScalar(cat.base.scale.x*(1.11-.27*sat(s.y-support())));
  if(mode==='carta'&&chapter===2){
@@ -2598,6 +2650,7 @@ function start(kind,num=0,desdeArriba=false){
      document.body.classList.remove('despertando');
      document.body.style.removeProperty('--apertura')
    }
+   avisoSalida?.voz.cerrar();avisoSalida=null;retenido=false;
    if(unbind){unbind();unbind=null}
    if(mode==='viaje'){
      scene3.add(cat.base);cat.base.scale.setScalar(1);cat.base.rotation.set(0,0,0,'XYZ');

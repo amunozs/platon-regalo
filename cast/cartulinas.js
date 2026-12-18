@@ -8,6 +8,14 @@ const Cartulinas=(()=>{
     {x: 1,y: 1,puesto:3},
     {x: 0,y: 2,puesto:1}
   ];
+  // La lámina crema muestra dos candidatos diferentes por puesto. La azul solo
+  // descubre las cuatro ventanas válidas, sin marcar su orden.
+  const receta=[...ventanas,
+    {x:-1,y:-2,puesto:4},
+    {x: 2,y: 0,puesto:3},
+    {x:-1,y: 1,puesto:1},
+    {x: 2,y: 2,puesto:2}
+  ].sort((a,b)=>a.y-b.y||a.x-b.x);
   const versos=['Cuatro estrellas brillan en el cielo.','La quinta viaja con Alonso,','entre su coche y el asfalto.'];
   function dibujos(atlas){
     return ventanas.map(({x,y})=>atlas.tabla[y+2][x+2]);
@@ -18,9 +26,9 @@ const Cartulinas=(()=>{
     return secuencia.join('')+atlas.bajo;
   }
   function describir(fase,atlas){
-    const orden=ventanas.map(v=>v.puesto).join(', ')+'.';
-    if(fase==='receta')return 'Pollo al chilindrón. '+versos.join(' ')+' De arriba abajo, '+orden;
-    if(fase==='juntas')return 'Cartulinas superpuestas. De arriba abajo, '+orden;
+    const pares=lista=>lista.map(({x,y,puesto})=>puesto+' con '+atlas.nombre(atlas.tabla[y+2][x+2])).join(', ')+'.';
+    if(fase==='receta')return 'Pollo al chilindrón. '+versos.join(' ')+' Ocho ventanas. '+pares(receta);
+    if(fase==='juntas')return 'Las dos cartulinas sobre la tele. De arriba abajo, '+pares(ventanas);
     return 'Cartulina de la Luna. De arriba abajo, '+dibujos(atlas).map(atlas.nombre).join(', ')+'.';
   }
 
@@ -32,7 +40,7 @@ const Cartulinas=(()=>{
     c.scale(1.2,1.2);
     const tinta=clara?'#183358':'#ffe6ad',fino=clara?'#976032':'#e5b975';
     const base=clara?'#ffedcb':'#0f1934';
-    const huecos=ventanas.map(({x,y,puesto})=>[500+x*paso*1000,500+y*paso*1000,puesto]);
+    const huecos=(clara?receta:ventanas).map(({x,y,puesto})=>[500+x*paso*1000,500+y*paso*1000,puesto]);
     let semilla=183;
     const azar=()=>((semilla=(Math.imul(1664525,semilla)+1013904223)>>>0)/4294967296);
     function trazo(ruta,color,grosor=2){
@@ -78,7 +86,7 @@ const Cartulinas=(()=>{
     for(let i=0;i<310;i++){
       const x=45+azar()*910,y=47+azar()*844;
       if(huecos.some(([u,v])=>Math.hypot(u-x,v-y)<94)||Math.hypot(500-x,82-y)<98)continue;
-      if(clara&&x<940&&y>168&&y<402)continue;
+      if(clara&&x<940&&y>192&&y<399)continue;
       c.globalAlpha=.38+azar()*.5;
       if(azar()<.12)estrella(x,y,5+azar()*12,oro);
       else disco(x,y,1+azar()*2.5,fino);
@@ -96,7 +104,7 @@ const Cartulinas=(()=>{
       trazo('M625 '+(924+i*11)+' Q790 '+(883+i*11)+' 999 '+(908+i*11),oro,1.5);
     }
     c.globalAlpha=1;
-    c.translate(179,852);
+    c.translate(clara?137:155,852);c.scale(.81,.81);
     // Cola curvada, orejas, perfil y pecho blanco de Platón.
     const pelo='#0b1121';
     trazo('M-16 -23C-66 37 -139 -27 -102 -62C-94 -71 -79 -68 -82 -57',oro,23);
@@ -105,7 +113,7 @@ const Cartulinas=(()=>{
     forma(gato,pelo);trazo(gato,oro,3.8);
     forma('M30 -148Q53 -124 42 -88Q29 -107 14 -115L1 -141L10 -131L12 -150Q21 -145 30 -148M16 -14Q32 -25 36 -6H15M41 -13Q49 -17 53 -8L41 -7', '#fff0d3');
     trazo('M-27 -82Q9 -96 3 -57Q-1 -29 18 -13M26 -69L23 -18',oro,2.6);
-    disco(28,-183,4,'#a6d9fc');estrella(106,-261,22,oro);
+    disco(28,-183,4,'#a6d9fc');estrella(85,-298,20,oro);
     c.restore();
     // Filetes y esquinas comunes. La luna es siempre el borde superior.
     c.strokeStyle=oro;c.lineWidth=3.5;c.strokeRect(22,22,956,956);
@@ -119,16 +127,16 @@ const Cartulinas=(()=>{
     c.save();c.translate(500,87);
     for(const lado of [-1,1]){
       c.save();c.scale(lado,1);
-      trazo('M88 0H147M182 0H244',oro,2.5);
-      estrella(164,0,16,oro);disco(254,0,4,oro);c.restore();
+      trazo('M88 0H164',oro,2.5);
+      estrella(164,0,16,oro);c.restore();
     }
     disco(0,0,74,base);aro(0,0,68,oro,2.5);
     forma('M-2 -50A50 50 0 1 0 45 21A44 44 0 1 1 -2 -50',oro);
     estrella(22,-17,21,oro);estrella(41,-35,7,oro);c.restore();
     if(clara){
-      c.fillStyle=tinta;c.textAlign='center';c.font='58px Mano, Georgia, serif';
-      versos.forEach((linea,i)=>c.fillText(linea,500,241+i*70,i?795:674));
-      trazo('M404 424H479M521 424H596',fino,2);
+      c.fillStyle=tinta;c.textAlign='center';c.font='54px Mano, Georgia, serif';
+      versos.forEach((linea,i)=>c.fillText(linea,500,268+i*59,i?795:655));
+      trazo('M420 424H479M521 424H580',fino,2);
       estrella(500,424,15,fino);
     }else{
       // Constelación decorativa grabada fuera de los cuatro recortes.
@@ -141,17 +149,34 @@ const Cartulinas=(()=>{
         else estrella(x,y,15,oro);
       }
     }
+    // La Luna recorta la silueta de una insignia. Su cola deja ver la
+    // cinta numerada de la receta. El hueco interior solo descubre el cielo.
+    // 1 unidad = 0,12 mm. Se conservan 1,44 mm de margen a cada lado
+    // del octágono y la cinta termina antes del dibujo vecino de la tele.
+    const ventana='M-46 -66H46L66 -46V46L46 66H-46L-66 46V-46Z';
+    const insignia='M-127 -46H-82L-50 -78H50L78 -50V50L50 78H-50L-82 46H-127L-118 0Z';
+    const corte=new Path2D(clara?ventana:insignia);
+    const cinta=c.createLinearGradient(0,-50,0,50);
+    ['#bf7b2c','#ffe4a3','#fff1c8','#f4c679','#be782c'].forEach((v,i)=>cinta.addColorStop(i/4,v));
     for(const [x,y,n] of huecos){
-      aro(x,y,77,oro,3);
+      c.save();c.translate(x,y);
       if(clara){
-        disco(x,y,70,'#193355');aro(x,y,60,oro,2.8);
-        c.fillStyle='#ffdf98';c.textAlign='center';c.font='86px Fra,Georgia,serif';
+        // El dorado rebasa el corte exterior para admitir pequeños desajustes.
+        trazo(insignia,tinta,13);
+        forma(insignia,cinta);trazo(insignia,cinta,5);
+        trazo(ventana,tinta,17);
+        trazo(ventana,'#e1ac55',7);
+        trazo('M-118 -36H-81M-118 36H-81','#8f5221',2);
+        c.fillStyle='#0f1d3a';c.textAlign='center';c.font='bold 52px Arial, sans-serif';
         const m=c.measureText(n);
-        c.fillText(n,x+(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,y+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
+        c.fillText(n,-94+(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,
+          (m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
       }else{
-        aro(x,y,68,oro,3.8);
-        c.save();c.globalCompositeOperation='destination-out';disco(x,y,66,'#000');c.restore();
+        trazo(insignia,oro,17);
+        trazo(insignia,'#111e39',13);
+        trazo(insignia,oro,6);
       }
+      c.globalCompositeOperation='destination-out';c.fill(corte);c.restore();
     }
     return lienzo;
   }
@@ -159,7 +184,7 @@ const Cartulinas=(()=>{
     let receta;
     const hojas={luna:lamina(false,paso),get receta(){return receta??=lamina(true,paso)}};
     const lista=()=>{receta=lamina(true,paso)};
-    Promise.all(['58px Mano','86px Fra'].map(f=>document.fonts.load(f))).then(lista,lista);
+    document.fonts.load('54px Mano').then(lista,lista);
     return hojas;
   }
   return {crear,clave,describir};
