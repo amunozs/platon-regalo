@@ -207,3 +207,80 @@ body:has(.gp[data-fase=parrilla]) #dust{visibility:hidden}
 @media(prefers-reduced-motion:reduce){
  #gpEmision.aerea .gpTitulo,.gpFicha,.gp[data-fase=parrilla] #gpOrden li{animation:none}
 }
+
+/* Gráfica de carrera: rótulos propios del GP, con la marca indicada en la referencia. */
+#gpMarca{
+ position:absolute;z-index:4;pointer-events:none;top:var(--top);left:50%;translate:-50% 0;
+ height:44px;width:clamp(83px,15vw,160px);display:grid;place-items:center;
+ padding:8px 10px;background:#08080be8;border-bottom:2px solid #ec160e;
+ border-radius:2px 2px 8px 8px;
+}
+#gpMarca img{display:block;width:100%;height:auto;mix-blend-mode:screen}
+#gpEmision{background:linear-gradient(#05060d57,transparent 27%,transparent 48%,#07080fba)}
+#gpEmision.aerea{background:linear-gradient(#05060eaa,transparent 30%,transparent 50%,#08080dd9)}
+.gpTitulo small:after,.gpTitulo small:before{background:#e82117}
+#gpPiloto{
+ --metal:#fff;position:absolute;top:62%;bottom:auto;left:50%;translate:-50% 0;
+ width:min(92vw,490px);
+}
+.gpFicha{
+ --brillo:#fff;position:relative;display:grid;grid-template-columns:22% minmax(0,1fr);
+ gap:0;align-items:stretch;padding:0;overflow:hidden;
+ background:linear-gradient(112deg,#25262d 0 22%,#16171c 22.2%,#101116 100%);
+ border:0;border-left:5px solid var(--equipo);border-bottom:2px solid #e5251e;
+ border-radius:3px 14px 3px 3px;box-shadow:0 12px 32px #0008;
+}
+.gpFicha.pole{--brillo:#ffd66b;border-bottom-color:#ffd66b;box-shadow:0 0 22px #ffc3424a,0 12px 32px #0008}
+.gpFicha.plata{--brillo:#d8e3f0;border-bottom-color:#d8e3f0;box-shadow:0 0 18px #b4c9e042,0 12px 32px #0008}
+.gpPos{align-content:center;color:var(--brillo);font:italic 950 clamp(34px,10.5vw,53px)/1 Arial,sans-serif;letter-spacing:-.06em;gap:3px}
+.gpPos span{font:800 11px/1 Nun,system-ui,sans-serif;letter-spacing:.13em}
+.gpPos:after{width:24px;height:4px;background:var(--brillo);transform:skewX(-11deg);opacity:.85}
+.gpIdentidad{min-width:0;padding:clamp(10px,1.8dvh,17px) clamp(10px,3vw,20px)}
+.gpFicha small{color:#f5f5f6;gap:7px;letter-spacing:.12em;font-size:clamp(12px,3.8vw,16px)}
+.gpFicha strong{
+ color:var(--brillo);display:block;white-space:nowrap;line-height:1;
+ font:italic 950 clamp(22px,7vw,39px)/1.08 Arial,sans-serif;letter-spacing:-.045em;margin-top:3px;
+}
+.gpFicha.pole strong,.gpFicha.plata strong{color:var(--brillo);background:linear-gradient(174deg,#fffbe9 0%,var(--brillo) 38%,var(--brillo) 58%,#fff 88%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.gpDistincion{display:inline-block;margin-bottom:6px;color:var(--brillo);font:900 clamp(11px,3.1vw,15px)/1.1 Nun,system-ui,sans-serif;letter-spacing:.16em}
+.gpEquipo{display:block;color:#b9bac3;font:800 clamp(10px,3vw,13px)/1.1 Nun,system-ui,sans-serif;letter-spacing:.12em;margin-top:7px}
+#gpOrden{
+ gap:2px;padding:4px 0 0;border-top:2px solid #e5251e;
+ background:#0b0c11bf;border-radius:0 5px 5px 0;
+}
+#gpOrden li{background:linear-gradient(100deg,#18191e,#101117e8);border-radius:0;gap:7px;padding-right:10px}
+#gpOrden li b{font-style:italic;border-right:4px solid var(--equipo);width:29px;font-size:1.04em}
+#gpOrden li.renault{background:linear-gradient(90deg,#ffcf47,#e5af30);color:#101117}
+.gp[data-fase=parrilla] #gpOrden li.pole{color:#ffd66b}
+.gp[data-fase=parrilla] #gpOrden li.plata{color:#d8e3f0}
+.gp[data-fase=parrilla] #gpOrden li.actual{box-shadow:inset 0 0 0 1px currentColor}
+#gpMarcador{background:#101116ef;border:0;border-top:2px solid #e5251e;border-radius:2px 9px 2px 2px}
+#gpMarcador span{color:#e5e5ea}
+.gp[data-fase=telemetria]{background:radial-gradient(ellipse at 70% 8%,#24262f,#101116 62%)}
+.gpLectura{background:#14151b;border-color:#42434a;border-top-color:#e5251e}
+.gpTraza{color:#ffdc65;opacity:.85;background:linear-gradient(#88889428 1px,transparent 1px),linear-gradient(90deg,#88889422 1px,transparent 1px);background-size:10% 25%;mask-image:linear-gradient(#000 75%,transparent)}
+.gpDatos header span{color:#d6d7dc}
+
+@media(orientation:landscape){
+ #gpPiloto{top:57%;left:auto;right:4%;translate:none;width:min(42vw,520px)}
+ .gpFicha strong{font-size:clamp(19px,3.25vw,52px)}
+ .gpFicha small{font-size:clamp(11px,1.15vw,17px)}
+ .gpPos{font-size:clamp(30px,5vw,66px)}
+ .gpDistincion{font-size:clamp(10px,1.1vw,16px)}
+ .gpIdentidad{padding:clamp(8px,1.7dvh,17px) clamp(8px,1.5vw,23px)}
+ .gpEquipo{font-size:clamp(10px,1vw,14px)}
+ #gpOrden li{font-size:clamp(11px,1.25vw,18px);min-height:clamp(20px,3.45dvh,35px)}
+}
+@media(min-width:1000px) and (orientation:landscape){
+ #gpMarca{height:clamp(44px,6dvh,68px);width:clamp(132px,12vw,200px)}
+ #gpOrden li span{display:none}
+ #gpOrden li strong{display:block;font-weight:800;text-transform:uppercase}
+ #gpOrden li i{display:inline-grid;margin-left:auto}
+}
+@media(max-height:400px) and (orientation:landscape){
+ #gpPiloto{top:55%}
+ .gpIdentidad{padding-block:7px}
+ .gpDistincion{margin-bottom:3px}
+ .gpEquipo{margin-top:4px}
+ #gpOrden li{min-height:17px}
+}

@@ -31,6 +31,7 @@ function premio(){
        <i class="gpChispa"></i><i class="gpChispa"></i>
      </div>
    </div>
+   <div id="gpMarca" hidden><img src="f1-logo.webp?v=fa4ffd795c2a" alt="F1"></div>
    <nav class="goSalon">${circle('discWalk','back','Volver al estudio')}</nav>
    <div id="garaje" hidden>
     <article id="gpCabina" aria-label="Volante de Fernando Alonso">
@@ -51,7 +52,7 @@ function premio(){
    </div>
    <div id="gpPanel" hidden></div></section>`;
  const root=$('.gp'),panel=$('#gpPanel'),mandos=$('#gpMandos'),marcador=$('#gpMarcador');
- const puesto=$('#puesto'),vuelta=$('#vuelta');
+ const puesto=$('#puesto'),vuelta=$('#vuelta'),marca=$('#gpMarca');
  g.juntoACoches=true;save();
  let fase='vuelo',cabina,motor,soporte,origen,cam,visor,circuito,pista,p,oscilador,volumen;
  let tiempo=0,celebracion=0,resto=0,cuenta=0,luces=0,ultimo=0;
@@ -61,6 +62,7 @@ function premio(){
    fase=root.dataset.fase=f;
    if(f!=='volante'&&cabina){cabina.cerrar();cabina=null}
    emision.hidden=f!=='parrilla';
+   marca.hidden=!['previa','parrilla','luces','carrera','fin','telemetria'].includes(f);
    tabla.hidden=!['luces','carrera'].includes(f);
    if(!conTema())tema?.pause();
    panel.hidden=!['previa','fin','telemetria'].includes(f);
@@ -235,6 +237,7 @@ function premio(){
    fila.style.setProperty('--equipo',color(piloto));
    fila.innerHTML=`<b>${i+1}</b><span>${piloto.sigla}</span><strong>${piloto.apellido}</strong>${bandera(piloto)}`;
    if(piloto===Parrilla.alonso)fila.classList.add('renault');
+   if(i<2)fila.classList.add(i===0?'pole':'plata');
    tabla.appendChild(fila);
    return fila
  });
@@ -264,10 +267,14 @@ function premio(){
      f.style.order=j
    });
    nombre.style.setProperty('--equipo',color(piloto));
-   nombre.innerHTML=`<div class="gpFicha">
-     <b class="gpPos">${String(i+1).padStart(2,'0')}</b>
-     <div><small>${bandera(piloto)}${piloto.nombre}</small><strong>${piloto.apellido}</strong></div>
-     <span>${piloto.equipo}</span></div>`;
+   nombre.innerHTML=`<div class="gpFicha ${i===0?'pole':i===1?'plata':''}">
+     <b class="gpPos"><span>P</span>${i+1}</b>
+     <div class="gpIdentidad">
+       ${i<2?`<span class="gpDistincion">${i===0?'Pole position':'Primera fila'}</span>`:''}
+       <small>${bandera(piloto)}${piloto.nombre}</small>
+       <strong>${piloto.apellido}</strong>
+       <span class="gpEquipo">${piloto.equipo}</span>
+     </div></div>`;
    tone(55+(filas.length-1-i)*2,.24,.055)
  }
  function presentar(dt,w,h,c){
