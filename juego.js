@@ -295,12 +295,17 @@ function mostrarGesto(){
 }
 function drawHUD(){
  const target=objetivoMiau();
+ const hecho=T.resuelto(g,target);
+ const parcial=target==='vision'&&!hecho&&(T.resuelto(g,'cristo')||T.resuelto(g,'robot'));
+ const nombre=nombresMiau[target]||'';
  const button=$('#miaow'),badge=button.querySelector('b');
  button.classList.toggle('call',!!target);
- button.setAttribute('aria-label',target?'¡Miau! · '+nombresMiau[target]:'Miau');
+ button.classList.toggle('resuelto',hecho);
+ const estado=hecho?' · Puzle resuelto':parcial?' · 1 de 2 resueltos':'';
+ button.setAttribute('aria-label',target?'¡Miau! · '+nombre+estado:'Miau');
  button.querySelector('span').textContent=target?'¡Miau!':'Miau';
  badge.hidden=!target;
- badge.textContent=nombresMiau[target]||'';
+ badge.textContent=nombre+(parcial?' · 1/2':'');
  mostrarGesto()
 }
 let galleryView=0;

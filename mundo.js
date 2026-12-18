@@ -1311,7 +1311,7 @@ function accionesCercanas(dt){
 function trailOverlay(c,project){
  c.save();
  c.globalAlpha=1;c.globalCompositeOperation='source-over';c.textAlign='center';c.textBaseline='middle';
-  if(nearStation==='mascara'&&!Noche.libre(g)&&!wide&&cam.position.x>recibidor.kleeX){
+  if(nearStation==='mascara'&&!Noche.resuelto(g,'mascara')&&!wide&&cam.position.x>recibidor.kleeX){
     const [x,y,r]=project(vec(recibidor.kleeX+.022,1.58,recibidor.kleeZ));
     if(r<=0||x<40||x>W-40||y<0||y>H){c.restore();return}
     const px=sat(x,60,W-60);
@@ -2174,10 +2174,37 @@ function tickToys(dt){
  friend.animate(clock+.76,dt,l>=1?0:.78,0,false,0);
  friendShadow.position.set(npc.x,.008,npc.z+rodeo);friendShadow.rotation.y=npc.a
 }
+// La huella conserva un tamaño legible aunque cambie la distancia a la cámara.
+function huellaResuelta(c,x,y,radio){
+ c.save();c.translate(x,y);c.scale(radio/20,radio/20);
+ c.globalAlpha=1;
+ c.beginPath();c.arc(0,0,19,0,TAU);
+ c.fillStyle='#111b2e';c.fill();
+ c.lineWidth=3.5;c.strokeStyle='#251a1acc';c.stroke();
+ const oro=c.createLinearGradient(0,-18,0,18);
+ oro.addColorStop(0,'#fff6c4');oro.addColorStop(.65,'#ffd477');oro.addColorStop(1,'#eaa34b');
+ c.lineWidth=1.6;c.strokeStyle=oro;c.stroke();
+ c.fillStyle=oro;
+ for(const lado of [-1,1]){
+   c.beginPath();
+   c.ellipse(lado*10.4,-3.6,2.9,4.1,lado*.42,0,TAU);
+   c.ellipse(lado*3.9,-9.6,3,4.4,lado*.17,0,TAU);
+   c.fill()
+ }
+ c.beginPath();c.moveTo(0,-3);
+ c.bezierCurveTo(-4,-3,-10,5,-10,8);
+ c.bezierCurveTo(-10,15,-4,11,0,11);
+ c.bezierCurveTo(4,11,10,15,10,8);
+ c.bezierCurveTo(10,5,4,-3,0,-3);c.fill();
+ c.strokeStyle='#151d30';c.lineWidth=2.5;
+ c.beginPath();c.moveTo(-4.3,5.6);c.lineTo(-1.3,8.4);c.lineTo(4.4,2.4);c.stroke();
+ c.restore()
+}
 // Cada trazo se proyecta desde el objeto, incluso al girar la cámara a mano.
 function iluminarObjetivo(c,project,halo,star,W,H){
  const id=despertar?'found':objetivoMiau();
  if(!id||guiding||advancing||dialog.open)return;
+ const hecho=!despertar&&Noche.resuelto(g,id);
  const t=motion?(despertar?tiempoOjos:clock):0;
  const pulso=.5+.5*cos(t*3.7);
  const fuerza=despertar?ease(1.46,1.71,t)*(1-ease(3.2,4.59,t)):.82+.18*pulso;
@@ -2189,6 +2216,14 @@ function iluminarObjetivo(c,project,halo,star,W,H){
    visible=true;return true
  }
  c.save();c.lineJoin=c.lineCap='round';c.globalCompositeOperation='source-over';
+ function sello(p,lado=0){
+   const [u,v,r]=punto(p);
+   if(!dentro(u,v,r))return;
+   const radio=sat(r*.115,18,23);
+   const x=sat(u+lado*radio,radio+3,W-radio-3),y=sat(v,radio+3,H-radio-3);
+   halo(x,y,radio*1.95,'#ffb537',.56);
+   huellaResuelta(c,x,y,radio)
+ }
  function luz(p,radio,alpha,destello=0){
    const [x,y,r]=punto(p);
    if(!dentro(x,y,r))return;
@@ -2225,7 +2260,18 @@ function iluminarObjetivo(c,project,halo,star,W,H){
      luz(a.map((v,j)=>mix(v,b[j],(t*.38+.21*i)%1)),w*.18,.7,.9)
    }
  }
- if(id==='found'&&gpu&&c===fxc){
+ if(id==='vision'){
+   // Cada sello pertenece a su cuadro, incluso cuando sólo se ha abierto uno.
+   if(Noche.resuelto(g,'cristo'))sello([2.115,2.18,-.045],-1);
+   else marco(2.115,2.148,.027,.154,.217);
+   if(Noche.resuelto(g,'robot'))sello([2.115,1.63,.664]);
+   else marco(2.115,2.061,.664,.643,.97)
+ }else if(hecho){
+   if(id==='premio')sello([5.38,2.03,1.75]);
+   else if(id==='vinyl')sello([4.017,1.62,-2.574]);
+   else if(id==='mascara')sello([recibidor.kleeX+.004,1.29,recibidor.kleeZ]);
+   else sello(intereses[id])
+ }else if(id==='found'&&gpu&&c===fxc){
    // La luz se ha dibujado en la propia estantería. Aquí solo queda la
    // indicación lateral para cuando la cámara manual apunta a otro lado.
    for(const x of [.05,1.1,2.16])for(const y of [.13,1.4,2.65])dentro(...punto([x,y,-2.8]))
@@ -2250,9 +2296,6 @@ function iluminarObjetivo(c,project,halo,star,W,H){
        filo([[x-.09,y+.002,-2.8],[x,y+.003,-2.8]],1,1.6)
      }
    }
- }else if(id==='vision'){
-   marco(2.115,2.061,.664,.643,.97);
-   marco(2.115,1.817,.027,.307,.456)
  }else if(id==='mascara'){
    const x=recibidor.kleeX+.004,z=recibidor.kleeZ;
    marco(x,1.74,z,.768,1.04);
@@ -2289,7 +2332,12 @@ function iluminarObjetivo(c,project,halo,star,W,H){
    const ang=atan2(dy,dx),a=cos(ang),b=sin(ang);
    const d=min((W*.5-29)/max(abs(a),.001),(H*.5-80)/max(abs(b),.001));
    c.globalAlpha=1;c.globalCompositeOperation='source-over';
-   c.translate(W/2+a*d,H/2+b*d);c.rotate(ang);
+   c.translate(W/2+a*d,H/2+b*d);
+   if(hecho){
+     huellaResuelta(c,0,0,16);
+     c.restore();return
+   }
+   c.rotate(ang);
    c.fillStyle='#072532e6';c.strokeStyle='#8deaff';c.lineWidth=1.5;
    c.beginPath();c.arc(0,0,15,0,TAU);c.fill();c.stroke();
    c.fillStyle='#77dfff';c.translate(2*pulso-1,0);
@@ -2301,7 +2349,8 @@ function iluminarObjetivo(c,project,halo,star,W,H){
 let iluminacion;
 function actualizarBaldas(){
  if(!gpu)return;
- const activa=mode==='play'&&!castRoom&&(despertar?chapter==='sofa'&&motion:objetivoMiau()==='found');
+ const activa=mode==='play'&&!castRoom&&(despertar?chapter==='sofa'&&motion:
+   objetivoMiau()==='found'&&!Noche.resuelto(g,'found'));
  if(activa&&!iluminacion){
    const lienzo=document.createElement('canvas');
    lienzo.width=400;lienzo.height=512;

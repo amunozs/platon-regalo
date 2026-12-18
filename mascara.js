@@ -198,6 +198,9 @@ function mascara(){
       lineas[frase].classList.add('dicha');
       tone(notas[frase],1.2,.073);
       frase++;
+      if(musica&&!libre&&frase===lineas.length&&!g.pistaHuidizo){
+        g.pistaHuidizo=true;save()
+      }
     }
   }
   frame=requestAnimationFrame(animar);

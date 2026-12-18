@@ -126,6 +126,22 @@ const Noche=(()=>{
  // Los lectores que ya habían identificado a Dante conservan su avance.
  const autorDisponible=g=>!!(g.carroVisto||g.chosen||g.coordenadas);
  const atlasCompleto=g=>!!g.coordenadas;
- return {victoria,libre,autorDisponible,atlasCompleto,saleDelSalon,recibidor,station,interaction,distanciaCoches,fachada,coches,estudio,disco,globo,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,pair,spots}
+ // El botón y la señal sobre el objeto comparten el progreso. Entrar o
+ // desbloquear una escena no basta si aún queda una prueba en ella.
+ function resuelto(g,id){
+   switch(id){
+     case 'balcon':return !!g.mensajera;
+     case 'vinyl':return !!(g.vinilo||g.discoLeido||g.comentarios?.disco);
+     case 'mascara':return !!g.pistaHuidizo||libre(g);
+     case 'premio':return victoria(g);
+     case 'cristo':return !!g.sellos?.[0];
+     case 'robot':return libre(g);
+     case 'vision':return resuelto(g,'cristo')&&resuelto(g,'robot');
+     case 'found':return atlasCompleto(g);
+     case 'globo':return !!g.completed;
+     default:return false
+   }
+ }
+ return {resuelto,victoria,libre,autorDisponible,atlasCompleto,saleDelSalon,recibidor,station,interaction,distanciaCoches,fachada,coches,estudio,disco,globo,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,pair,spots}
 })();
 if(typeof module!=='undefined')module.exports=Noche;

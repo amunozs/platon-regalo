@@ -346,7 +346,7 @@ function vinyl(){
     capa.style.setProperty('--escala',destino.width/(caja.width*.97));
     animacion=setTimeout(()=>{
       capa.remove();mandos.style.visibility='';
-      g.vinilo=true;
+      g.vinilo=true;g.discoLeido=true;
       save();
       Disco.elegir(0,0);
       cargado();
