@@ -3115,5 +3115,5 @@ function start(kind,num=0,desdeArriba=false){
  }
 }
 function caress(){petting=1;purr()}
-return {start,caress,stash,guide,setMap,cambiarCamara,get automatica(){return automatica},get cenital(){return wide}}
+return {start,caress,stash,guide,setMap,cambiarCamara,get paseando(){return mode==='play'&&!despertar&&!guiding&&!avisoSalida&&enabled},get automatica(){return automatica},get cenital(){return wide}}
 })();

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1125">
+<meta name="robots" content="noindex,nofollow">
+<title>Mando de Platón · Noche de Reyes</title>
+<link rel="icon" href="../huella.svg">
+<link rel="stylesheet" href="mando.css?v=c4433cfe04da">
+<script src="../actualizar.js?v=2c55f3d04edb"></script>
+</head>
+<body>
+<main>
+ <header>
+  <div class="marca"><img src="../huella.svg" alt="">Noche de Reyes</div>
+  <button type="button" id="salir" hidden>Salir del mando</button>
+ </header>
+ <h1>Mando de Platón</h1>
+ <div id="conexion" role="status">Preparando Cast…</div>
+ <section>
+  <svg class="sello" viewBox="0 0 124 90" fill="none" aria-hidden="true">
+   <path d="M5 32v12m-5-6h10m106 20v16m-7-8h14M101 4v10m-5-5h10M16 73v6m-3-3h6" stroke="#fdd891" stroke-width="1.8"/>
+   <g transform="rotate(-8,62,47)" stroke="#b57b45" stroke-linejoin="round">
+    <rect x="19" y="19" width="86" height="58" rx="6" fill="#efbc7c"/>
+    <path d="M20 74 61 39 104 74Q103 77 99 77H25Q21 77 20 74" fill="#ffda97"/>
+    <path d="M20 23Q20 19 25 19H99Q104 19 104 23L67 51Q62 55 57 51Z" fill="#fff0c4"/>
+    <circle cx="62" cy="50" r="13" fill="#932c21" stroke="#ce5341" stroke-width="3"/>
+    <path d="M55 47l4 2 3-5 3 5 4-2-2 7H57Z" fill="#ffd595" stroke="none"/>
+   </g>
+  </svg>
+  <h2>Mensaje de Gaspar</h2>
+  <p class="asunto">«Se nos olvidaba una cosa…»</p>
+  <dl>
+   <div><dt>Tiempo de juego</dt><dd id="tiempo">—</dd></div>
+   <div><dt>Disco</dt><dd id="disco">—</dd></div>
+   <div><dt>Mensaje</dt><dd id="estado" aria-live="polite">—</dd></div>
+  </dl>
+  <button type="button" class="principal" id="conectar" disabled>
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M2 7V5a1 1 0 011-1h18a1 1 0 011 1v14a1 1 0 01-1 1h-6M2 10a10 10 0 0110 10M2 15a5 5 0 015 5M2 20h.1"/>
+   </svg>Conectar a la tele
+  </button>
+  <button type="button" class="principal" id="enviar" hidden disabled>Enviar mensaje de Gaspar</button>
+ </section>
+ <p id="ayuda">Cuando el juego ya se vea en la tele, elige el mismo Chromecast.</p>
+</main>
+<script src="mando.js?v=bdb1c0904338"></script>
+</body>
+</html>

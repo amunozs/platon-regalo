@@ -9,7 +9,7 @@ const ensayos={
  mascara:{x:-2.39,y:0,z:-3.86,yaw:Math.PI/2,angle:-Math.PI/2,pitch:.16},
  camara:{x:-.97,y:0,z:-2.09,yaw:.05,angle:Math.PI+.05,pitch:.23},
  plano:T.estudio,mapa:{x:-.55,y:0,z:1.41,yaw:0,angle:Math.PI,pitch:.23},
- estrellas:T.coches,coches:T.coches,globo:T.globo,cascabeles:true,
+ gaspar:T.disco,estrellas:T.coches,coches:T.coches,globo:T.globo,cascabeles:true,
  entrada:{x:3.16,y:0,z:-2.42,yaw:3.26,angle:.118,pitch:.18},
  puerta:{x:2.44,y:0,z:-3.84,yaw:-Math.PI/2,angle:Math.PI/2,pitch:.155},
  libros:{x:.24,y:0,z:-1.19,yaw:-.31,angle:2.86,pitch:.42},
@@ -19,6 +19,7 @@ const ensayos={
  redondo:{x:-.924,y:0,z:-3.32,yaw:.053,angle:Math.PI,pitch:.166}
 };
 const ensayoCielo=test&&rehearsal==='estrellas';
+const ensayoGaspar=test&&rehearsal==='gaspar';
 const ensayoMapa=test&&rehearsal==='mapa';
 const ensayoCarta=test&&rehearsal==='carta';
 const ensayoNariz=test&&rehearsal==='platon';
@@ -202,6 +203,7 @@ function go(name,despertar=false){
  toolBar();
  const screens={reyes:()=>{cleanup=Tele.abrir()},carta,cover,explore:()=>explore(despertar),premio,balcon,vision,mascara,compra,found,vinyl,folio,tray,globo,viaje,ending,room};
  screens[name]();
+ Gaspar.escena();
 }
 
 // La carta aparece al iniciar una partida por primera vez y al empezar una
@@ -405,7 +407,7 @@ function menu(){
  if(scene==='explore')Casa.stash();
  modal(test?'Partida de ensayo':'El teorema de Platón',scene==='explore'?opcionesPaseo():'',
  btn('close','Seguir')+(solucionTemporal?textbtn('resolver','Resolver al instante'):'')+
- (test&&!ensayoCielo&&!ensayoMapa?'':textbtn('tele','Tele del salón'))+textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
+ (test&&!ensayoCielo&&!ensayoMapa&&!ensayoGaspar?'':textbtn('tele','Tele del salón'))+textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
 }
 function askRestart(){modal('¿Volver al principio?','<p>Se borrará el progreso de esta partida en este dispositivo.</p>',btn('new','Empezar de nuevo')+textbtn('close','Cancelar'))}
 function restart(){Disco.reiniciar();g=fresh();destinoCarta='intro';hasSave=false;
@@ -433,6 +435,7 @@ document.addEventListener('click',e=>{
   start(){if(scenePreview&&!ensayoCarta){
     if(rehearsal==='florencia'){go('viaje');return}
     Disco.reiniciar();g=fresh();T.prepare(g);
+    if(ensayoGaspar){probarCorreo();return}
     if(ensayoMapa){probarMapa();return}
     if(ensayoCielo){g.avatar={...T.coches};g.mensajera=true;go('premio');Tele.panel();return}
     if(rehearsal==='compra'){
@@ -455,12 +458,16 @@ document.addEventListener('click',e=>{
  actions[a]?.()
 });
 document.addEventListener('fullscreenchange',toolBar);
+function probarCorreo(){
+ g.avatar={...T.disco};go('explore');Tele.panel()
+}
 function probarMapa(){
  // Muestra los cuatro estados sin leer ni escribir la partida.
  Object.assign(g,{avatar:{...ensayos.mapa},mensajera:true,sellos:[true,false],visitas:{found:1,vision:2,mascara:1,vinyl:2}});
  go('explore');Tele.panel()
 }
 const ensayoCast=scenePreview&&rehearsal==='libros'&&window.frameElement?.platon;
+Gaspar.iniciar();
 if(ensayoCast){
  const css=document.createElement('style');
  css.textContent='#tools,#dust,.topLeft'+(ensayoCast.tv?',.motor>:not(#immersive)':'')+'{display:none!important}';
@@ -471,7 +478,8 @@ if(ensayoCast){
  // El ensayo entra en el mismo volante sin leer ni escribir las partidas.
  g.avatar={...T.coches};g.mensajera=true;
  go('premio');Tele.panel()
-}else if(ensayoMapa)probarMapa();
+}else if(ensayoGaspar)probarCorreo();
+else if(ensayoMapa)probarMapa();
 else if(scenePreview&&rehearsal==='salida'){
  g.avatar={...ensayos.salida};go('explore')
 }else if(ensayoNariz)go('reyes');

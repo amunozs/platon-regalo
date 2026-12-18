@@ -2,7 +2,7 @@
 // La navegación conserva el enlace del QR. Solo la petición a Pages lleva
 // un valor único para evitar tanto la caché HTTP del móvil como la del CDN.
 const base=new URL(self.registration.scope);
-const entradas=new Set(['','index.html','cast/','cast/index.html','cast/directo.html','receiver/','receiver/index.html']);
+const entradas=new Set(['','index.html','mando/','mando/index.html','cast/','cast/index.html','cast/directo.html','receiver/','receiver/index.html']);
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',event=>{

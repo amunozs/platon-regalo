@@ -40,6 +40,16 @@ main canvas{transition:transform .6s ease}
  #cartaCasa:not([hidden]) svg{animation:desplegar .38s cubic-bezier(.15,.64,.27,1) both}
 }
 @keyframes desplegar{from{clip-path:inset(0 46%);opacity:.2}to{clip-path:inset(0 0);opacity:1}}
+#correoReal{position:fixed;inset:0;z-index:21;background:#02091cb8;text-align:center}
+#correoReal:not([hidden]){display:flex;align-items:center;justify-content:center}
+#correoReal article{position:relative;width:106vh;padding:5.7vh 8vh 4.7vh;box-shadow:0 2vh 6vh #04071680;
+ background:radial-gradient(ellipse,#fff5d9,#ffebbe 67%,#eac490);color:#472b23;border-radius:1vh}
+#correoReal article:before{content:'';position:absolute;inset:1.55vh;border:1px solid #ac723f;outline:1px solid #bc844c;outline-offset:.45vh;border-radius:.35vh}
+#correoReal svg{display:block;color:#9e4b2d;height:6.5vh;margin:0 auto}
+#correoReal h1{font:normal 6vh/1.1 Fra,Georgia,serif;margin:1vh auto 3vh}
+#correoReal p{font:4.15vh/1.35 Nun,sans-serif;margin:0 auto 2.2vh}
+#correoReal footer{font:6.8vh/1 Ital,Georgia,serif;color:#903720;margin-top:3vh}
+@media(prefers-reduced-motion:no-preference){#correoReal:not([hidden]) article{animation:desplegar .55s ease both}}
 </style>
 <main><canvas></canvas><video hidden playsinline preload="none" src="../cast/reyes.mp4?v=a4836f7f3f01"></video></main>
 <div id="sala" hidden></div>
@@ -49,6 +59,18 @@ main canvas{transition:transform .6s ease}
   <canvas hidden id="tapiz"></canvas>
 </div>
 <div id="movil">Ahora mira tu móvil</div>
+<section id="correoReal" hidden>
+ <article>
+  <svg viewBox="0 0 110 50" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+   <path d="M34 34 29 15l14 9L55 7l12 17 14-9-5 19Q55 30 34 34ZM35 40q20-3.5 40 0"/><path fill="currentColor" d="M10 19l2 7 6 2-6 2-2 7-2-7-6-2 6-2zM100 19l2 7 6 2-6 2-2 7-2-7-6-2 6-2z"/>
+  </svg>
+  <h1>¡Ana, perdona!</h1>
+  <p>Se nos ha olvidado contarte una cosa.</p>
+  <p>¿Sabías que, de pequeño, Platón tocaba en un grupo? Llegaron a grabar un disco y todo.</p>
+  <p>Lo tiene escondido por casa. Si tienes buena vista, seguro que lo encuentras.</p>
+  <footer>Gaspar</footer>
+ </article>
+</section>
 <div id="info">✦ &nbsp; Platón &nbsp; ✦</div>
 <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
 <script src="../three.min.js?v=170c6789f432"></script>
@@ -62,5 +84,6 @@ main canvas{transition:transform .6s ease}
 <script src="caravana.js?v=463af4c605bf"></script>
 <script src="ambiente.js?v=961577d91f85"></script>
 <script src="plano.js?v=b316856a56a8"></script>
-<script src="tv.js?v=045b68149fb0"></script>
+<script src="correo.js?v=a4cf9641b8b8"></script>
+<script src="tv.js?v=90363e01ced9"></script>
 </html>

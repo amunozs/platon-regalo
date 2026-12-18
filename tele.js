@@ -7,7 +7,7 @@ const Tele=(()=>{
  let espera=0,seq=0,ultima=0,ultimoEnvio=0,respuesta=0,segundos=0,ms=0,aviso='',inicio=0;
  const pendientes=new Map();
  let tamano=null,ajuste,revision=0,receptorAntiguo=false;
- // El plano cubre la escena del receptor sin cambiar el objetivo de Cast.
+ // El mapa y el correo cubren la escena sin cambiar el objetivo de Cast.
  // Si se pierde el último mensaje, la tele retira el plano por sí sola.
  let consulta=null;
  function terminarPlano(error=''){
@@ -26,23 +26,26 @@ const Tele=(()=>{
    clearInterval(consulta.latido);
    clearTimeout(consulta.limite);
    if(sesion){
-     enviar('mapOff');
-     consulta.latido=setInterval(()=>enviar('mapOff'),600)
+     const cerrar=()=>enviar(consulta.accion+'Off');
+     cerrar();
+     consulta.latido=setInterval(cerrar,600)
    }
    // Sin confirmación, esperar a que caduque el plano del receptor.
    consulta.limite=setTimeout(()=>terminarPlano(sesion?'Comprueba la conexión de la tele.':''),3500)
  }
- function abrirPlano(datos,mostrar){
+ function abrirConsulta(accion,datos,mostrar){
    if(!sesion){panel();return}
    if(consulta||fase)return;
-   consulta={mostrar,cerrando:false};
+   consulta={accion,mostrar,cerrando:false};
    mostrar('abriendo');
-   // Solo se envían la posición y los estados. No se transmite la partida.
-   const mandar=()=>enviar('map',{mapa:datos});
+   // Solo el mapa necesita la posición y los estados de las pruebas.
+   const mandar=()=>enviar(accion,datos);
    mandar();
    consulta.latido=setInterval(mandar,1100);
    vigilarPlano()
  }
+ function abrirPlano(mapa,mostrar){abrirConsulta('map',{mapa},mostrar)}
+ function abrirCarta(mostrar){abrirConsulta('letter',{},mostrar)}
  function vigilarPlano(){
    clearTimeout(consulta.limite);
    consulta.limite=setTimeout(ocultarPlano,3900)
@@ -51,7 +54,7 @@ const Tele=(()=>{
    return !!g.mensajera&&!g.parrilla&&!T.victoria(g)
  }
  function sincronizar(){
-   if(fase||scene==='cover'||scene==='reyes'||test&&!ensayoCielo&&!ensayoMapa)return;
+   if(fase||scene==='cover'||scene==='reyes'||test&&!ensayoCielo&&!ensayoMapa&&!ensayoGaspar)return;
    const orden=conCielo()?'sky':'wait';
    if(objetivo===orden)return;
    objetivo=orden;
@@ -60,7 +63,8 @@ const Tele=(()=>{
    actualizar()
  }
  // La partida y la preferencia de Cast tienen ciclos de vida independientes.
- const claveTV='platon-cast-B1A2DE0A';
+ const entrada=new URLSearchParams(location.search);
+ const claveTV='platon-cast-B1A2DE0A'+(entrada.has('ensayo')&&entrada.get('escena')==='gaspar'?'-gaspar':'');
  let anterior='',buscando=false,solicitada=false,plazo;
  try{anterior=localStorage.getItem(claveTV)||''}catch{}
  function recordar(id){
@@ -123,7 +127,7 @@ const Tele=(()=>{
    ultimoEnvio=performance.now();
    pendientes.set(n,{action,t:ultimoEnvio,revision});
    if(pendientes.size>12)pendientes.delete(pendientes.keys().next().value);
-   sesion.sendMessage(channel,{seq:n,action,...datos}).catch(()=>{
+   sesion.sendMessage(channel,{seq:n,action,buzon:Gaspar.habilitado(),...datos}).catch(()=>{
      if(pendientes.has(n)){aviso='No ha llegado la orden. Comprueba la conexión.';actualizar()}
    })
  }
@@ -172,18 +176,24 @@ const Tele=(()=>{
  function recibir(ns,raw){
    let m;
    try{m=typeof raw==='string'?JSON.parse(raw):raw}catch{return}
+   // El mando nunca participa en la secuencia de respuestas de las escenas.
+   if(m?.correo==='pregunta'&&sesion&&Gaspar.habilitado()){
+     sesion.sendMessage(channel,{correo:'estado',turno:m.turno,...Gaspar.estado(m)}).catch(()=>{});
+     return
+   }
    const p=pendientes.get(m?.seq);
    if(!p||!sesion||m.seq<=ultima)return;
    pendientes.delete(m.seq);ultima=m.seq;
    respuesta=performance.now();ms=Math.round(respuesta-p.t);segundos=m.uptime;espera=m.scene==='sky'?null:m.waitSeconds;
    if(p.action==='ping'&&aviso.startsWith('No ha llegado'))aviso='';
-   if(p.action==='map'||p.action==='mapOff'){
-     if(!consulta)return;
+   if(['map','mapOff','letter','letterOff'].includes(p.action)){
+     if(!consulta||!p.action.startsWith(consulta.accion))return;
+     const mapa=consulta.accion==='map',visible=mapa?m.mapActive:m.letterActive;
      if(consulta.cerrando){
-       if(p.action==='mapOff'&&!m.mapActive)terminarPlano()
-     }else if(p.action==='map'){
-       if(!m.mapActive){
-         terminarPlano('Desconecta y vuelve a elegir la tele para cargar el mapa.')
+       if(p.action===consulta.accion+'Off'&&!visible)terminarPlano()
+     }else if(p.action===consulta.accion){
+       if(!visible){
+         terminarPlano('Desconecta y vuelve a elegir la tele para cargar '+(mapa?'el mapa.':'el mensaje.'))
        }else{
          vigilarPlano();consulta.mostrar('visible')
        }
@@ -373,5 +383,5 @@ const Tele=(()=>{
    if(hasSave&&!g.completed)recuperar();
    portada()
  }
- return {abrir,panel,alVolver,sincronizar,conCielo,abrirPlano,ocultarPlano,get consultando(){return !!consulta}}
+ return {abrir,panel,alVolver,sincronizar,conCielo,abrirPlano,abrirCarta,ocultarPlano,get conectada(){return !!sesion},get consultando(){return !!consulta}}
 })();
