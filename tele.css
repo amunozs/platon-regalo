@@ -54,3 +54,26 @@
 #escalaTV .circle{font-size:1.55rem}
 #tamanoTV{flex:1;min-width:0;height:44px;accent-color:var(--gold);touch-action:pan-y}
 #dialog #escalaTV p{font-size:.94rem;color:var(--dim)}
+
+/* El mando que hizo la consulta sigue bajo el dedo hasta que se suelta. */
+#mapaTV{padding-inline:11px;gap:6px;touch-action:none;-webkit-touch-callout:none}
+#mapaTV[aria-pressed=true]{color:#302116;background:#ffdd93;box-shadow:0 0 0 3px #ffd68144}
+@media(max-width:355px){
+ #mapaTV,#autoCam{padding-inline:6px;gap:4px}
+ .topLeft{gap:5px}
+}
+@media(max-width:319px){
+ #mapaTV{font-size:0;gap:0;width:42px;padding:0}
+ #mapaTV svg{width:20px;height:20px}
+}
+#consultaTV:not([hidden]){
+ position:absolute;inset:0;display:grid;place-items:center;z-index:2;
+ background:radial-gradient(ellipse at center,#101d36ed,#070f20cb);
+ backdrop-filter:blur(6px);text-align:center;touch-action:none
+}
+#consultaTV svg{width:min(20vw,17vh,94px);margin:0 auto 2.5vh;color:#ffd88c}
+#consultaTV h2{font-size:clamp(26px,7.9vmin,42px);max-width:14em;padding:0 16px}
+#consultaTV p{margin:2.4vh auto 0;color:#ffdfaa;font-size:clamp(16px,4.4vmin,21px)}
+.conPlano .topLeft{z-index:3}
+.conPlano .topLeft>button:not(#mapaTV),.conPlano #tools,.conPlano .moves,.conPlano #joy,
+.conPlano #gesto,.conPlano .aparteGato{visibility:hidden;pointer-events:none}

@@ -8,7 +8,8 @@ const ensayos={
  cocina:{x:T.recibidor.puerta,y:0,z:-3.76,yaw:0,angle:Math.PI,pitch:.16},
  mascara:{x:-2.39,y:0,z:-3.86,yaw:Math.PI/2,angle:-Math.PI/2,pitch:.16},
  camara:{x:-.97,y:0,z:-2.09,yaw:.05,angle:Math.PI+.05,pitch:.23},
- plano:T.estudio,estrellas:T.coches,coches:T.coches,globo:T.globo,cascabeles:true,
+ plano:T.estudio,mapa:{x:-.55,y:0,z:1.41,yaw:0,angle:Math.PI,pitch:.23},
+ estrellas:T.coches,coches:T.coches,globo:T.globo,cascabeles:true,
  entrada:{x:3.16,y:0,z:-2.42,yaw:3.26,angle:.118,pitch:.18},
  puerta:{x:2.44,y:0,z:-3.84,yaw:-Math.PI/2,angle:Math.PI/2,pitch:.155},
  libros:{x:.24,y:0,z:-1.19,yaw:-.31,angle:2.86,pitch:.42},
@@ -18,6 +19,7 @@ const ensayos={
  redondo:{x:-.924,y:0,z:-3.32,yaw:.053,angle:Math.PI,pitch:.166}
 };
 const ensayoCielo=test&&rehearsal==='estrellas';
+const ensayoMapa=test&&rehearsal==='mapa';
 const ensayoCarta=test&&rehearsal==='carta';
 const ensayoNariz=test&&rehearsal==='platon';
 const scenePreview=test&&(ensayoNariz||ensayoCarta||rehearsal==='mirada'||rehearsal==='florencia'||Object.prototype.hasOwnProperty.call(ensayos,rehearsal));
@@ -193,6 +195,7 @@ function go(name,despertar=false){
    // Si se interrumpe el desenlace, volver al atlas con el acierto guardado.
    g.page=name==='viaje'?(g.completed?'ending':g.coordenadas?'globo':'viaje'):
      ['premio','mascara'].includes(name)?'explore':name;
+   T.visitar(g,name,2);
    g.completed=g.page==='ending';save()
  }
  toolBar();
@@ -236,7 +239,12 @@ function explore(despertar){
  nearStation=null;
  play.innerHTML=`<section class="motor fill"><div id="immersive"></div><div id="orbit"></div>
  <div class="topLeft"><button class="circle" id="over" aria-label="Ver la casa desde arriba">${ico('eye')}</button>
- <button id="autoCam" class="mini" aria-label="Cámara automática"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="M3 8V4h5m8 0h5v4m0 8v4h-5m-8 0H3v-4"/><circle cx="12" cy="12" r="3.7"/></svg>Auto</button></div>
+ <button id="autoCam" class="mini" aria-label="Cámara automática"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="M3 8V4h5m8 0h5v4m0 8v4h-5m-8 0H3v-4"/><circle cx="12" cy="12" r="3.7"/></svg>Auto</button>
+ <button id="mapaTV" class="mini" aria-label="Mantén pulsado para ver el mapa en la tele" aria-pressed="false">
+ <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>Mapa</button></div>
+ <div id="consultaTV" hidden role="status"><div>
+ <svg viewBox="0 0 90 72" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><rect x="4" y="6" width="82" height="51" rx="6"/><path d="M45 57v9m-17 0h34"/><g transform="translate(29,15) scale(1.34)">${svgs.paw}</g></svg>
+ <h2></h2><p>Mantén pulsado para verlo.<br>Suelta para seguir jugando.</p></div></div>
  <div id="joy" role="application" aria-label="Mando para mover a Platón"><i></i><i></i><i></i><i></i><div id="knob">${ico('paw')}</div></div>
  <div class="moves"><button id="miaow">${miaow}<span>Miau</span><b hidden></b></button><button id="leap">${jump}<span>Salto</span></button></div>
 </section>`;
@@ -381,7 +389,7 @@ function menu(){
  if(scene==='explore')Casa.stash();
  modal(test?'Partida de ensayo':'El teorema de Platón','',
  btn('close','Seguir')+(solucionTemporal?textbtn('resolver','Resolver al instante'):'')+
- (test&&!ensayoCielo?'':textbtn('tele','Tele del salón'))+textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
+ (test&&!ensayoCielo&&!ensayoMapa?'':textbtn('tele','Tele del salón'))+textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
 }
 function askRestart(){modal('¿Volver al principio?','<p>Se borrará el progreso de esta partida en este dispositivo.</p>',btn('new','Empezar de nuevo')+textbtn('close','Cancelar'))}
 function restart(){Disco.reiniciar();g=fresh();destinoCarta='intro';hasSave=false;
@@ -403,6 +411,7 @@ document.addEventListener('click',e=>{
   start(){if(scenePreview&&!ensayoCarta){
     if(rehearsal==='florencia'){go('viaje');return}
     Disco.reiniciar();g=fresh();T.prepare(g);
+    if(ensayoMapa){probarMapa();return}
     if(ensayoCielo){g.avatar={...T.coches};g.mensajera=true;go('premio');Tele.panel();return}
     if(rehearsal==='compra'){
       g.avatar={...ensayos.cuadros};g.sellos=[true,true];go('compra');return
@@ -424,6 +433,11 @@ document.addEventListener('click',e=>{
  actions[a]?.()
 });
 document.addEventListener('fullscreenchange',toolBar);
+function probarMapa(){
+ // Muestra los cuatro estados sin leer ni escribir la partida.
+ Object.assign(g,{avatar:{...ensayos.mapa},mensajera:true,sellos:[true,false],visitas:{found:1,vision:2,mascara:1,vinyl:2}});
+ go('explore');Tele.panel()
+}
 const ensayoCast=scenePreview&&rehearsal==='libros'&&window.frameElement?.platon;
 if(ensayoCast){
  const css=document.createElement('style');
@@ -435,7 +449,8 @@ if(ensayoCast){
  // El ensayo entra en el mismo volante sin leer ni escribir las partidas.
  g.avatar={...T.coches};g.mensajera=true;
  go('premio');Tele.panel()
-}else if(scenePreview&&rehearsal==='salida'){
+}else if(ensayoMapa)probarMapa();
+else if(scenePreview&&rehearsal==='salida'){
  g.avatar={...ensayos.salida};go('explore')
 }else if(ensayoNariz)go('reyes');
 else go(primeraVisita()?(test?'carta':'reyes'):'cover');

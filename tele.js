@@ -7,11 +7,51 @@ const Tele=(()=>{
  let espera=0,seq=0,ultima=0,ultimoEnvio=0,respuesta=0,segundos=0,ms=0,aviso='',inicio=0;
  const pendientes=new Map();
  let tamano=null,ajuste,revision=0,receptorAntiguo=false;
+ // El plano cubre la escena del receptor sin cambiar el objetivo de Cast.
+ // Si se pierde el último mensaje, la tele retira el plano por sí sola.
+ let consulta=null;
+ function terminarPlano(error=''){
+   if(!consulta)return;
+   const anterior=consulta;
+   consulta=null;
+   clearInterval(anterior.latido);
+   clearTimeout(anterior.limite);
+   anterior.mostrar('');
+   if(error)toast(error)
+ }
+ function ocultarPlano(){
+   if(!consulta||consulta.cerrando)return;
+   consulta.cerrando=true;
+   consulta.mostrar('cerrando');
+   clearInterval(consulta.latido);
+   clearTimeout(consulta.limite);
+   if(sesion){
+     enviar('mapOff');
+     consulta.latido=setInterval(()=>enviar('mapOff'),600)
+   }
+   // Sin confirmación, esperar a que caduque el plano del receptor.
+   consulta.limite=setTimeout(()=>terminarPlano(sesion?'Comprueba la conexión de la tele.':''),3500)
+ }
+ function abrirPlano(datos,mostrar){
+   if(!sesion){panel();return}
+   if(consulta||fase)return;
+   consulta={mostrar,cerrando:false};
+   mostrar('abriendo');
+   // Solo se envían la posición y los estados. No se transmite la partida.
+   const mandar=()=>enviar('map',{mapa:datos});
+   mandar();
+   consulta.latido=setInterval(mandar,1100);
+   vigilarPlano()
+ }
+ function vigilarPlano(){
+   clearTimeout(consulta.limite);
+   consulta.limite=setTimeout(ocultarPlano,3900)
+ }
  function conCielo(){
    return !!g.mensajera&&!g.parrilla&&!T.victoria(g)
  }
  function sincronizar(){
-   if(fase||scene==='cover'||scene==='reyes'||test&&!ensayoCielo)return;
+   if(fase||scene==='cover'||scene==='reyes'||test&&!ensayoCielo&&!ensayoMapa)return;
    const orden=conCielo()?'sky':'wait';
    if(objetivo===orden)return;
    objetivo=orden;
@@ -123,6 +163,7 @@ const Tele=(()=>{
    if(!sesion)return;
    sesion.removeMessageListener(channel,recibir);
    clearTimeout(ajuste);tamano=null;sesion=null;pendientes.clear();respuesta=0;
+   ocultarPlano();
    if(['envio','video','recuperando'].includes(fase))fase='sobre';
    aviso='Se ha desconectado la tele.';
    if(!fase&&!dialog.open&&scene!=='ending')toast('Tele desconectada. Puedes conectarla desde el menú.');
@@ -136,6 +177,19 @@ const Tele=(()=>{
    pendientes.delete(m.seq);ultima=m.seq;
    respuesta=performance.now();ms=Math.round(respuesta-p.t);segundos=m.uptime;espera=m.scene==='sky'?null:m.waitSeconds;
    if(p.action==='ping'&&aviso.startsWith('No ha llegado'))aviso='';
+   if(p.action==='map'||p.action==='mapOff'){
+     if(!consulta)return;
+     if(consulta.cerrando){
+       if(p.action==='mapOff'&&!m.mapActive)terminarPlano()
+     }else if(p.action==='map'){
+       if(!m.mapActive){
+         terminarPlano('Desconecta y vuelve a elegir la tele para cargar el mapa.')
+       }else{
+         vigilarPlano();consulta.mostrar('visible')
+       }
+     }
+     return
+   }
    if(m.issue){aviso=m.issue;actualizar();return}
    if(m.uptime===undefined){aviso='Desconecta y vuelve a elegir la tele para cargar la actualización.';actualizar();return}
    if(p.action==='sky'&&m.scene!=='sky'&&objetivo==='sky'){
@@ -319,5 +373,5 @@ const Tele=(()=>{
    if(hasSave&&!g.completed)recuperar();
    portada()
  }
- return {abrir,panel,alVolver,sincronizar,conCielo}
+ return {abrir,panel,alVolver,sincronizar,conCielo,abrirPlano,ocultarPlano,get consultando(){return !!consulta}}
 })();

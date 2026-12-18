@@ -20,11 +20,12 @@ let nearStation,fastBook=false,swat=-10;
 function approachStation(next){
  if(nearStation===next)return;
  nearStation=next;
+ if(!ensayoCast&&T.visitar(g,next,1))save();
  drawHUD();
  if(next==='mascara'&&!T.resuelto(g,next))susurrar()
 }
 function callStation(next){
- if(scene!=='explore'||g.stage!=='found'||advancing)return;
+ if(scene!=='explore'||g.stage!=='found'||advancing||Tele.consultando)return;
  Casa.stash();
  // Al volver a los cuadros resueltos se puede consultar el candado sin repetir el viaje.
  if(next==='vision'&&g.sellos?.[0]&&g.sellos[1])next='compra';

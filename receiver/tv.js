@@ -4,13 +4,13 @@ const film=document.querySelector('video');
 let screenCat=document.querySelector('canvas'),cuadro;
 let house,cat,receiver,esperaDesde,issue='';
 const cielo=document.getElementById('noche');
-let tapiz,ambiente;
+let tapiz,ambiente,planoCasa;
 const arranque=performance.now();
 function reply(id,seq){
   if(!receiver)return;
   const now=performance.now();
   receiver.sendCustomMessage(channel,id,{
-    seq,issue,phone:document.body.classList.contains('miraMovil'),uptime:Math.floor((now-arranque)/1000),
+    seq,issue,mapActive:!!planoCasa?.visible,phone:document.body.classList.contains('miraMovil'),uptime:Math.floor((now-arranque)/1000),
     waitSeconds:cielo.hidden?null:Math.floor((now-esperaDesde)/1000),
     skySize:tapiz&&tapiz.activo?tapiz.lado:null,
     scene:tapiz&&tapiz.activo?'sky':!cielo.hidden?'wait':cuadro?cuadro.nombre:house?'house':film.hidden?'cat':'film',
@@ -33,6 +33,17 @@ film.onerror=()=>!film.hidden&&back('Error de vídeo');
 function receive(event){
   const m=event.data;
   if(!m || typeof m.seq!=='number')return;
+  // El plano se superpone al cielo. No se toca su escala ni se vuelve a
+  // lanzar la animación de las constelaciones al retirar el pergamino.
+  if(m.action==='map'||m.action==='mapOff'){
+    if(m.action==='map'&&!cielo.hidden&&typeof crearPlanoTV==='function'){
+      try{
+        if(!planoCasa)planoCasa=crearPlanoTV();
+        planoCasa.mostrar(m.mapa)
+      }catch{planoCasa?.ocultar()}
+    }else planoCasa?.ocultar();
+    reply(event.senderId,m.seq);return
+  }
   if(m.action==='pose'){
     if(house)house.platon.pose(m.p);
     return;
@@ -43,6 +54,7 @@ function receive(event){
     cat.gesto('abajo')
   }
   if(cambio){
+    planoCasa?.ocultar();
     if(document.body.classList.contains('miraMovil')){
       document.body.classList.remove('miraMovil');
       cat.gesto('')

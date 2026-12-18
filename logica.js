@@ -142,6 +142,30 @@ const Noche=(()=>{
      default:return false
    }
  }
- return {resuelto,victoria,libre,autorDisponible,atlasCompleto,saleDelSalon,recibidor,station,interaction,distanciaCoches,fachada,coches,estudio,disco,globo,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,pair,spots}
+ // 0 sin descubrir, 1 al alcance del miau, 2 abierto, 3 resuelto.
+ // Guardamos solo las visitas. La victoria sigue dependiendo de cada puzle.
+ const puntos=['found','cristo','robot','balcon','mascara','vinyl','globo','premio'];
+ function visitar(g,id,nivel){
+   if(id==='folio'||id==='tray')id='found';
+   if(id!=='vision'&&!puntos.includes(id))return false;
+   const visitas=g.visitas ??= {};
+   if((visitas[id]||0)>=nivel)return false;
+   visitas[id]=nivel;
+   return true
+ }
+ function plano(g,x,z){
+   const estados={};
+   // Recuperar avances en partidas anteriores al mapa.
+   const abiertas={
+     found:g.chosen,vision:g.sellos?.[0]||libre(g),
+     premio:g.parrilla||g.juntoACoches,balcon:g.palomar||g.comentarios?.palomas,globo:g.atlas
+   };
+   for(const id of puntos){
+     const zona=id==='cristo'||id==='robot'?'vision':id;
+     estados[id]=resuelto(g,id)?3:abiertas[zona]?2:g.visitas?.[zona]||0
+   }
+   return {estados,x,z}
+ }
+ return {visitar,plano,resuelto,victoria,libre,autorDisponible,atlasCompleto,saleDelSalon,recibidor,station,interaction,distanciaCoches,fachada,coches,estudio,disco,globo,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,pair,spots}
 })();
 if(typeof module!=='undefined')module.exports=Noche;

@@ -2466,7 +2466,7 @@ function drawEffects(baldas=null){
 let ventana=null,firmamento=null;
 function render(now){
  frameId=requestAnimationFrame(render);
- if(document.hidden||dialog.open){previous=now;return}
+ if(document.hidden||dialog.open||Tele.consultando){previous=now;return}
  // La física limita los pasos largos. Las cinemáticas siguen el reloj
  // de la escena incluso si el render tarda más de un paso de simulación.
  const frameTime=max(0,(now-previous)/1000);
@@ -2609,7 +2609,55 @@ function controls(){
  for(const n of ['pointerup','pointercancel','lostpointercapture']){
    on(view,n,e=>{if(e.pointerId===look)soltarVista()})
  }
- function map(){if(guiding||advancing)return;setMap(!wide)}
+ // Una sola pulsación es dueña del mapa. Parar también un joystick o un
+ // giro que ya estuviera en curso al apoyar el segundo dedo.
+ const mapa=$('#mapaTV'),aviso=$('#consultaTV');
+ const bloqueables=[$('#over'),$('#autoCam'),$('#tools'),pad,view,$('.moves')];
+ let pulsacion=null,inicioMapa=0;
+ function estadoPlano(fase){
+   if(!mapa.isConnected)return;
+   aviso.hidden=!fase;
+   document.body.classList.toggle('conPlano',!!fase);
+   for(const el of bloqueables)el.inert=!!fase;
+   mapa.setAttribute('aria-pressed',String(!!fase&&fase!=='cerrando'));
+   if(!fase){pulsacion=null;previous=performance.now();return}
+   const texto=fase==='visible'?'Mostrando el mapa en la tele':fase==='cerrando'?'Volviendo con Platón…':'Abriendo el mapa en la tele…';
+   const h=aviso.querySelector('h2');
+   if(h.textContent!==texto)h.textContent=texto;
+   aviso.querySelector('p').hidden=fase==='cerrando'
+ }
+ function pulsarMapa(id){
+   if(dialog.open||Tele.consultando||despertar||guiding||advancing||!enabled)return;
+   keys.clear();clearPad();soltarVista();
+   state.vx=state.vz=0;
+   pulsacion=id;inicioMapa=performance.now();
+   Tele.abrirPlano(Noche.plano(g,state.x,state.z),estadoPlano);
+   if(!Tele.consultando)pulsacion=null
+ }
+ function soltarMapa(id){
+   if(pulsacion===null||pulsacion!==id)return;
+   pulsacion=null;Tele.ocultarPlano();
+   if(performance.now()-inicioMapa<230)toast('Mantén pulsado Mapa para verlo en la tele.')
+ }
+ on(mapa,'contextmenu',e=>e.preventDefault());
+ on(mapa,'pointerdown',e=>{
+   if(e.button!==0||Tele.consultando)return;
+   e.preventDefault();mapa.setPointerCapture(e.pointerId);pulsarMapa(e.pointerId)
+ });
+ for(const evento of ['pointerup','pointercancel','lostpointercapture']){
+   on(mapa,evento,e=>soltarMapa(e.pointerId))
+ }
+ on(mapa,'keydown',e=>{
+   if(e.code!=='Space'&&e.code!=='Enter')return;
+   e.preventDefault();e.stopPropagation();
+   if(!e.repeat)pulsarMapa(e.code)
+ });
+ on(mapa,'keyup',e=>soltarMapa(e.code));
+ on(mapa,'blur',()=>{if(typeof pulsacion==='string')Tele.ocultarPlano()});
+ on(window,'blur',Tele.ocultarPlano);
+ on(window,'pagehide',Tele.ocultarPlano);
+ on(document,'visibilitychange',()=>{if(document.hidden)Tele.ocultarPlano()});
+ function map(){if(guiding||advancing||Tele.consultando)return;setMap(!wide)}
  on($('#autoCam'),'click',cambiarCamara);
  for(const [id,act] of [['#over',map],['#miaow',meow],['#leap',jump]]){
   const k=$(id);
@@ -2618,6 +2666,7 @@ function controls(){
   else{on(k,'pointerdown',e=>{e.preventDefault();init();act()});on(k,'click',e=>{if(e.detail===0)act()})}
  }
  on(window,'keydown',e=>{
+   if(Tele.consultando){e.preventDefault();return}
    if(dialog.open||!enabled)return;
    if(['Space','ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].includes(e.code))e.preventDefault();
    keys.add(e.code);if(!e.repeat){if(e.code==='Space')jump();if(e.code==='KeyM')meow();if(e.code==='KeyV')map();}
@@ -2625,7 +2674,10 @@ function controls(){
  on(window,'keyup',e=>keys.delete(e.code));
  on(window,'blur',()=>{keys.clear();clearPad();soltarVista()});
  on(document,'visibilitychange',()=>{keys.clear();clearPad();soltarVista();stash()});
- unbind=()=>{abort.abort();keys.clear();clearPad();userLook=false}
+ unbind=()=>{
+   Tele.ocultarPlano();estadoPlano('');
+   abort.abort();keys.clear();clearPad();userLook=false
+ }
 }
 function montarCasa(){
  espejos=Espejos.crear(M,gpu,software);
