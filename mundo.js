@@ -1481,7 +1481,9 @@ function movement(dt){
  if(norm>.15&&g.gestos&&!g.gestos.pasos)aprender('pasos');
  const giroTeclas=Number(keys.has('KeyQ'))-Number(keys.has('KeyE'));
  if(giroTeclas&&!wide&&enabled&&!advancing)girarVista(giroTeclas*dt*2,0);
- const referencia=referenciaMando(x,z);
+ // El eje del mando es siempre el de la vista, también a mitad de un gesto.
+ const referencia=wide?0:s.yaw;
+ seguimiento.entrada=norm>.09?atan2(-x,-z):null;
  const cy=cos(referencia),sy=sin(referencia),rate=keys.has('ShiftLeft')?3.56:1.93;
  let ax=(x*cy+z*sy)*rate,az=(z*cy-x*sy)*rate;
  if(az>=-.08||abs(ax)>-az)retenido=false;
@@ -1690,11 +1692,9 @@ function ajustarVista(s,p,anticipar=false,pasillo=0,estudio=0){
  p.x=s.x+ux*largo;p.z=s.z+uz*largo;
  return ease(1.75,.12,largo)
 }
-// El ángulo del mando y el de la cámara pueden cambiar por separado.
-// Mientras el dedo siga apuntando al mismo sitio, Platón mantiene su rumbo.
 let automatica=true;
 const seguimiento={
- base:0, palanca:null, rumbo:0, marcha:0, reposo:0, manual:null, anguloVista:null,
+ entrada:null, desvio:0, rumbo:0, marcha:0, reposo:0, manual:null, anguloVista:null,
  objeto:null, permanencia:0, giro:0, distancia:null, altura:null, inclinacion:null, apertura:null
 };
 const intereses={
@@ -1704,10 +1704,10 @@ const intereses={
 };
 function reiniciarSeguimiento(){
  const f=seguimiento;
- f.palanca=null;
+ f.entrada=null;
  f.manual=f.anguloVista=null;
  f.rumbo=state.yaw;
- f.marcha=f.reposo=f.permanencia=f.giro=0;
+ f.marcha=f.reposo=f.permanencia=f.giro=f.desvio=0;
  f.objeto=f.distancia=f.altura=f.inclinacion=f.apertura=null
 }
 function mostrarCamara(){
@@ -1723,32 +1723,6 @@ function cambiarCamara(){
  setMap(false);
  try{localStorage.setItem(clave+'-camara',automatica?'auto':'libre')}catch{}
 }
-function referenciaMando(x,z){
- if(wide)return 0;
- if(!automatica)return state.yaw;
- const f=seguimiento;
- if(hypot(x,z)<.09){
-   f.palanca=null;
-   return state.yaw
- }
- const angulo=atan2(x,-z);
- if(f.palanca===null){
-   // Compensar el pequeño desvío de encuadre para avanzar recto por el pasillo.
-   const eje=Math.sign(sin(state.yaw))*PI/2;
-   f.base=state.z<=-3.48&&abs(cos(state.yaw))<.19?turn(state.yaw,eje,1):state.yaw;
-   f.palanca=angulo
- }else{
-   // Filtrar pequeñas oscilaciones del pulgar y adaptar el rumbo al girar.
-   const cambio=turn(f.palanca,angulo,1)-f.palanca;
-   if(abs(cambio)>.18){
-     const paso=abs(cambio)-.18;
-     const diferencia=turn(f.base,state.yaw,1)-f.base;
-     f.base+=sat(diferencia,-paso,paso);
-     f.palanca+=Math.sign(cambio)*paso
-   }
- }
- return f.base
-}
 // El arrastre parte del encuadre actual y comparte el mismo brazo de cámara.
 // Al soltar, sólo el desplazamiento real de Platón devuelve el control al seguimiento.
 function girarVista(dx,dy){
@@ -1762,9 +1736,55 @@ function girarVista(dx,dy){
    m.margen=f.inclinacion;
    m.apertura=f.apertura;
    m.avance=0;m.peso=1;
-   f.giro=0;coverT=0
+   f.giro=f.desvio=0;coverT=0
  }else state.pitch=sat(state.pitch+dy,-.08,.996);
  state.yaw+=dx
+}
+function giroEnMarcha(puerta){
+ const s=state,f=seguimiento;
+ // El movimiento lateral y la marcha atrás conservan el encuadre. En
+ // diagonal, limitar el giro total para que la cámara no persiga su
+ // propia rotación mientras el pulgar mantiene una dirección constante.
+ const angulo=abs(f.entrada);
+ if(angulo<.14||f.desvio*f.entrada<0)f.desvio=0;
+ const avance=ease(1.38,.85,angulo)*ease(.14,.38,f.marcha);
+ const restante=max(0,.30-abs(f.desvio));
+ const diagonal=Math.sign(f.entrada)*ease(.14,.65,angulo)*min(.52,restante*3);
+ // Al mirar por el pasillo o cruzar un umbral de frente, guiar la
+ // cámara hasta el eje de paso sin modificar la dirección del mando.
+ const eje=puerta&&abs(sin(s.yaw))<.4?Math.round(s.yaw/PI)*PI:
+   roaming&&s.z<=-3.48&&abs(cos(s.yaw))<.4?Math.sign(sin(s.yaw))*PI/2:null;
+ const ajuste=eje===null?0:(turn(s.yaw,eje,1)-s.yaw)*ease(.35,.07,angulo);
+ return avance*(diagonal+ajuste*3);
+}
+function giroEnReposo(puerta,antePuertas,punto){
+ const s=state,f=seguimiento,objeto=f.objeto;
+ // Junto a la pared del pasillo, mirar a lo largo del corredor.
+ const lateral=sin(f.rumbo);
+ const corredor=ease(3.22,3.49,-s.z)*ease(.48,.78,abs(lateral));
+ const paralelo=Math.sign(lateral)*PI/2;
+ let objetivo=turn(f.rumbo,paralelo,corredor);
+ // Si no hay puerta delante, mantener la vista a lo largo del pasillo.
+ if(roaming&&s.z<=-3.48&&!puerta&&!antePuertas&&abs(lateral)<.78){
+   const lado=abs(lateral)>.23?lateral:sin(s.yaw);
+   objetivo=lado<0?-PI/2:PI/2
+ }
+ if(punto){
+   const dx=s.x-punto[0],dz=s.z-punto[2];
+   const hacia=atan2(dx,dz);
+   const frontal=cos(hacia-f.rumbo);
+   if(hypot(dx,dz)>.16&&frontal>(objeto==='mascara'?-.14:-.45)){
+     // Encuadrar el objeto sólo al detenerse. Pasar de largo no desvía el paseo.
+     const despejado=objeto==='mascara'?ease(3.36,3.66,-s.z)*ease(.08,.47,dx)*ease(.68,.22,abs(dz)):1;
+     const peso=despejado*ease(.16,.54,f.reposo);
+     objetivo=turn(objetivo,hacia,peso*ease(.32,.68,f.permanencia))
+   }
+ }
+ let giro=turn(s.yaw,objetivo,1)-s.yaw;
+ // En una media vuelta, elegir el lado con más espacio para el giro.
+ if(s.z<=-3.48&&!puerta&&abs(giro)>2.58&&cos(s.yaw+giro*.5)>0)giro-=Math.sign(giro)*TAU;
+ // Tras soltar el mando, dejar tiempo para corregir antes de recentrar.
+ return ease(.20,.46,f.reposo)*sat(giro*3.6,-1.85,1.85)
 }
 function seguirRumbo(dt){
  const s=state,f=seguimiento;
@@ -1773,10 +1793,11 @@ function seguirRumbo(dt){
    f.giro=0;
    return null
  }
- const velocidad=hypot(s.vx,s.vz);
- const andando=velocidad>.17;
+ // El mando decide cuándo acaba el gesto, incluso si hay inercia o una pared.
+ const andando=f.entrada!==null;
+ if(andando&&!f.marcha)f.giro=f.desvio=0;
  f.marcha=andando?f.marcha+dt:0;
- f.reposo=andando?0:f.reposo+dt;
+ f.reposo=andando||focus?0:f.reposo+dt;
  const objeto=roaming?nearStation:null;
  if(objeto!==f.objeto){
    f.objeto=objeto;
@@ -1785,43 +1806,17 @@ function seguirRumbo(dt){
  f.permanencia+=dt;
  // Los toques breves sirven para colocar a Platón sin provocar un giro completo.
  const puerta=roaming&&s.z< -2.55&&Noche.transitable(s.x,-3.15);
- const entrando=puerta&&s.vz>.22&&s.vz>abs(s.vx);
- const saliendo=roaming&&s.z<=-3.48&&abs(s.vx)>.22&&abs(s.vx)>abs(s.vz)&&cos(s.yaw)>.1;
- if((f.marcha>.12||entrando||saliendo)&&!focus)f.rumbo=atan2(-s.vx,-s.vz);
+ if(f.marcha>.14&&!focus&&hypot(s.vx,s.vz)>.17)f.rumbo=atan2(-s.vx,-s.vz);
  // Al mirar de frente a una de las dos puertas, respetar el giro del jugador.
  const antePuertas=s.x< -1.90&&s.z<=-3.48;
- const punto=antePuertas&&abs(cos(f.rumbo))>.8?null:intereses[objeto];
- // Junto a la pared del pasillo, mirar a lo largo del corredor.
- const lateral=sin(f.rumbo);
- const corredor=ease(3.22,3.49,-s.z)*ease(.48,.78,abs(lateral));
- const paralelo=atan2(Math.sign(lateral),(-3.87-s.z)*.39);
- let objetivo=turn(f.rumbo,paralelo,corredor);
- // Si no hay puerta delante, mantener la vista a lo largo del pasillo.
- if(roaming&&s.z<=-3.48&&!puerta&&!antePuertas&&abs(lateral)<.78){
-   const lado=abs(lateral)>.23?lateral:sin(s.yaw);
-   objetivo=atan2(lado<0?-1:1,(-3.87-s.z)*.39)
- }
- if(punto&&f.permanencia>.32){
-   const dx=s.x-punto[0],dz=s.z-punto[2];
-   const hacia=atan2(dx,dz);
-   const frontal=cos(hacia-f.rumbo);
-   if(hypot(dx,dz)>.16&&frontal>(objeto==='mascara'?-.14:-.45)){
-     // Al pasar de largo pesa la dirección del paseo. Al parar, el objeto.
-     const despejado=objeto==='mascara'?ease(3.36,3.66,-s.z)*ease(.08,.47,dx)*ease(.68,.22,abs(dz)):1;
-     const peso=despejado*max(.28*ease(.62,.95,frontal),ease(.16,.54,f.reposo));
-     objetivo=turn(objetivo,hacia,peso*ease(.32,.68,f.permanencia))
-   }
- }
- let giro=turn(s.yaw,objetivo,1)-s.yaw;
- // En una media vuelta, elegir el lado con más espacio para el giro.
- if(s.z<=-3.48&&!puerta&&abs(giro)>2.58&&cos(s.yaw+giro*.5)>0)giro-=Math.sign(giro)*TAU;
- const limite=saliendo?3.8:entrando?3.5:andando?2.65:2.1;
+ const punto=f.permanencia>.32&&!(antePuertas&&abs(cos(f.rumbo))>.8)?intereses[objeto]:null;
+ const velocidadObjetivo=andando?giroEnMarcha(puerta):giroEnReposo(puerta,antePuertas,punto);
  const ayuda=f.manual?(andando?1-f.manual.peso:0):1;
- const velocidadObjetivo=ayuda*sat(giro*(saliendo?6:4.5),-limite,limite);
- f.giro=damp(f.giro,velocidadObjetivo,16,dt);
+ f.giro=damp(f.giro,ayuda*velocidadObjetivo,16,dt);
+ if(andando)f.desvio+=f.giro*dt;
  s.yaw+=f.giro*dt;
  if(objeto==='mascara'&&(s.z> -3.36||sin(s.yaw)<.06))return null;
- return punto&&f.permanencia>.32?punto:null
+ return punto
 }
 function camaraAutomatica(dt,small){
  const s=state,f=seguimiento;
@@ -1857,18 +1852,20 @@ function camaraAutomatica(dt,small){
  // El contorno prolongado del estudio da margen para suavizar el paso por las jambas.
  const extra=estudio*sat(min(s.x-1.22,4.2-s.z,6.96-s.x)-minimo,0,.32);
  f.distancia=min(limite+extra,damp(f.distancia??libre,libre,rapidez,dt));
- // Mantener la línea de visión al bajar la cámara cerca de una puerta.
+ // Al cruzar de lado junto a una jamba, ganar altura antes de que
+ // el muro empuje la cámara contra el lomo. Mantener el rumbo en pantalla.
  const cercaMarco=interior*ease(2.3,.74,f.distancia);
  const puertas=pasillo*ease(-1.85,-2.40,s.x)*ease(.76,.985,abs(sz));
- const alturaDeseada=ojo.y-.43*cercaMarco*(1-puertas);
- const alturaMaxima=chaseY+.38+.71*f.distancia;
+ const estrecho=pasillo*ease(1.95,.68,f.distancia);
+ const alturaDeseada=mix(ojo.y-.43*cercaMarco*(1-puertas),min(2.6,chaseY+2.18),estrecho);
+ const alturaMaxima=chaseY+.38+.71*f.distancia+1.85*estrecho;
  f.altura=damp(f.altura??alturaDeseada,alturaDeseada,7+3*pasillo,dt);
  const alSubir=mix(max(f.altura,alturaDeseada),f.altura,f.manual?.peso??0);
  f.altura=mix(alSubir,min(f.altura,alturaMaxima),interior);
  ojo.set(s.x+sx*f.distancia,f.altura,s.z+sz*f.distancia);
  const cerca=ease(1.7,.15,f.distancia);
  const alGato=atan2(ojo.y-chaseY-.35,f.distancia);
- let margen=mix(small?.216:.155,small?.208:.17,pasillo)+.06*cercaMarco;
+ let margen=mix(small?.216:.155,small?.208:.17,pasillo)+.06*cercaMarco-.14*estrecho;
  let apertura=(small?70:60)+cerca*(13+10*interior);
  if(punto){
    const dx=ojo.x-punto[0],dz=ojo.z-punto[2];
@@ -2601,7 +2598,7 @@ function controls(){
    if(hypot(axes.x,axes.y)<.115)axes.x=axes.y=0;
    knob.style.transform=`translate(${dx/m}px,${dy/m}px)`
  }
- function clearPad(){seguimiento.palanca=null;drive=null;axes.x=axes.y=0;knob.style.transform=''}
+ function clearPad(){drive=null;axes.x=axes.y=0;knob.style.transform=''}
  on(pad,'pointerdown',e=>{e.preventDefault();drive=e.pointerId;pad.setPointerCapture(drive);moveStick(e);init()});
  on(pad,'pointermove',moveStick);
  for(let n of ['pointerup','pointercancel','lostpointercapture'])on(pad,n,e=>{if(e.pointerId===drive)clearPad()});
