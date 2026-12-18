@@ -15,7 +15,8 @@ scene3.background=new M.Color(background);
 function software(canvas){
  const ctx=canvas?.getContext('2d',{alpha:true}),vp=new M.Matrix4(),mvp=new M.Matrix4();
  let W,H,halfX,halfY,pix,buf,depth,near=.045,vidrio,screen=new Float32Array(500000);
- const pendientes=[];
+ const pendientes=[],tenues=[];
+ let fondo,opacidad=1;
  let silueta=false;
  function resize(w,h){
    W=w;H=h;halfX=w/2;halfY=h/2;
@@ -23,7 +24,7 @@ function software(canvas){
     canvas.width=w;canvas.height=h;
     pix=ctx.createImageData(w,h);buf=new Uint32Array(pix.data.buffer)
    }else buf=new Uint32Array(w*h);
-   depth=new Float32Array(w*h)
+   depth=new Float32Array(w*h);fondo=null
  }
  // z-buffer and interpolated vertex colours, in reciprocal camera depth
  function tri(ax,ay,az,ar,ag,ab,bx,by,bz,br,bg,bb,cx,cy,cz,cr,cg,cb){
@@ -57,6 +58,11 @@ function software(canvas){
         const pixel=vidrio.buf[j*vidrio.w+i];
         buf[index]=0xff000000|(((pixel>>16&255)*.984)<<16)|(((pixel>>8&255)*.945)<<8)|((pixel&255)*.914)
        }else buf[index]=0xff000000|((ab+u*rb+v*sb)<<16)|((ag+u*rg+v*sg)<<8)|(ar+u*rr+v*sr)
+       if(opacidad<1){
+         const a=fondo[index],b=buf[index],k=opacidad;
+         buf[index]=0xff000000|(mix(a>>16&255,b>>16&255,k)<<16)|
+           (mix(a>>8&255,b>>8&255,k)<<8)|mix(a&255,b&255,k)
+       }
      }
    }
  }
@@ -110,12 +116,20 @@ function software(canvas){
   // que queda detrás de un tablero y finalmente las partes visibles.
   world.traverseVisible(o=>{
     if(!o.isMesh||!camera.layers.test(o.layers))return;
-    if(o.renderOrder===2)pendientes.push(o);
+    if(o.material.transparent&&o.material.opacity<1)tenues.push(o);
+    else if(o.renderOrder===2)pendientes.push(o);
     else {silueta=o.renderOrder===1;paint(o)}
   });
   silueta=false;
   for(const o of pendientes)paint(o);
   pendientes.length=0;
+  if(tenues.length){
+    // Mezclar la cara más próxima con la habitación ya dibujada una sola vez.
+    fondo??=new Uint32Array(buf.length);
+    fondo.set(buf);
+    for(const o of tenues){opacidad=o.material.opacity;paint(o)}
+    opacidad=1;tenues.length=0
+  }
   if(ctx)ctx.putImageData(pix,0,0);else return {buf,w:W,h:H}
  }}
 }
@@ -2217,7 +2231,10 @@ function positionCamera(dt){
  else cam.layers.disable(1);
  const autoPasillo=mode==='play'&&automatica&&roaming&&s.z< -1.74&&cam.position.y<3.12;
  const autoEstudio=mode==='play'&&automatica&&roaming&&s.x>2.28&&s.z> -2.87&&cam.position.y<3.12;
- salon.visible=anexo.mostrar(cam,mode==='compra'?cam.position:s,mapa,clock,interior,autoPasillo,autoEstudio,mode==='play'&&!intro&&!mapa);
+ // Al cargar una escena se aplica directamente su visibilidad inicial.
+ const jugando=mode==='play'&&!intro;
+ const dtVista=jugando&&elapsed>dt&&!despertar?dt:0;
+ salon.visible=anexo.mostrar(cam,mode==='compra'?cam.position:s,mapa,clock,interior,autoPasillo,autoEstudio,jugando&&!mapa,dtVista);
  for(const [object,k,limit,sign]of walls){
   // Los objetos que sobresalen de la pared también pueden tapar la cámara.
   const airConditioner=limit===Z&&cam.position.y>2.31&&abs(cam.position.x+1.52)<.87;
@@ -2672,7 +2689,10 @@ function render(now){
  }
  actualizarBaldas();
  if(!tele)espejos.dibujar(scene3,cam,clock);
- if(gpu)gpu.render(scene3,cam);else fallback.render();
+ // La transparencia sólo afecta a la cámara de juego, nunca a los espejos.
+ anexo.aplicarFundidos();
+ try{if(gpu)gpu.render(scene3,cam);else fallback.render()}
+ finally{anexo.restaurarFundidos()}
  if(castRoom)castRoom.draw(now,s,petting,gpu,board);
  if(tele)return;
  if(mode==='compra'){

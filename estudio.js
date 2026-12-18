@@ -822,29 +822,68 @@ const Ampliacion=(()=>{
    pared(borde,4.09,4.28,5.86,PI);pared(borde,4.09,-5.66,5.86,0);
    plano(borde,[4.09,3.13,-.69],[5.86,0,0],[0,0,9.94],yeso,12,16);
    borde.mesh(contorno);
-   // Apartar sólo el mueble que corta el segmento entre el objetivo y el lomo.
-   const materiales=new WeakMap(),opacidades=new WeakMap();
+   // Dos umbrales evitan que al rozar una esquina la cámara alterne
+   // entre ocultar y mostrar. La distancia decide el destino, no la opacidad.
+   const estados=new WeakMap(),materiales=new WeakMap(),fundidos=[];
+   const anterior=vec(),proxima=vec();
+   let dtVista=0;
    function atenuar(objeto,espacio){
-     const t=max(0,min(1,(espacio-.045)/.17));
-     objeto.visible=gpu?t>0:t>.45;
-     if(!gpu||opacidades.get(objeto)===t)return;
-     opacidades.set(objeto,t);
-     // El material de la casa es compartido. Sólo el obstáculo se desvanece.
-     objeto.traverse(n=>{
+     let estado=estados.get(objeto);
+     if(!estado){
+       estado={objeto,oculto:false,nivel:1,espacio,opacidad:1};
+       estados.set(objeto,estado)
+     }
+     const margen=dtVista&&estado.oculto ? .21 : .145;
+     const avance=dtVista&&estado.espacio<1 ? min(.24,max(0,estado.espacio-espacio)*.09/dtVista) : 0;
+     const oculto=espacio<margen+avance;
+     estado.espacio=espacio;
+     estado.oculto=oculto;
+     // Al invertir el giro continuar desde el valor actual. Despejar antes
+     // si el obstáculo ya cruza el lomo y recuperar el mueble más despacio.
+     const duracion=oculto ? (espacio<.015 ? .15 : .2) : .28;
+     const paso=dtVista?min(.4,dtVista/duracion):1;
+     const t=estado.nivel=oculto?max(0,estado.nivel-paso):min(1,estado.nivel+paso);
+     objeto.visible=t>0;
+     if(t>0&&t<1){
+       estado.opacidad=t*t*(3-2*t);
+       fundidos.push(estado)
+     }
+     return t<1
+   }
+   // Los muebles tienen muchas piezas superpuestas. Dibujar sólo la cara
+   // más cercana evita sumar transparencias o ver el interior del armario.
+   const profundidad=gpu&&new M.MeshBasicMaterial({side:M.DoubleSide,transparent:true,colorWrite:false});
+   if(profundidad)profundidad.forceSinglePass=true;
+   const piezas=[];
+   function aplicarFundidos(){
+     for(const {objeto,opacidad} of fundidos)objeto.traverseVisible(n=>{
        if(!n.isMesh)return;
        let par=materiales.get(n);
-       if(t===0||t===1){
-         if(par)n.material=par.normal;
-         return
-       }
        if(!par){
          const tenue=n.material.clone();
          tenue.transparent=true;
-         par={normal:n.material,tenue};materiales.set(n,par)
+         tenue.forceSinglePass=true;
+         const silueta=gpu&&new M.Mesh(n.geometry,profundidad);
+         if(silueta)silueta.renderOrder=-1;
+         par={n,tenue,silueta,normal:n.material};
+         materiales.set(n,par)
        }
-       n.material=par.tenue;
-       n.material.opacity=t*t*(3-2*t)
-     })
+       // El equipo de música también puede estar detrás de la puerta.
+       if(par.tenue.opacity===1)piezas.push(par);
+       par.tenue.opacity=min(par.tenue.opacity,opacidad)
+     });
+     for(const {n,tenue,silueta} of piezas){
+       n.material=tenue;
+       if(silueta)n.add(silueta)
+     }
+   }
+   function restaurarFundidos(){
+     for(const {n,normal,tenue,silueta} of piezas){
+       n.material=normal;
+       tenue.opacity=1;
+       if(silueta)n.remove(silueta)
+     }
+     piezas.length=0
    }
    function despejar(p,s,activa,grupo){
      for(const [objeto,cajas] of grupo){
@@ -868,8 +907,7 @@ const Ampliacion=(()=>{
        atenuar(objeto,espacio)
      }
    }
-   // El frente es siempre opaco. Si la cámara ha retrocedido detrás de
-   // él, comprobar que el mueble realmente se interpone antes de retirarlo.
+   // No basta con pasar cerca del frente del armario para ocultarlo.
    function tapaArmario(p,s){
      if(p.x>=2.98)return false;
      const borde=max(inicio,min(fachada,p.z));
@@ -879,13 +917,19 @@ const Ampliacion=(()=>{
      const t=abs(borde-p.z)/(abs(s.z-p.z)+.12);
      return p.x+(s.x-p.x)*t<2.98+.22*t
    }
-   function mostrar(cam,s,mapa,tiempo,interior,autoPasillo=false,autoEstudio=false,jugando=false){
+   function mostrar(cam,s,mapa,tiempo,interior,autoPasillo=false,autoEstudio=false,jugando=false,dt=0){
+     dtVista=dt;
+     fundidos.length=0;
      copa.visible=Noche.victoria(g);
      eje.rotation.y=Noche.atlasCompleto(g)&&motion?tiempo*.38:0;
      vinilo.visible=!!g.vinilo;
      if(Disco.sonando&&motion)vinilo.rotation.y=-tiempo*TAU*33/60;
      brazo.rotation.y=g.vinilo?-.28-.08*(Disco.pista+Disco.avance):0;
      const p=cam.position;
+     // Al cruzar un tabique el plano cercano puede ocupar toda la pantalla.
+     // Empezar a retirarlo antes de que la cámara entre en él.
+     proxima.copy(p).sub(anterior).multiplyScalar(dt ? .115/dt : 0).clampLength(0,.64).add(p);
+     anterior.copy(p);
      // Permitir que la cámara retroceda tras el tabique del pasillo al
      // girar. Conservar los marcos cuando se mira por el hueco de la puerta.
      let tabique=1,marcoIzq=1,marcoDer=1;
@@ -909,35 +953,39 @@ const Ampliacion=(()=>{
      const enPaso=autoPasillo&&s.z< -2.45&&s.x>2.65;
      // La puerta puede estorbar desde el pasillo sin que el armario lo haga.
      atenuar(puertaAbierta,autoEstudio||enPaso?p.x-2.76:1);
-     armario.visible=!(autoEstudio||enPaso)||!tapaArmario(p,s);
-     paredTV.visible=!(autoEstudio||enPaso)||p.x>2.35;
-     ventana.visible=!autoEstudio||p.z<fachada-.29;
-     lateral.visible=!autoEstudio||p.x<5.39;
+     const tapa=(autoEstudio||enPaso)&&(tapaArmario(p,s)||tapaArmario(proxima,s));
+     atenuar(armario,tapa?0:1);
+     const sinPared=atenuar(paredTV,(autoEstudio||enPaso)&&min(p.x,proxima.x)<=2.35?0:1);
+     const sinVentana=atenuar(ventana,autoEstudio&&max(p.z,proxima.z)>=fachada-.29?0:1);
+     const sinLateral=atenuar(lateral,autoEstudio&&max(p.x,proxima.x)>=5.39?0:1);
      // Conservar el pasillo cuando la línea de visión pasa por el hueco real.
-     function enHueco(z){
-       const t=p.z<s.z?min(1,max(0,(z-s.z)/(p.z-s.z))):1;
-       const x=s.x+(p.x-s.x)*t;
+     function enHueco(ojo,z){
+       const t=ojo.z<s.z?min(1,max(0,(z-s.z)/(ojo.z-s.z))):1;
+       const x=s.x+(ojo.x-s.x)*t;
        return x>2.7&&x<3.49
      }
-     const trasPuerta=autoEstudio&&p.z< -2.75&&(!enHueco(-2.86)||!enHueco(-3.33));
-     atenuar(paso,trasPuerta?0:marcoDer);
-     atenuar(jamba,trasPuerta?0:marcoIzq);
-     discos.visible=!trasPuerta;
-     lampara.visible=!autoEstudio||p.x<5.07||abs(p.z-pieZ)>.32;
-     contorno.visible=trasPuerta||p.z> -2.86&&(!paredTV.visible||!ventana.visible||!lateral.visible);
+     const cruzaMarco=ojo=>ojo.z< -2.75&&(!enHueco(ojo,-2.86)||!enHueco(ojo,-3.33));
+     const trasPuerta=autoEstudio&&cruzaMarco(p);
+     const apartar=trasPuerta||autoEstudio&&cruzaMarco(proxima);
+     atenuar(paso,apartar?0:marcoDer);
+     atenuar(jamba,apartar?0:marcoIzq);
+     atenuar(discos,apartar?0:1);
+     const juntoAlPie=ojo=>ojo.x>=5.07&&abs(ojo.z-pieZ)<=.32;
+     atenuar(lampara,autoEstudio&&(juntoAlPie(p)||juntoAlPie(proxima))?0:1);
+     contorno.visible=trasPuerta||p.z> -2.86&&(sinPared||sinVentana||sinLateral);
      despejar(p,s,autoEstudio,muebles);
      despejar(p,s,jugando&&s.x<2.2&&s.z> -3.48,sala);
 
      // Abrir solo el lado que queda entre la cámara y Platón al retroceder.
-     atenuar(norte,autoPasillo?p.z+4.315:1);
-     atenuar(fondo,autoPasillo?p.x-oeste-.115:1);
-     atenuar(final,autoPasillo?3.735-p.x:1);
-     atenuar(entrada,autoPasillo&&s.x< -1.90&&s.z<=-3.48?-3.49-p.z:1);
-     rincon.visible=extremos[0].visible=!fondo.visible;
-     trasEntrada.visible=!entrada.visible;
-     extremos[1].visible=!final.visible;
-     laterales[0].visible=laterales[1].visible=!norte.visible;
-     margen.visible=!norte.visible||!fondo.visible||!final.visible;
+     // El fondo tiene que estar listo desde el primer fotograma del fundido.
+     const sinNorte=atenuar(norte,autoPasillo?p.z+4.315:1);
+     const sinFondo=atenuar(fondo,autoPasillo?p.x-oeste-.115:1);
+     const sinFinal=atenuar(final,autoPasillo?3.735-p.x:1);
+     trasEntrada.visible=atenuar(entrada,autoPasillo&&s.x< -1.90&&s.z<=-3.48?-3.49-p.z:1);
+     rincon.visible=extremos[0].visible=sinFondo;
+     extremos[1].visible=sinFinal;
+     laterales[0].visible=laterales[1].visible=sinNorte;
+     margen.visible=sinNorte||sinFondo||sinFinal;
      // El tabique común sólo permite descartar la habitación opuesta si
      // tanto Platón como el objetivo están dentro de la misma estancia.
      const dentro=interior&&!mapa&&s.z> -2.79&&p.z> -2.79;
@@ -952,7 +1000,7 @@ const Ampliacion=(()=>{
      return verSalon
    }
    const interiores=[sueloSalon,corredor,norte,sur,fondo,final,techo,estudio,suelo,ventilador,armario,puertaAbierta,cajaEntrada,paredTV,ventana,lateral,paso,jamba,discos,lampara,tolva,entrada];
-   return {suelo,sueloSalon,mostrar,corredor,margen,trasEntrada,contorno,interiores,maqueta,compra}
+   return {suelo,sueloSalon,mostrar,aplicarFundidos,restaurarFundidos,corredor,margen,trasEntrada,contorno,interiores,maqueta,compra}
  }
  return {crear,luz,salientes}
 })();
