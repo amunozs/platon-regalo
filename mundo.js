@@ -509,6 +509,14 @@ function kitten(other=false){
      oreja.rotation.x+=.43*ease(0,.12,u)*(1-ease(.13,.41,u))-.19*alerta
    }
  }
+ function atender(lado,altura,peso){
+   // La mirada y las orejas señalan el objeto sin girar las patas.
+   const mirar=peso*ease(2.38,1.36,abs(lado));
+   skull.rotation.y=mix(skull.rotation.y,sat(lado,-.84,.84),mirar);
+   skull.rotation.x-=mirar*sat(altura*.57,0,.42);
+   skull.rotation.z-=mirar*.09;
+   for(const e of earParts)e.rotation.x=mix(e.rotation.x,-.22,peso)
+ }
  function vigilar(x,y,salto,t,sacudida=0){
    skull.rotation.y=x;
    skull.rotation.x=y;
@@ -577,7 +585,7 @@ function kitten(other=false){
      g.rotation.y=(j?.11:.75)+.107*sin(5*t-j*.34)
    }
  }
- return {base,rib,skull,animate,descansar,chase,reactToName,escuchar,vigilar,pedir,planear,atrapar}
+ return {base,rib,skull,animate,descansar,chase,reactToName,escuchar,atender,vigilar,pedir,planear,atrapar}
 }
 const {recibidor}=Noche;
 const X=2.2,Z=Noche.fachada,obstacles=[],walls=[],sparks3=[],floating=[],balls=[],glows=[],occlusion=[];
@@ -1290,9 +1298,6 @@ function setMap(on){
  wide=on;
  reiniciarSeguimiento();
  mostrarCamara();
- const button=$('#over');
- button.classList.toggle('used',on);
- button.setAttribute('aria-label',on?'Volver a Platón':'Ver la casa desde arriba')
 }
 function guide(place){
  if(!place||mode!=='play')return;
@@ -1324,23 +1329,35 @@ function guideStep(dt){
    }
    setMap(false);guiding=null;s.vx=0;s.y=support();s.vy=0;s.ground=true;landing=1;stash()}
 }
-let tiempoCoches=0;
+// El rótulo y el botón mantienen el mismo destino un instante al salir
+// del alcance. Al entrar en otra zona se ofrece el nuevo objeto sin demora.
+let margenMiau=0,estanciaMiau=null,atencion=0;
 function accionesCercanas(dt){
-    if(guiding||advancing)return;
-    const zona=Noche.interaction(g,state.x,state.z,nearStation);
-    const distancia=Noche.distanciaCoches(state.x,state.z);
-    if(distancia>=1.53){
-      tiempoCoches=0;
-      if(g.juntoACoches&&distancia>1.72)g.juntoACoches=false
-    }else if(!wide&&!advancing&&!g.juntoACoches&&!Noche.victoria(g)&&state.ground){
-      tiempoCoches+=dt;
-      // Cambiar de escena al terminar este fotograma, nunca durante el dibujo.
-      if(tiempoCoches>.19){
-        tiempoCoches=0;
-        queueMicrotask(()=>{if(mode==='play'&&!dialog.open)callStation('premio')})
-      }
-    }
-    approachStation(zona)
+ if(guiding||advancing)return;
+ const estancia=Noche.zona(state.x,state.z);
+ const zona=Noche.interaction(g,state.x,state.z,nearStation);
+ if(zona){
+   estanciaMiau=estancia;
+   margenMiau=.4
+ }else if(estancia===estanciaMiau&&margenMiau>0){
+   margenMiau=max(0,margenMiau-dt);
+   if(margenMiau>0)return
+ }
+ if(zona!==nearStation)atencion=0;
+ approachStation(zona);
+ if(!zona&&!wide&&g.gestos?.miau&&!g.gestos.camara&&!g.gestos.vistaOfrecida&&
+    (hypot(state.vx,state.vz)>.12||elapsed>3))mostrarGesto(true)
+}
+function mirarObjeto(dt,rapidez){
+ const punto=intereses[objetivoMiau()];
+ if(!punto||wide||!motion||avisoSalida||guiding||!state.ground)return;
+ atencion+=dt;
+ const peso=ease(0,.35,atencion)*ease(2.4,1.35,atencion)*(1-.68*ease(.1,1.7,rapidez));
+ if(!peso)return;
+ const dx=punto[0]-state.x,dz=punto[2]-state.z;
+ const lado=turn(state.angle,atan2(dx,dz),1)-state.angle;
+ const altura=atan2(punto[1]-state.y-.4,hypot(dx,dz));
+ cat.atender(lado,altura,peso)
 }
 function trailOverlay(c,project){
  c.save();
@@ -1447,24 +1464,55 @@ function esperarPalomas(dt){
  }
  return false
 }
+// Ayuda solo en la dirección del paso. El hueco y el bloqueo de las
+// palomas siguen siendo los mismos que con el mando libre.
+function alinearPuerta(x,z,vx,vz){
+ const haciaSala=vz>0;
+ const distancia=haciaSala?-3.48-z:z-Noche.umbral;
+ if(distancia<-.81||distancia>.53||abs(vz)<.1||abs(vz)<abs(vx)*.82)return vx;
+ const puerta=Noche.puertas[x>1?1:0];
+ const limite=haciaSala?.32:.27;
+ if(x<puerta.min-limite||x>puerta.max+limite)return vx;
+ const margen=.11;
+ const interior=sat(x,puerta.min+margen,puerta.max-margen);
+ const correccion=interior-x;
+ // Conservar la trayectoria en el centro y cuando ya se está corrigiendo.
+ if(!correccion||vx*correccion>0&&abs(vx)>=abs(correccion)*6)return vx;
+ const radio=hypot(vx,vz);
+ const fuerza=ease(.53,.12,distancia)*ease(-.69,-.45,distancia)*ease(0,.1,abs(correccion));
+ return mix(vx,sat(correccion*7,-radio*.72,radio*.72),fuerza)
+}
+function obstaculoEn(x,z,eje){
+ const s=state;
+ for(const o of obstacles){
+   if(s.y>=o.h-.039||s.y+.57*escalaPlaton<o.bottom||!nearBox(o,x,z,radioPaso))continue;
+   if(nearBox(o,s.x,s.z,radioPaso)&&abs((eje==='x'?x:z)-o[eje])>=abs(s[eje]-o[eje]))continue;
+   return o
+ }
+ return null
+}
+function avanzarEje(eje,delta){
+ const s=state,x=s.x+(eje==='x'?delta:0),z=s.z+(eje==='z'?delta:0);
+ if(!Noche.transitable(x,z)||!roaming&&z< -Z+.21)return null;
+ const o=obstaculoEn(x,z,eje);
+ if(o)return o;
+ if(esperarEnSalon&&!g.mensajera&&Noche.saleDelSalon(x,s.z,z)){
+   detenerSalida();return null
+ }
+ s[eje]+=delta;
+ return null
+}
 function walk(dx,dz){
  const s=state;
- for(let axis of ['x','z']){
-  let nx=s.x+(axis==='x'?dx:0),nz=s.z+(axis==='z'?dz:0),ok=true;
-  for(let o of obstacles){
-   if(s.y>=o.h-.039||s.y+.57*escalaPlaton<o.bottom||!nearBox(o,nx,nz,radioPaso))continue;
-   if(nearBox(o,s.x,s.z,radioPaso)){
-    if(abs((axis==='x'?nx:nz)-o[axis])>=abs(s[axis]-o[axis]))continue
-   }
-   ok=false;break
-  }
-  if(ok&&Noche.transitable(nx,nz)&&(roaming||nz>=-Z+.21)){
-   if(esperarEnSalon&&!g.mensajera&&Noche.saleDelSalon(nx,s.z,nz)){
-     detenerSalida();return
-   }
-   s.x=nx;s.z=nz
-  }
- }
+ const bloqueX=avanzarEje('x',dx),bloqueZ=avanzarEje('z',dz);
+ // Redondear el canto cercano, sin elegir un lado por el jugador en el
+ // centro de un mueble. Comprobar también la colisión del paso lateral.
+ if(!roaming||!s.ground||focus||retenido||seguimiento.entrada===null||!!bloqueX===!!bloqueZ)return;
+ const o=bloqueX||bloqueZ,eje=bloqueX?'z':'x';
+ const resto=bloqueX?dz:dx,frente=abs(bloqueX?dx:dz);
+ const centro=s[eje]-o[eje],borde=(bloqueX?o.b:o.a)+radioPaso-abs(centro);
+ if(borde>.18||abs(centro)<.04||centro*resto<0||abs(resto)>=frente*.61)return;
+ avanzarEje(eje,Math.sign(centro)*(frente*.61-abs(resto))*ease(.18,.06,borde))
 }
 let intentoSalto=null,fallosSalto=0,ultimoFallo=-Infinity;
 function jump(){
@@ -1506,7 +1554,6 @@ function movement(dt){
  let norm=hypot(x,z);
  if(norm>1){x/=norm;z/=norm}
  if(!enabled||dialog.open||advancing){x=z=0;norm=0}
- if(norm>.15&&g.gestos&&!g.gestos.pasos)aprender('pasos');
  const giroTeclas=Number(keys.has('KeyQ'))-Number(keys.has('KeyE'));
  if(giroTeclas&&!wide&&enabled&&!advancing)girarVista(giroTeclas*dt*2,0);
  // El eje del mando es siempre el de la vista, también a mitad de un gesto.
@@ -1522,12 +1569,19 @@ function movement(dt){
   if(f.time<0||ax*vx+az*vz<-.4)focus=null;
   else{ax=sat(vx*7,-2.77,2.77);az=sat(vz*7,-2.77,2.77)}
  }
- s.vx=damp(s.vx,ax,13,dt);s.vz=damp(s.vz,az,13,dt);
+ if(roaming&&s.ground&&!focus&&abs(az)>.1){
+   const limite=hypot(ax,az);
+   ax=alinearPuerta(s.x,s.z,ax,az);
+   az=Math.sign(az)*min(abs(az),sqrt(max(0,limite*limite-ax*ax)))
+ }
+ const freno=norm||focus?13:32;
+ s.vx=damp(s.vx,ax,freno,dt);s.vz=damp(s.vz,az,freno,dt);
  if(hypot(ax,az)>.12)s.angle=turn(s.angle,atan2(ax,az),1-exp(-15*dt));
  const last=s.y;
  s.vy-=10.1*dt;s.y+=s.vy*dt;
  const anteriorX=s.x,anteriorZ=s.z;
  walk(s.vx*dt,s.vz*dt);
+ if(norm>.09&&g.gestos&&!g.gestos.pasos&&(s.x!==anteriorX||s.z!==anteriorZ))aprender('pasos');
  // Medir después de las colisiones. Contra la pared sólo cuenta el
  // desplazamiento paralelo a ella, aunque el mando siga inclinado.
  if(dt>0){
@@ -1729,7 +1783,7 @@ function ajustarVista(s,p,anticipar=false,pasillo=0,estudio=0){
 }
 let automatica=true;
 const seguimiento={
- entrada:null, vx:0, vz:0, desvio:0, lateral:0, tramo:0, corredor:0, rumbo:0, marcha:0, reposo:0,
+ entrada:null, recorrido:0, correccion:false, vx:0, vz:0, desvio:0, lateral:0, tramo:0, corredor:0, rumbo:0, marcha:0, reposo:0,
  manual:null, centrado:null, mirar:0, anguloVista:null,
  objeto:null, punto:null, permanencia:0, giro:0, distancia:null, altura:null, inclinacion:null, apertura:null
 };
@@ -1740,7 +1794,7 @@ const intereses={
 };
 function reiniciarSeguimiento(){
  const f=seguimiento;
- f.entrada=null;f.desvio=0;
+ f.entrada=null;f.desvio=f.recorrido=0;f.correccion=false;
  f.manual=f.centrado=f.anguloVista=null;
  f.rumbo=state.yaw;
  f.vx=f.vz=f.lateral=f.tramo=f.mirar=0;
@@ -1748,15 +1802,15 @@ function reiniciarSeguimiento(){
  f.objeto=f.distancia=f.altura=f.inclinacion=f.apertura=f.punto=null
 }
 function mostrarCamara(){
- const boton=$('#autoCam');
- boton.setAttribute('aria-pressed',String(automatica&&!wide));
- boton.setAttribute('aria-label',automatica&&!wide?'Pasar a cámara libre':'Activar cámara automática');
+ const boton=$('#centrar');
+ boton.querySelector('span').textContent=wide?'Volver':'Centrar';
+ boton.setAttribute('aria-label',wide?'Volver a Platón':'Centrar la cámara detrás de Platón');
  $('#orbit').classList.toggle('sinGiro',wide);
  mostrarGesto()
 }
 function cambiarCamara(){
  if(guiding||advancing)return;
- automatica=wide||!automatica;
+ automatica=!automatica;
  setMap(false);
  try{localStorage.setItem(clave+'-camara',automatica?'auto':'libre')}catch{}
 }
@@ -1783,7 +1837,7 @@ function girarVista(dx,dy){
 function centrarVista(){
  const s=state,f=seguimiento;
  f.centrado={desde:s.yaw,hasta:turn(s.yaw,s.angle+PI,1),pitch:s.pitch,t:0};
- f.manual=null;
+ f.manual=null;f.correccion=false;
  f.marcha=f.reposo=f.giro=f.tramo=f.corredor=f.mirar=coverT=0
 }
 function avanzarCentrado(dt){
@@ -1807,6 +1861,9 @@ function ejeDePaso(puerta){
  if(entrando)return PI;
  if(pasillo){
    if(abs(f.vx)>.16&&abs(f.vx)>abs(f.vz)*.82)f.corredor=-Math.sign(f.vx);
+   // Mostrar la entrada del estudio antes del fondo del pasillo.
+   if(f.corredor===-1&&f.vx>0&&abs(f.entrada)<.78)
+     return -PI/2-.38*ease(1.62,3.15,s.x);
    if(f.corredor)return f.corredor*PI/2;
    if(abs(cos(s.yaw))<.45)return Math.sign(sin(s.yaw))*PI/2
  }
@@ -1834,7 +1891,7 @@ function giroEnMarcha(puerta,velocidad,dt){
  const lateral=sin(f.entrada);
  if(abs(f.entrada)<.11||f.lateral*lateral<0)f.tramo=0;
  f.lateral=lateral;
- const angulo=turn(s.yaw,f.rumbo,1)-s.yaw;
+ const angulo=f.correccion?0:turn(s.yaw,f.rumbo,1)-s.yaw;
  const ayuda=exp(-f.tramo/1.34)*ease(.10,.48,abs(f.entrada))*ease(2.84,1.84,abs(f.entrada));
  f.tramo+=velocidad*dt*ease(.10,.48,abs(f.entrada));
  return paso*ayuda*1.17*sin(angulo)
@@ -1879,7 +1936,11 @@ function seguirRumbo(dt){
  // El mando decide cuándo acaba el gesto, incluso si hay inercia o una pared.
  const andando=f.entrada!==null;
  const velocidad=hypot(f.vx,f.vz);
- if(andando&&!f.marcha)f.giro=f.tramo=f.corredor=0;
+ if(andando&&!f.marcha){
+   f.giro=f.tramo=f.corredor=f.recorrido=0;
+   f.correccion=true
+ }
+ if(andando)f.recorrido+=velocidad*dt;
  f.marcha=andando?f.marcha+dt:0;
  f.reposo=andando||focus?0:f.reposo+dt;
  const objeto=roaming?nearStation:null;
@@ -1890,12 +1951,20 @@ function seguirRumbo(dt){
  f.permanencia+=dt;
  // Los toques breves sirven para colocar a Platón sin provocar un giro completo.
  const puerta=roaming&&s.z< -2.55&&Noche.transitable(s.x,-3.15);
- if(f.marcha>.12&&!focus&&velocidad>.17)f.rumbo=atan2(-f.vx,-f.vz);
+ // Para una media vuelta exigir desplazamiento real además de tiempo.
+ // Una corrección breve se puede repetir sin que cambie el encuadre.
+ if(andando&&!focus&&velocidad>.12){
+   const rumbo=atan2(-f.vx,-f.vz);
+   const atras=ease(1.8,2.7,abs(turn(s.yaw,rumbo,1)-s.yaw));
+   if(f.recorrido>mix(.32,.68,atras)&&f.marcha>mix(.16,.42,atras)){
+     f.rumbo=rumbo;f.correccion=false
+   }
+ }
  // Al mirar de frente a una de las dos puertas, respetar el giro del jugador.
  const antePuertas=s.x< -1.90&&s.z<=-3.48;
- const punto=f.reposo>.20&&f.permanencia>.32&&!f.manual&&
+ const punto=!f.correccion&&f.reposo>.20&&f.permanencia>.32&&!f.manual&&
    !(antePuertas&&abs(cos(f.rumbo))>.8)?intereses[objeto]:null;
- const velocidadObjetivo=andando?giroEnMarcha(puerta,velocidad,dt):giroEnReposo(puerta,antePuertas,punto);
+ const velocidadObjetivo=andando?giroEnMarcha(puerta,velocidad,dt):f.correccion?0:giroEnReposo(puerta,antePuertas,punto);
  const ayuda=f.manual?(andando?1-f.manual.peso:0):1;
  // Abrir campo en la dirección del movimiento sin girar los ejes del
  // joystick. El desplazamiento en pantalla es pequeño incluso en vertical.
@@ -2694,7 +2763,10 @@ function render(now){
  const pasos=motion&&escucha>.18&&escucha<.94?1.06*sin(PI*(escucha-.18)/.76):0;
  cat.animate(clock,dt,title?0:max(realSpeed,pasos),s.vy,title||exhibit||mode==='found'||coverT>.68,petting);
  if(motion&&escucha>=0&&escucha<1.34)cat.escuchar(escucha,Math.sign(avisoSalida.giro));
- if(mode==='play'&&!despertar)reposo(min(.25,frameTime),realSpeed);
+ if(mode==='play'&&!despertar){
+   if(!castRoom)mirarObjeto(dt,realSpeed);
+   reposo(min(.25,frameTime),realSpeed)
+ }
  ballShadow.position.set(s.x,support()+.009,s.z);friend.base.visible=friendShadow.visible=mode==='play';ballShadow.rotation.y=cat.base.rotation.y;ballShadow.scale.setScalar(cat.base.scale.x*(1.11-.27*sat(s.y-support())));
  if(mode==='carta'&&chapter===2){
    // Baja la cola y levanta la mirada hacia quien está leyendo.
@@ -2729,16 +2801,34 @@ function controls(){
  mostrarGesto();
  const abort=new AbortController(),on=(node,event,callback)=>node.addEventListener(event,callback,{signal:abort.signal});
  let drive=null,look=null,px=0,py=0,inicioToque=0,toque=null;
+ // Guardar el centro al apoyar el dedo. Un toque sobre una flecha
+ // sigue dando toda la velocidad. Cerca del centro se tolera el desvío.
+ let origenX,origenY,radio;
  function moveStick(e){
    if(e.pointerId!==drive)return;
-   let r=pad.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
-   let m=max(1,hypot(dx,dy)/(r.width*.312));
-   axes.x=dx/m/(r.width*.312);axes.y=dy/m/(r.width*.312);
-   if(hypot(axes.x,axes.y)<.115)axes.x=axes.y=0;
-   knob.style.transform=`translate(${dx/m}px,${dy/m}px)`
+   const dx=e.clientX-origenX,dy=e.clientY-origenY,d=hypot(dx,dy);
+   const u=sat((d/radio-.18)/.82),velocidad=u*(.68+.32*u);
+   axes.x=d?dx/d*velocidad:0;axes.y=d?dy/d*velocidad:0;
+   const escala=velocidad?radio*u/d:0;
+   knob.style.transform=`translate(${dx*escala}px,${dy*escala}px)`
  }
- function clearPad(){drive=null;axes.x=axes.y=0;knob.style.transform=''}
- on(pad,'pointerdown',e=>{e.preventDefault();drive=e.pointerId;pad.setPointerCapture(drive);moveStick(e);init()});
+ function clearPad(){
+   drive=null;axes.x=axes.y=0;
+   knob.style.transform=pad.style.transform=''
+ }
+ on(pad,'pointerdown',e=>{
+   if(drive!==null||e.button!==0||!enabled||guiding||advancing)return;
+   e.preventDefault();drive=e.pointerId;pad.setPointerCapture(drive);
+   const r=pad.getBoundingClientRect();
+   const x=r.left+r.width/2,y=r.top+r.height/2;
+   const dx=e.clientX-x,dy=e.clientY-y,d=hypot(dx,dy);
+   radio=r.width*.312;
+   // En el margen invisible, empezar un arrastre desde el punto de contacto.
+   const k=d>r.width*.5?1:.6*ease(.7,.19,d/radio);
+   origenX=x+dx*k;origenY=y+dy*k;
+   pad.style.transform=`translate(${sat(dx*k,-12,16)}px,${sat(dy*k,-19,12)}px)`;
+   moveStick(e);init()
+ });
  on(pad,'pointermove',moveStick);
  for(let n of ['pointerup','pointercancel','lostpointercapture'])on(pad,n,e=>{if(e.pointerId===drive)clearPad()});
  on(view,'pointerdown',e=>{
@@ -2772,64 +2862,75 @@ function controls(){
  for(const n of ['pointerup','pointercancel','lostpointercapture']){
    on(view,n,e=>{if(e.pointerId===look)soltarVista(e)})
  }
- // Una sola pulsación es dueña del mapa. Parar también un joystick o un
- // giro que ya estuviera en curso al apoyar el segundo dedo.
- const mapa=$('#mapaTV'),aviso=$('#consultaTV');
- const bloqueables=[$('#over'),$('#autoCam'),$('#tools'),pad,view,$('.moves')];
- let pulsacion=null,inicioMapa=0;
+ // El mapa se consulta con un toque. Pausar la marcha y la cámara
+ // hasta que la tele confirme el cierre o se pierda la conexión.
+ const mapa=$('#mapaTV'),aviso=$('#consultaTV'),cerrar=$('#cerrarMapa');
+ // Tras arrastrar la vista o con el otro pulgar en el mando, Android
+ // puede entregar ambos eventos de puntero y omitir el click. Dar
+ // prioridad al click nativo y recuperar solo un toque en el mismo botón.
+ for(const boton of [$('#centrar'),$('#miaow'),$('#tools [data-a=menu]'),mapa,cerrar]){
+   if(!boton)continue;
+   let inicio=null,pendiente;
+   on(boton,'pointerdown',e=>{
+     if(e.pointerType==='touch')inicio={id:e.pointerId,x:e.clientX,y:e.clientY}
+   });
+   on(boton,'pointercancel',()=>{inicio=null});
+   on(boton,'pointerup',e=>{
+     if(inicio?.id!==e.pointerId)return;
+     const {x,y}=inicio;
+     inicio=null;
+     if(hypot(e.clientX-x,e.clientY-y)>12||!boton.contains(document.elementFromPoint(e.clientX,e.clientY)))return;
+     clearTimeout(pendiente);
+     pendiente=setTimeout(()=>{
+       if(!abort.signal.aborted&&!dialog.open&&!document.hidden&&boton.isConnected&&
+          boton.contains(document.elementFromPoint(x,y)))boton.click()
+     },100)
+   });
+   on(boton,'click',()=>clearTimeout(pendiente))
+ }
+ const bloqueables=[$('#centrar'),$('#tools'),pad,view,$('.moves')];
  function estadoPlano(fase){
    if(!mapa.isConnected)return;
    aviso.hidden=!fase;
    document.body.classList.toggle('conPlano',!!fase);
    for(const el of bloqueables)el.inert=!!fase;
    mapa.setAttribute('aria-pressed',String(!!fase&&fase!=='cerrando'));
-   if(!fase){pulsacion=null;previous=performance.now();return}
+   mapa.setAttribute('aria-label',fase?'Cerrar el mapa':'Ver el mapa en la tele');
+   if(!fase){previous=performance.now();return}
    const texto=fase==='visible'?'Mostrando el mapa en la tele':fase==='cerrando'?'Volviendo con Platón…':'Abriendo el mapa en la tele…';
    const h=aviso.querySelector('h2');
    if(h.textContent!==texto)h.textContent=texto;
-   aviso.querySelector('p').hidden=fase==='cerrando'
+   cerrar.hidden=fase==='cerrando'
  }
- function pulsarMapa(id){
-   if(dialog.open||Tele.consultando||despertar||guiding||advancing||!enabled)return;
+ on(mapa,'click',()=>{
+   if(Tele.consultando){Tele.ocultarPlano();return}
+   if(dialog.open||despertar||guiding||advancing||!enabled)return;
    keys.clear();clearPad();soltarVista();
    state.vx=state.vz=0;
-   pulsacion=id;inicioMapa=performance.now();
-   Tele.abrirPlano(Noche.plano(g,state.x,state.z),estadoPlano);
-   if(!Tele.consultando)pulsacion=null
- }
- function soltarMapa(id){
-   if(pulsacion===null||pulsacion!==id)return;
-   pulsacion=null;Tele.ocultarPlano();
-   if(performance.now()-inicioMapa<230)toast('Mantén pulsado Mapa para verlo en la tele.')
- }
- on(mapa,'contextmenu',e=>e.preventDefault());
- on(mapa,'pointerdown',e=>{
-   if(e.button!==0||Tele.consultando)return;
-   e.preventDefault();mapa.setPointerCapture(e.pointerId);pulsarMapa(e.pointerId)
+   Tele.abrirPlano(Noche.plano(g,state.x,state.z),estadoPlano)
  });
- for(const evento of ['pointerup','pointercancel','lostpointercapture']){
-   on(mapa,evento,e=>soltarMapa(e.pointerId))
- }
- on(mapa,'keydown',e=>{
-   if(e.code!=='Space'&&e.code!=='Enter')return;
-   e.preventDefault();e.stopPropagation();
-   if(!e.repeat)pulsarMapa(e.code)
- });
- on(mapa,'keyup',e=>soltarMapa(e.code));
- on(mapa,'blur',()=>{if(typeof pulsacion==='string')Tele.ocultarPlano()});
+ on(cerrar,'click',Tele.ocultarPlano);
  on(window,'blur',Tele.ocultarPlano);
  on(window,'pagehide',Tele.ocultarPlano);
  on(document,'visibilitychange',()=>{if(document.hidden)Tele.ocultarPlano()});
  function map(){if(guiding||advancing||Tele.consultando)return;soltarVista();setMap(!wide)}
- function alternarCamara(){soltarVista();cambiarCamara()}
- for(const [id,act] of [['#over',map],['#autoCam',alternarCamara],['#miaow',meow],['#leap',jump]]){
-  const k=$(id);
-  // Cambiar de escena al soltar para que el mismo toque no pulse otro botón.
-  if(id==='#miaow')on(k,'click',()=>{init();act()});
-  else{on(k,'pointerdown',e=>{e.preventDefault();init();act()});on(k,'click',e=>{if(e.detail===0)act()})}
- }
+ on($('#centrar'),'click',()=>{
+   if(guiding||advancing||!enabled||Tele.consultando)return;
+   soltarVista();
+   if(wide)setMap(false);
+   else centrarVista()
+ });
+ // Cambiar de escena al soltar para no pulsar un control de la siguiente.
+ on($('#miaow'),'click',()=>{init();meow()});
+ const salto=$('#leap');
+ on(salto,'pointerdown',e=>{e.preventDefault();init();jump()});
+ on(salto,'click',e=>{if(e.detail===0)jump()});
  on(window,'keydown',e=>{
-   if(Tele.consultando){e.preventDefault();return}
+   if(Tele.consultando){
+     if(e.code==='Escape'){e.preventDefault();Tele.ocultarPlano()}
+     return
+   }
+   if(e.target.closest?.('button')&&(e.code==='Space'||e.code==='Enter'))return;
    if(dialog.open||!enabled)return;
    if(['Space','ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].includes(e.code))e.preventDefault();
    keys.add(e.code);if(!e.repeat){if(e.code==='Space')jump();if(e.code==='KeyM')meow();if(e.code==='KeyV')map();}
@@ -2864,7 +2965,7 @@ function start(kind,num=0,desdeArriba=false){
  petTime=0;cat.base.rotation.set(0,0,0);mode=kind;guiding=null;chapter=num;roaming=mode==='play'&&!!g.roam;elapsed=0;enabled=true;flourish=0;petting=0;reset();coverT=0;
  if(kind!=='vision')juzgon?.reposo();
  cat.base.scale.setScalar(mode==='play'||mode==='vision'||mode==='compra'?escalaPlaton:1);
- tiempoCoches=0;
+ margenMiau=atencion=0;estanciaMiau=null;
  if(mode==='premio')chapter.iniciar({M,Model,vec,scene3,maqueta:anexo.maqueta,kitten,
    apartar(){
      // El circuito utiliza los mismos muebles que la exploración. Sólo se
@@ -2933,5 +3034,5 @@ function start(kind,num=0,desdeArriba=false){
  }
 }
 function caress(){petting=1;purr()}
-return {start,caress,stash,guide}
+return {start,caress,stash,guide,setMap,cambiarCamara,get automatica(){return automatica},get cenital(){return wide}}
 })();

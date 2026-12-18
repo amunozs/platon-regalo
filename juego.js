@@ -166,6 +166,7 @@ window.addEventListener('pagehide',()=>{if(scene==='explore')Casa.stash();pagina
 window.addEventListener('pageshow',()=>{paginaActiva=true;vigilarPantalla()});
 function toolBar(){
  if(scene==='reyes'){tools.innerHTML='';return}
+ if(scene==='explore'){tools.innerHTML=circle('menu','menu','Menú de la partida');return}
  tools.innerHTML=circle('audio',sound?'sound':'mute',sound?'Silenciar':'Activar sonido')+(scene==='cover'&&document.documentElement.requestFullscreen?circle('full','full',document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'):scene!=='cover'&&scene!=='room'&&scene!=='carta'&&scene!=='viaje'?circle('menu','menu','Menú de la partida'):'')
 }
 function go(name,despertar=false){
@@ -238,13 +239,12 @@ function explore(despertar){
  const miaow='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 4 5 11 10Q16 8 21 10L28 5V16C32 31 0 31 4 16Z"/><path d="M9 16v2m14-2v2m-9 2 2 1 2-1M2 19l6 1m-6 4 6-2m22-3-6 1m6 4-6-2"/><path class="voces" d="M-1 6l-4-3M-1 12h-5M33 6l4-3M33 12h5"/></svg>';
  nearStation=null;
  play.innerHTML=`<section class="motor fill"><div id="immersive"></div><div id="orbit"></div>
- <div class="topLeft"><button class="circle" id="over" aria-label="Ver la casa desde arriba">${ico('eye')}</button>
- <button id="autoCam" class="mini" aria-label="Cámara automática"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="M3 8V4h5m8 0h5v4m0 8v4h-5m-8 0H3v-4"/><circle cx="12" cy="12" r="3.7"/></svg>Auto</button>
- <button id="mapaTV" class="mini" aria-label="Mantén pulsado para ver el mapa en la tele" aria-pressed="false">
+ <div class="topLeft"><button id="centrar" class="mini" aria-label="Centrar la cámara detrás de Platón"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="M3 8V4h5m8 0h5v4m0 8v4h-5m-8 0H3v-4"/><circle cx="12" cy="12" r="3.7"/></svg><span>Centrar</span></button>
+ <button id="mapaTV" class="mini" aria-label="Ver el mapa en la tele" aria-pressed="false">
  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>Mapa</button></div>
  <div id="consultaTV" hidden role="status"><div>
  <svg viewBox="0 0 90 72" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><rect x="4" y="6" width="82" height="51" rx="6"/><path d="M45 57v9m-17 0h34"/><g transform="translate(29,15) scale(1.34)">${svgs.paw}</g></svg>
- <h2></h2><p>Mantén pulsado para verlo.<br>Suelta para seguir jugando.</p></div></div>
+ <h2></h2><button class="primary" id="cerrarMapa">Volver a Platón</button></div></div>
  <div id="joy" role="application" aria-label="Mando para mover a Platón"><i></i><i></i><i></i><i></i><div id="knob">${ico('paw')}</div></div>
  <div class="moves"><button id="miaow">${miaow}<span>Miau</span><b hidden></b></button><button id="leap">${jump}<span>Salto</span></button></div>
 </section>`;
@@ -275,13 +275,17 @@ function aprender(accion){
  save();
  mostrarGesto()
 }
-function mostrarGesto(){
+function mostrarGesto(ofrecerCamara=false){
  const anterior=$('#gesto'),hecho=g.gestos;
  if(!hecho||document.body.classList.contains('despertando')){
    anterior?.remove();return
  }
- const camara=!hecho.camara&&!$('#orbit').classList.contains('sinGiro');
- const paso=objetivoMiau()&&!hecho.miau?'miau':camara?'camara':!hecho.pasos?'pasos':null;
+ // La cámara es opcional. Presentarla una vez al reanudar la búsqueda,
+ // después del primer miau y sin competir con otro objeto cercano.
+ const cerca=objetivoMiau();
+ const mirarLuego=(ofrecerCamara||anterior?.className==='camara')&&hecho.miau&&
+   !hecho.camara&&!cerca&&!$('#orbit').classList.contains('sinGiro');
+ const paso=cerca&&!hecho.miau?'miau':!hecho.pasos?'pasos':mirarLuego?'camara':null;
  if(anterior?.className===paso)return;
  anterior?.remove();
  if(!paso)return;
@@ -294,7 +298,13 @@ function mostrarGesto(){
    return
  }
  const mirar=paso==='camara';
- aviso.innerHTML=`<span>${mirar?'Desliza para mirar alrededor':'Arrastra para mover a Platón'}</span>
+ if(mirar){
+   if(hecho.vistaOfrecida)return;
+   hecho.vistaOfrecida=true;
+   save();
+   setTimeout(()=>aviso.remove(),5500)
+ }
+ aviso.innerHTML=`<span>${mirar?'Desliza si quieres mirar alrededor':'Arrastra para mover a Platón'}</span>
    <svg aria-hidden="true" viewBox="0 0 52 60" fill="none">
     <circle cx="19" cy="12" r="10" stroke="#ffe6ab" stroke-width="2"/>
     <path d="M15 34V13a4 4 0 0 1 8 0v12a4 4 0 0 1 8 0v2a4 4 0 0 1 8 1v3a4 4 0 0 1 8 1v7q0 8-7 16H21L6 36c-3-5 2-9 6-5Z" fill="#fff3d4" stroke="#192337" stroke-width="2" stroke-linejoin="round"/>
@@ -385,9 +395,15 @@ function ending(){
  <div class="actions">${btn('repetirVuelo','Repetir vuelo','mini','play')}${btn('home','Portada','text')}</div></article></section>`;
  for(let i=0;i<5;i++)setTimeout(()=>{if(scene==='ending')sparks(w*(.12+Math.random()*.76),h*(.15+Math.random()*.54),32)},i*380)
 }
+function opcionesPaseo(){
+ return '<div class="opcionesPaseo">'+
+   btn('vistaAlta',Casa.cenital?'Volver a Platón':'Ver desde arriba','mini','eye')+
+   btn('modoCamara',Casa.automatica?'Usar cámara libre':'Usar cámara automática','mini','reset')+
+   btn('audio',sound?'Silenciar':'Activar sonido','mini',sound?'sound':'mute')+'</div>'
+}
 function menu(){
  if(scene==='explore')Casa.stash();
- modal(test?'Partida de ensayo':'El teorema de Platón','',
+ modal(test?'Partida de ensayo':'El teorema de Platón',scene==='explore'?opcionesPaseo():'',
  btn('close','Seguir')+(solucionTemporal?textbtn('resolver','Resolver al instante'):'')+
  (test&&!ensayoCielo&&!ensayoMapa?'':textbtn('tele','Tele del salón'))+textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
 }
@@ -406,7 +422,13 @@ document.addEventListener('click',e=>{
   skipFilm(){if(scene==='found')shortFilm=true},
   discWalk:leavePuzzle,skipBook(){fastBook=true},
   resolver(){dialog.close();solucionTemporal?.()},
-  audio(){sound=!sound;init();if($('#destello'))$('#destello').muted=!sound;Disco.silenciar();if(sound)Surco.warm();if(master)master.gain.value=sound?.5:0;if(sound)tone(72);try{localStorage.setItem('platonaudio',sound?'1':'0')}catch(e){}toolBar()},
+  vistaAlta(){dialog.close();Casa.setMap(!Casa.cenital)},
+  modoCamara(){dialog.close();Casa.cambiarCamara()},
+  audio(){sound=!sound;init();if($('#destello'))$('#destello').muted=!sound;Disco.silenciar();if(sound)Surco.warm();if(master)master.gain.value=sound?.5:0;if(sound)tone(72);try{localStorage.setItem('platonaudio',sound?'1':'0')}catch(e){}if(scene!=='explore')toolBar();
+   if(scene==='explore'&&dialog.open){
+     b.innerHTML=ico(sound?'sound':'mute')+(sound?'Silenciar':'Activar sonido')
+   }
+  },
   full(){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('La pantalla completa no está disponible en este navegador.'))},
   start(){if(scenePreview&&!ensayoCarta){
     if(rehearsal==='florencia'){go('viaje');return}
