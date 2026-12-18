@@ -11,14 +11,16 @@ canvas{height:95vh;width:95vh} video{position:absolute;inset:0;width:100%;height
 #sala canvas{position:absolute;height:86vh;width:auto;left:50%;top:7vh;transform:translateX(-50%)}
 #sala:before,#sala:after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid #ffdfa655;border-radius:50%;width:77vh;height:77vh;box-shadow:0 0 6vh #ffd98a16}
 #sala:after{width:93vh;height:93vh;border-style:dashed;opacity:.5}
-#noche{position:fixed;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 108%,#994f46,#322448 25%,#101930 52%,#030714 88%)}
-#noche img{position:absolute;width:100%;bottom:-1%;left:0}
-#noche b{position:absolute;top:31%;left:49%;font-size:7vh;animation:latido 5s ease-in-out infinite;color:#ffdf9a;text-shadow:0 0 4vh #ffb13e}
+#noche{position:fixed;inset:0;overflow:hidden;background:radial-gradient(ellipse 42% 42% at 15% 47%,#39427250,transparent),radial-gradient(ellipse 35% 45% at 84% 38%,#533b7054,transparent),radial-gradient(ellipse at 50% 108%,#994f46,#322448 25%,#101930 52%,#030714 88%)}
+#estelas{position:absolute;top:0;left:0;width:100%;height:72%}
+#noche img,#viento{position:absolute;width:100%;height:auto;bottom:-1%;left:0}
+#noche b{position:absolute;top:36%;left:50%;width:12vh;height:12vh;margin:-6vh;line-height:12vh;font-size:8vh;animation:latido 5s ease-in-out infinite;color:#ffedc5;text-shadow:0 0 1.5vh #ffb13e,0 0 6vh #ffad53}
 #tapiz{position:absolute;inset:0;width:100%;height:100%;z-index:1}
-#noche.cartaCeleste b{display:none}
+#noche.cartaCeleste b,#noche.cartaCeleste i{display:none}
 #noche i{position:absolute;top:0;left:0;width:20vw;height:3px;background:linear-gradient(90deg,transparent,#ffe9a8);opacity:0}
 #noche i:after{content:'✦';position:absolute;right:-2vh;top:-3vh;line-height:6vh;font-size:6vh;text-shadow:0 0 2vh gold}
 @keyframes latido{50%{transform:scale(.7);opacity:.54}}
+@media(prefers-reduced-motion:reduce){#noche b{animation:none}}
 @keyframes fugaz{0%{transform:translate(-20vw,8vh) rotate(19deg);opacity:0}20%,75%{opacity:1}100%{transform:translate(103vw,72vh) rotate(19deg);opacity:0}}
 @font-face{font-family:Fra;src:url(../fonts/title.woff)}
 #movil{position:absolute;bottom:5vh;left:0;width:100%;font:6.4vh/1.1 Fra,Georgia,serif;color:#fff4d8;opacity:0;transition:opacity .52s}
@@ -29,7 +31,11 @@ main canvas{transition:transform .6s ease}
 </style>
 <main><canvas></canvas><video hidden playsinline preload="none" src="../cast/reyes.mp4?v=a4836f7f3f01"></video></main>
 <div id="sala" hidden></div>
-<div id="noche" hidden><b>✦</b><img alt="" src="../cast/reyes.svg"><canvas hidden id="tapiz"></canvas></div>
+<div id="noche" hidden>
+  <canvas id="estelas" aria-hidden="true"></canvas><b>✦</b>
+  <img alt="" src="../cast/reyes.svg"><canvas id="viento" aria-hidden="true"></canvas>
+  <canvas hidden id="tapiz"></canvas>
+</div>
 <div id="movil">Ahora mira tu móvil</div>
 <div id="info">✦ &nbsp; Platón &nbsp; ✦</div>
 <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
@@ -41,5 +47,6 @@ main canvas{transition:transform .6s ease}
 <script src="galeria.js?v=d8647585d5e5"></script>
 <script src="../cast/constelaciones.js?v=011d92528086"></script>
 <script src="cielo.js?v=c1eb915b73a8"></script>
-<script src="tv.js?v=5825faeeadd9"></script>
+<script src="ambiente.js?v=6f0c48034060"></script>
+<script src="tv.js?v=ede991e07779"></script>
 </html>

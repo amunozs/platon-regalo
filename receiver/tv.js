@@ -4,12 +4,8 @@ const film=document.querySelector('video');
 let screenCat=document.querySelector('canvas'),cuadro;
 let house,cat,receiver,esperaDesde,issue='';
 const cielo=document.getElementById('noche');
-let tapiz;
+let tapiz,ambiente;
 const arranque=performance.now();
-const puntos=document.createElement('span');
-puntos.style.cssText='position:absolute;top:0;left:0;width:2px;height:2px;border-radius:50%;box-shadow:'+Array.from({length:105},(_,i)=>
-  (i*61.803%100)+'vw '+(i*i*31.17%85)+'vh #fff0c988').join(',');
-cielo.appendChild(puntos);
 function reply(id,seq){
   if(!receiver)return;
   const now=performance.now();
@@ -57,6 +53,7 @@ function receive(event){
     cielo.classList.toggle('cartaCeleste',mapa);
     if(espera&&cielo.hidden)esperaDesde=performance.now();
     cielo.hidden=!espera;
+    if(!espera)ambiente?.ocultar();
   }
   if(!cielo.hidden&&cambio){
     film.hidden=screenCat.hidden=true;film.pause();
@@ -67,6 +64,9 @@ function receive(event){
         tapiz.mostrar(m);
       }catch(e){issue='No se pudo dibujar el cielo. Desconecta y vuelve a elegir la tele.'}
     }
+    // El receptor y el puzle funcionan aunque no se cargue la animación.
+    if(!ambiente&&typeof crearAmbienteTV==='function')ambiente=crearAmbienteTV();
+    ambiente?.mostrar(tapiz?.activo?tapiz.lado:0);
     if(m.action==='star'){
       const luz=document.createElement('i');
       luz.style.animation='fugaz 2.4s ease-in-out both';
