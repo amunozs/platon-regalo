@@ -1,5 +1,5 @@
 'use strict';
-// La partida decide cuándo se entrega el sobre. El mando solo puede solicitarlo.
+// El móvil de juego valida las órdenes del mando y confirma el estado de cada pista.
 // El plazo de cinco segundos vive aquí aunque el otro móvil se bloquee.
 const Gaspar=(()=>{
  const habilitado=()=>!test||ensayoGaspar;
@@ -18,12 +18,21 @@ const Gaspar=(()=>{
      b.manual=true;
      if(jugando())save()
    }
-   if(m.orden==='enviar'&&m.partida===clavePartida&&jugando()&&!disco()&&!b.entrega){
-     b.entrega=Date.now()+5000;
-     save()
+   if(m.partida===clavePartida&&jugando()){
+     if(m.orden==='enviar'&&!disco()&&!b.entrega){
+       b.entrega=Date.now()+5000;
+       save()
+     }
+     // El hallazgo real es opcional e independiente del disco y del paso al pasillo.
+     if(m.orden==='recoger'&&g.mensajera&&!g.notaRecogida){
+       g.notaRecogida=true;
+       if(g.page==='balcon')g.page='explore';
+       save()
+     }
    }
    const faltan=Math.max(0,Math.ceil((b.entrega-Date.now())/1000)||0);
    return {partida:clavePartida,segundos:Math.floor(b.ms/1000),faltan,ensayo:test,
+     nota:!m.balcon?undefined:g.notaRecogida?'recogida':!jugando()?'pausa':g.mensajera?'disponible':'pendiente',
      estado:disco()?'disco':g.completed?'fin':!jugando()?'inicio':
        b.visto?'visto':b.recibido?'entregado':faltan?'programado':b.entrega?'espera':'pendiente'}
  }

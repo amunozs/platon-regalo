@@ -171,6 +171,7 @@ function toolBar(){
  tools.innerHTML=circle('audio',sound?'sound':'mute',sound?'Silenciar':'Activar sonido')+(scene==='cover'&&document.documentElement.requestFullscreen?circle('full','full',document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'):scene!=='cover'&&scene!=='room'&&scene!=='carta'&&scene!=='viaje'?circle('menu','menu','Menú de la partida'):'')
 }
 function go(name,despertar=false){
+ if(name==='balcon'&&g.notaRecogida)name='explore';
  if(name==='intro'){name='explore';despertar=true} // Partidas anteriores y entrada sin tele.
  if(name==='explore'&&despertar&&!hasSave)g.gestos={};
  if(name==='explore'&&!g.avatar){
@@ -459,7 +460,11 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('fullscreenchange',toolBar);
 function probarCorreo(){
- g.avatar={...T.disco};go('explore');Tele.panel()
+ // Variante del ensayo de los dos móviles, sin tocar el progreso real.
+ if(new URLSearchParams(location.search).has('balcon')){
+   g.avatar={...Palomar.punto};g.mensajera=true
+ }else g.avatar={...T.disco};
+ go('explore');Tele.panel()
 }
 function probarMapa(){
  // Muestra los cuatro estados sin leer ni escribir la partida.

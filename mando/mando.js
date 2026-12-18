@@ -1,10 +1,17 @@
 'use strict';
-// Emisor auxiliar. Solo consulta el estado y pide el envío del sobre.
+// Emisor auxiliar para el correo de Gaspar y la nota del balcón.
 // No carga contenidos en el Chromecast ni finaliza la sesión compartida.
 (()=>{
  const canal='urn:x-cast:es.platon.directo';
  const id=nombre=>document.getElementById(nombre);
  const conectar=id('conectar'),salir=id('salir'),enviar=id('enviar');
+ const recoger=id('recoger');
+ const notas={
+   pausa:'Espera a que Ana vuelva a jugar.',
+   pendiente:'La nota todavía no ha caído.',
+   disponible:'Pulsa cuando Ana recoja la nota en el balcón de casa.',
+   recogida:'Al volver al balcón, Platón dirá «Ya no hay palomas…».'
+ };
  const avisos={
    inicio:['En espera','Espera a que empiece la exploración.'],
    pendiente:['Pendiente','El aviso llegará cinco segundos después de enviarlo. Si Ana está en una prueba, esperará a que vuelva a explorar.'],
@@ -24,7 +31,9 @@
    texto('conexion',titulo);texto('ayuda',ayuda)
  }
  function esperar(titulo,ayuda){
-   partida='';enviar.disabled=true;
+   partida='';enviar.disabled=recoger.disabled=true;
+   texto('avisoNota','Esperando la partida…');
+   texto('recoger','Nota recogida');
    for(const campo of ['estado','tiempo','disco'])texto(campo,'—');
    texto('enviar','Esperando la partida…');
    situacion(titulo,ayuda)
@@ -43,6 +52,11 @@
    texto('tiempo',String(Math.floor(segundos/60)).padStart(2,'0')+':'+String(segundos%60).padStart(2,'0'));
    texto('disco',m.estado==='disco'?'Encontrado':'Sin encontrar');
    texto('estado',estado);
+   const anotada=m.nota==='recogida';
+   id('balcon').classList.toggle('hecho',anotada);
+   texto('avisoNota',Object.hasOwn(notas,m.nota)?notas[m.nota]:'Vuelve a conectar el juego y la tele para actualizar el mando.');
+   texto('recoger',anotada?'✓ Recogida confirmada':'Nota recogida');
+   recoger.disabled=m.nota!=='disponible';
    enviar.disabled=m.estado!=='pendiente';
    texto('enviar',({pendiente:'Enviar mensaje de Gaspar',programado:'Envío en '+m.faltan+' s',
       inicio:'Esperando a Ana…',fin:'Partida terminada',disco:'Disco encontrado',espera:'Envío en espera'})[m.estado]||'Mensaje entregado');
@@ -60,24 +74,26 @@
    if(!s||s===sesion)return;
    sesion?.removeMessageListener(canal,recibir);
    sesion=s;ultimo=Date.now();confirmado=turno;
-   conectar.hidden=true;enviar.hidden=salir.hidden=false;
+   conectar.hidden=true;enviar.hidden=salir.hidden=id('balcon').hidden=false;
    esperar('Tele conectada','Buscando el juego de Platón…');
    sesion.addMessageListener(canal,recibir);
    consultar()
  }
  function desconectar(){
    sesion?.removeMessageListener(canal,recibir);
-   sesion=null;enviando=false;enviar.hidden=salir.hidden=true;
+   sesion=null;enviando=false;enviar.hidden=salir.hidden=id('balcon').hidden=true;
    conectar.hidden=conectar.disabled=false;
    esperar('Sin conexión','Cuando el juego ya se vea en la tele, elige el mismo Chromecast.')
  }
- enviar.onclick=()=>{
-   if(!partida||enviar.disabled||enviando||!sesion)return;
+ function pedir(boton,orden,espera){
+   if(!partida||boton.disabled||enviando||!sesion)return;
    // Descartar respuestas pendientes de consultas anteriores al toque.
-   confirmado=turno;enviando=enviar.disabled=true;
-   texto('enviar','Confirmando el envío…');
-   consultar('enviar')
- };
+   confirmado=turno;enviando=enviar.disabled=recoger.disabled=true;
+   texto(boton.id,espera);
+   consultar(orden)
+ }
+ enviar.onclick=()=>pedir(enviar,'enviar','Confirmando el envío…');
+ recoger.onclick=()=>pedir(recoger,'recoger','Confirmando la recogida…');
  conectar.onclick=async()=>{
    if(!ctx||sesion)return;
    conectar.disabled=true;

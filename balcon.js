@@ -379,7 +379,8 @@ const Ventana=(()=>{
        papel.rotation.set(u*PI*4+rodar*(PI*6-.89),.68*rodar,-.18*(1-u)+.81*sin(u*PI*2),'YXZ');
        papel.scale.setScalar(1);mirada=papel.position.x
      }
-     sombraPapel.visible=suelta;
+     if(fase==='suelo'&&g.notaRecogida)papel.visible=false;
+     sombraPapel.visible=suelta&&papel.visible;
      sombraPapel.position.set(papel.position.x,-.949,papel.position.z);
      sombraPapel.rotation.y=papel.rotation.y;
      sombraPapel.scale.setScalar(max(0,1-(papel.position.y+.928)*2));
@@ -577,6 +578,14 @@ function balcon(){
      if(gesto.toques.some(al)){tone(97,.112,.12);tone(78,.096,.073,0,'triangle')}
      if(al(gesto.miau))Surco.play('miau',.95);
      if(t>=gesto.espera)pasar('suelo')
+   }
+   // Si Ana recoge la nota con la escena aún abierta, dejar acabar el plano
+   // y mantener la salida a la vista sin volver a ofrecer la repetición.
+   if(fase==='suelo'&&g.notaRecogida&&acciones.childElementCount){
+     acciones.replaceChildren();
+     estrellas.setAttribute('aria-label','El balcón está vacío');
+     mandos(false);
+     document.body.classList.remove('mirada')
    }
    const etapa=fase==='vuelo'?paso():null;
    return {fase,t,p:etapa?t/etapa.segundos:0,etapa,indice,numero,elegida,fila}

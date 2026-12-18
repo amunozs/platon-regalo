@@ -97,5 +97,10 @@ const Platon=(()=>{
    save();
    setTimeout(()=>voz.remove(),id==='palomas'?2900:3600)
  }
- return {charla,comentar,puerta}
+ function balconVacio(){
+   if($('.aparteGato'))return;
+   const voz=bocadillo('Ya no hay palomas…');
+   setTimeout(()=>voz.remove(),3600)
+ }
+ return {charla,comentar,puerta,balconVacio}
 })();

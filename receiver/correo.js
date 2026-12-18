@@ -12,7 +12,7 @@ const CorreoTV=(()=>{
      mando=id;
      if(!jugador){responder(id,{correo:'sinJuego'});return}
      responder(jugador,{correo:'pregunta',turno:m.turno,
-       orden:m.orden==='enviar'?'enviar':'consultar',partida:m.partida})
+       orden:['enviar','recoger'].includes(m.orden)?m.orden:'consultar',partida:m.partida,balcon:true})
    }else if(m.correo==='estado'&&id===jugador){
      responder(mando,m)
    }

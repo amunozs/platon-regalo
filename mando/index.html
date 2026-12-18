@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Mando de Platón · Noche de Reyes</title>
 <link rel="icon" href="../huella.svg">
-<link rel="stylesheet" href="mando.css?v=c4433cfe04da">
+<link rel="stylesheet" href="mando.css?v=a3a79ab05626">
 <script src="../actualizar.js?v=2c55f3d04edb"></script>
 </head>
 <body>
@@ -18,7 +18,7 @@
  </header>
  <h1>Mando de Platón</h1>
  <div id="conexion" role="status">Preparando Cast…</div>
- <section>
+ <section class="correo">
   <svg class="sello" viewBox="0 0 124 90" fill="none" aria-hidden="true">
    <path d="M5 32v12m-5-6h10m106 20v16m-7-8h14M101 4v10m-5-5h10M16 73v6m-3-3h6" stroke="#fdd891" stroke-width="1.8"/>
    <g transform="rotate(-8,62,47)" stroke="#b57b45" stroke-linejoin="round">
@@ -44,7 +44,12 @@
   <button type="button" class="principal" id="enviar" hidden disabled>Enviar mensaje de Gaspar</button>
  </section>
  <p id="ayuda">Cuando el juego ya se vea en la tele, elige el mismo Chromecast.</p>
+ <section id="balcon" hidden aria-labelledby="tituloBalcon">
+  <h2 id="tituloBalcon">Nota del balcón</h2>
+  <p id="avisoNota" role="status">Esperando la partida…</p>
+  <button type="button" class="principal" id="recoger" disabled>Nota recogida</button>
+ </section>
 </main>
-<script src="mando.js?v=bdb1c0904338"></script>
+<script src="mando.js?v=a5a53ad84284"></script>
 </body>
 </html>
