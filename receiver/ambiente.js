@@ -1,6 +1,5 @@
 'use strict';
-// Dos capas ligeras, una detrás del paisaje y otra delante. Las coordenadas
-// de la caravana son las del dibujo original, con independencia del zoom de la TV.
+// El cielo y el paisaje comparten un reloj. El puzle conserva su propio lienzo.
 function crearAmbienteTV(){
   const cielo=document.getElementById('estelas'),arena=document.getElementById('viento');
   const c=cielo.getContext('2d'),d=arena.getContext('2d');
@@ -74,53 +73,26 @@ function crearAmbienteTV(){
     if(!quieto.matches)fugaz(t);
     c.globalAlpha=1;
   }
-  // La tela queda sujeta al hombro. La onda del viento tarda más en
-  // llegar al extremo y tiene allí mayor amplitud que junto al broche.
-  function capa(x,y,k,grados,t,color,sombra,limite){
-    const visible=limitar((y+8*k-limite)/5);
-    if(!visible)return;
-    d.save();d.translate(x,y);d.rotate(grados*PI/180);d.scale(k,k);
-    d.globalAlpha=visible;
-    const ondear=sin(t*2.7),viento=sin(t*1.14);
-    const u=-14+1.6*ondear,v=23+4*sin(2.7*t-2)+2*viento;
-    const a=19+2.6*ondear,b=32+3*sin(2.7*t-1);
-    d.beginPath();d.moveTo(31,13);
-    d.bezierCurveTo(15,13,16,a,6,a+2);
-    d.bezierCurveTo(-3,a+5,-6,v-3,u,v);
-    d.lineTo(u+5,v+5);d.lineTo(u+2,v+10);
-    d.bezierCurveTo(0,v+5,9,b+4,18,26);
-    d.quadraticCurveTo(22,21,31,15);d.closePath();
-    d.fillStyle=sombra;d.fill();
-    d.beginPath();d.moveTo(31,13);
-    d.bezierCurveTo(16,12,16,a,6,a+2);
-    d.bezierCurveTo(-3,a+5,-6,v-3,u,v);
-    d.lineTo(u+5,v+5);
-    d.bezierCurveTo(-1,v+2,6,b+1,19,22);
-    d.quadraticCurveTo(24,18,31,15);d.fillStyle=color;d.fill();
-    d.beginPath();d.moveTo(u+3,v+1);d.lineTo(u+7,v+5);d.lineTo(u+5,v+9);
-    d.moveTo(31,13);d.bezierCurveTo(16,13,16,a,6,a+2);
-    d.strokeStyle='#edb36f';d.lineWidth=.85;d.stroke();
-    d.beginPath();d.arc(30,14,1.55,0,2*PI);d.fillStyle='#ffdc96';d.fill();
-    d.restore()
-  }
-  function caravana(t,limite){
+  const viaje=typeof crearCaravanaTV==='function'?crearCaravanaTV(d):null;
+  const fondo=document.querySelector('#noche img');
+  function caravana(t){
+    if(!viaje)return;
     d.clearRect(0,0,440,150);
-    capa(112,57,.56,-5,t,'#865176','#4d3458',limite);
-    capa(183,39,.66,-8,t+.82,'#317579','#163e51',limite);
-    capa(262,24,.72,-5,t+1.61,'#b15142','#692f3e',limite);
+    viaje.pintar(t);
+    if(!fondo.hidden)fondo.hidden=true;
     // Una ráfaga de arena dorada recorre la cresta de la duna.
     d.fillStyle='#ffd494';
     for(const s of arenaFina){
       const p=(s.x+1-(t*s.vel)%1)%1;
-      const x=440*(1-p),y=100+14*sin(.0146*x+.72)-s.altura*(.55+.45*sin(t*1.3+s.fase));
+      const x=440*(1-p),y=viaje.suelo(x)-s.altura*(.55+.45*sin(t*1.3+s.fase));
       d.globalAlpha=.72*sin(p*PI)*(.55+.45*sin(2*t+s.fase));
       d.beginPath();d.ellipse(x,y,s.radio*1.9,s.radio,-.12,0,2*PI);d.fill()
     }
     d.globalAlpha=1
   }
   function pintar(t){
-    const r=lado/2000+.022,h=440*innerHeight/innerWidth;
-    firmamento(t,r);caravana(t,lado?150-h*(.65-r):0);
+    const r=lado/2000+.022,h=247.5;
+    firmamento(t,r);caravana(t);
     if(!lado)return;
     // Ambas capas quedan transparentes en la zona de lectura, incluidas
     // las marcas externas de calibración. El tapiz conserva su resolución.
