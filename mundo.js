@@ -1428,33 +1428,6 @@ function reset(){
  Object.assign(state,{x:.34,y:0,z:1.707,yaw:0,angle:0,pitch:.23,vy:0,vx:0,vz:0,ground:true});
  wide=false;zoom=0;focus=null;magicT=0;userLook=false
 }
-// El punto de apoyo del mando es más pequeño que la cabeza. Replegar
-// la postura al mirar de frente un obstáculo sin tocar la ruta del jugador.
-function espacioHocico(){
- const p=cat.base.position;
- const ang=cat.base.rotation.y;
- const dx=.21*sin(ang),dz=.21*cos(ang);
- // La normal del punto más cercano cambia gradualmente en una esquina.
- function contacto(x,z,a,b){
-   const u=p.x-x,v=p.z-z;
-   const ex=u-sat(u,-a,a),ez=v-sat(v,-b,b);
-   const d=hypot(ex,ez);
-   if(d<.01||d>.38)return;
-   const nx=ex/d,nz=ez/d;
-   const ajuste=max(0,.154-d-dx*nx-dz*nz)*ease(.01,.12,d);
-   p.x+=nx*ajuste;p.z+=nz*ajuste
- }
- for(const o of obstacles){
-   if(o.h<=p.y+.27||o.bottom>p.y+.46||!nearBox(o,p.x,p.z,.39))continue;
-   contacto(o.x,o.z,o.a,o.b)
- }
- if(p.z< -2.4){
-   // La cabeza puede asomar por la puerta, pero no atravesar el marco.
-   contacto(1.16,-3.08,1.50,.25);
-   contacto(4.58,-3.08,1.04,.25);
-   contacto(-2.70,-3.08,.82,.25)
- }
-}
 function nearBox(o,x,z,r=0){return abs(x-o.x)<o.a+r&&abs(z-o.z)<o.b+r}
 function floorAt(x,y,z,r=0){
  let level=0;
@@ -1822,8 +1795,8 @@ function ajustarVista(s,p,anticipar=false,pasillo=0,estudio=0){
 }
 let automatica=true;
 const seguimiento={
- entrada:null, recorrido:0, correccion:false, vx:0, vz:0, desvio:0, lateral:0, tramo:0, corredor:0, rumbo:0, marcha:0, reposo:0,
- manual:null, centrado:null, mirar:0, anguloVista:null,
+ entrada:null, recorrido:0, correccion:false, vx:0, vz:0, lateral:0, tramo:0, corredor:0, rumbo:0, marcha:0, reposo:0,
+ manual:null, centrado:null, anguloVista:null, azimut:null,
  objeto:null, punto:null, permanencia:0, giro:0, distancia:null, altura:null, inclinacion:null, apertura:null
 };
 const intereses={
@@ -1833,10 +1806,10 @@ const intereses={
 };
 function reiniciarSeguimiento(){
  const f=seguimiento;
- f.entrada=null;f.desvio=f.recorrido=0;f.correccion=false;
- f.manual=f.centrado=f.anguloVista=null;
+ f.entrada=null;f.recorrido=0;f.correccion=false;
+ f.manual=f.centrado=f.anguloVista=f.azimut=null;
  f.rumbo=state.yaw;
- f.vx=f.vz=f.lateral=f.tramo=f.mirar=0;
+ f.vx=f.vz=f.lateral=f.tramo=0;
  f.marcha=f.reposo=f.permanencia=f.giro=f.corredor=0;
  f.objeto=f.distancia=f.altura=f.inclinacion=f.apertura=f.punto=null
 }
@@ -1862,6 +1835,7 @@ function girarVista(dx,dy){
  if(automatica){
    let m=f.manual;
    if(!m)m=f.manual={avance:0,peso:1,vertical:0};
+   if(m.avance||m.ajuste===undefined)m.ajuste=turn(state.yaw,f.azimut??state.yaw,1)-state.yaw;
    const actual=atan2((f.altura??chaseY+1.6)-chaseY-.35,f.distancia??2);
    m.vertical=sat(m.vertical*m.peso+dy,min(.015-actual,0),max(1.27-actual,0));
    m.margen=f.inclinacion;
@@ -1875,9 +1849,10 @@ function girarVista(dx,dy){
 // gesto haría girar también el objetivo si el joystick sigue pulsado.
 function centrarVista(){
  const s=state,f=seguimiento;
- f.centrado={desde:s.yaw,hasta:turn(s.yaw,s.angle+PI,1),pitch:s.pitch,t:0};
+ f.centrado={desde:s.yaw,hasta:turn(s.yaw,s.angle+PI,1),pitch:s.pitch,t:0,
+   ajuste:turn(s.yaw,f.azimut??s.yaw,1)-s.yaw};
  f.manual=null;f.correccion=false;
- f.marcha=f.reposo=f.giro=f.tramo=f.corredor=f.mirar=coverT=0
+ f.marcha=f.reposo=f.giro=f.tramo=f.corredor=coverT=0
 }
 function avanzarCentrado(dt){
  const f=seguimiento,c=f.centrado;
@@ -1973,7 +1948,6 @@ function seguirRumbo(dt){
  const s=state,f=seguimiento;
  if(wide||guiding||f.centrado){
    if(!f.centrado)f.rumbo=s.yaw;
-   f.mirar=0;
    f.giro=0;
    return null
  }
@@ -2010,30 +1984,45 @@ function seguirRumbo(dt){
    !(antePuertas&&abs(cos(f.rumbo))>.8)?intereses[objeto]:null;
  const velocidadObjetivo=andando?giroEnMarcha(puerta,velocidad,dt):f.correccion?0:giroEnReposo(puerta,antePuertas,punto);
  const ayuda=f.manual?(andando?1-f.manual.peso:0):1;
- // Abrir campo en la dirección del movimiento sin girar los ejes del
- // joystick. El desplazamiento en pantalla es pequeño incluso en vertical.
- const lado=f.vx*cos(s.yaw)-f.vz*sin(s.yaw);
- const anticipar=andando&&motion?ayuda*sat(lado/1.93,-1,1)*ease(.04,.20,f.marcha):0;
- f.mirar=damp(f.mirar,anticipar,8,dt);
  f.giro=damp(f.giro,ayuda*velocidadObjetivo,andando&&velocidad<.22?23:13,dt);
  s.yaw+=f.giro*dt;
  if(objeto==='mascara'&&(s.z> -3.36||sin(s.yaw)<.06))return null;
  return punto
 }
-// En el paso junto al armario dejar espacio para las puertas y tiradores.
-// Desplazar el ojo en horizontal y compensar el encuadre en la proyección
-// mantiene al gato en su sitio sin cambiar la orientación del joystick.
-function margenArmario(ojo,sx,sz,inclinacion,apertura){
- const s=state;
- if(!roaming||s.x<2.28||s.z< -2.86||abs(sz)<.58)return 0;
- const paso=ease(-2.86,-2.16,s.z)*ease(.58,.88,abs(sz))*ease(2.15,2.52,ojo.x);
- const distancia=hypot(ojo.x-s.x,ojo.z-s.z);
- const ancho=cam.aspect*Math.tan(apertura*PI/360)*
-   (distancia*cos(inclinacion)+(ojo.y-chaseY-.35)*sin(inclinacion));
- const lateral=paso*min(max(0,3.22-ojo.x)/abs(sz),.7*ancho)*Math.sign(sz);
- ojo.x+=lateral*sz;
- ojo.z-=lateral*sx;
- return -lateral/max(.1,ancho)
+// En los pasos estrechos orientar el brazo de la cámara hacia el hueco.
+// Conservar su longitud evita cambios de escala al entrar y salir.
+function orientarBrazo(ojo,radio,sx,sz,pasillo,dt){
+ const s=state,f=seguimiento;
+ let lateral=0;
+ if(roaming&&s.x>=2.28&&s.z> -2.86&&abs(sz)>.58){
+   // Dejar sitio a los tiradores del armario.
+   const paso=ease(-2.86,-2.16,s.z)*ease(.58,.88,abs(sz))*ease(2.15,2.52,ojo.x);
+   lateral=paso*min(.46,max(0,3.22-ojo.x)/abs(sz))*Math.sign(sz)
+ }
+ if(pasillo&&!wide){
+   const paralelo=ease(.54,.91,abs(sx))*ease(3.24,3.62,-s.z);
+   const centro=ease(.81,.985,abs(sx))*.58;
+   const z=mix(sat(ojo.z,-4.18,-3.56),-3.91,centro);
+   const puerta=Noche.puertas[s.x>1?1:0];
+   const paso=ease(.26,.83,abs(sz))*ease(1.37,2.35,-s.z)*
+     ease(3.82,3.18,-s.z)*ease(.41,.02,max(puerta.min-s.x,s.x-puerta.max));
+   const x=sat(ojo.x,puerta.min,puerta.max);
+   lateral+=(paralelo?(ojo.z-z)*paralelo/sx:0)+(paso?(x-ojo.x-lateral*sz)*paso/sz:0)
+ }
+ // El encuadre se obtiene con un giro real, nunca desplazando la proyección
+ // horizontal. Limitar la velocidad al pasar de un eje del pasillo al otro.
+ const m=f.manual;
+ const ayuda=sat(atan2(lateral,radio),-.435,.435);
+ const c=f.centrado;
+ const ajuste=c?c.ajuste*(motion?1-ease(0,.24,c.t):0):m?mix(ayuda,m.ajuste,m.peso):ayuda;
+ const rumbo=s.yaw+ajuste;
+ if(f.azimut===null||c||m&&!m.avance||!motion)f.azimut=rumbo;
+ else{
+   const giro=turn(f.azimut,rumbo,1)-f.azimut;
+   f.azimut+=sat(giro*(1-exp(-21*dt)),-4.1*dt,4.1*dt)
+ }
+ ojo.x=s.x+sin(f.azimut)*radio;
+ ojo.z=s.z+cos(f.azimut)*radio
 }
 function camaraAutomatica(dt,small){
  const s=state,f=seguimiento;
@@ -2081,7 +2070,7 @@ function camaraAutomatica(dt,small){
  ojo.set(s.x+sx*f.distancia,f.altura,s.z+sz*f.distancia);
  const cerca=ease(1.7,.15,f.distancia);
  const alGato=atan2(ojo.y-chaseY-.35,f.distancia);
- let margen=mix(small?.216:.155,small?.208:.17,pasillo)+.04*cercaMarco;
+ let margen=mix(small?.216:.155,small?.174:.14,interior)-.024*cercaMarco;
  let apertura=(small?70:60)+cerca*(13+10*interior);
  if(punto){
    const dx=ojo.x-punto[0],dz=ojo.z-punto[2];
@@ -2102,7 +2091,9 @@ function camaraAutomatica(dt,small){
    const dintel=atan2(ojo.y-2.8,f.distancia+fondo);
    const pies=atan2(ojo.y-chaseY,f.distancia);
    margen=mix(margen,alGato-(dintel+pies)*.5,puertas);
-   apertura=mix(apertura,sat((pies-dintel)*180/PI+19,small?88:80,105),puertas)
+   apertura=mix(apertura,sat((pies-dintel)*180/PI+19,small?88:80,105),puertas);
+   // Mantener las patas por encima del mando al mirar las puertas de frente.
+   margen=min(margen,Math.atan(.34*Math.tan(apertura*PI/360)))
  }
  if(f.manual)margen=mix(margen,f.manual.margen??margen,f.manual.peso);
  f.inclinacion=damp(f.inclinacion??margen,margen,6,dt);
@@ -2118,54 +2109,28 @@ function camaraAutomatica(dt,small){
    inclinacion=atan2(ojo.y-chaseY-.35,brazo)-f.inclinacion;
    apertura=mix(apertura,m.apertura??apertura,m.peso)
  }
+ const radio=hypot(ojo.x-s.x,ojo.z-s.z);
+ const alLomo=atan2(ojo.y-chaseY-.35,radio);
+ f.apertura=damp(f.apertura??apertura,apertura,7,dt);
+ orientarBrazo(ojo,radio,sx,sz,pasillo,dt);
  // Limitar el cabeceo al recuperar el seguimiento junto a un obstáculo.
- // El gesto directo siempre manda y no acumula retraso.
  if(f.anguloVista!==null&&(!m||m.avance>0)){
    const cambio=inclinacion-f.anguloVista;
    const paso=1.65*dt;
    inclinacion-=sat(cambio-sat(cambio,-paso,paso),-.17,.17)
  }
  f.anguloVista=inclinacion;
- f.apertura=damp(f.apertura??apertura,apertura,7,dt);
- let ajuste=margenArmario(ojo,sx,sz,inclinacion,f.apertura);
- if(pasillo&&!wide){
-   // La cámara se desliza por el interior del pasillo al rozar la
-   // pared. Compensar en pantalla sin girar los ejes del joystick.
-   const ancho=cam.aspect*Math.tan(f.apertura*PI/360)*
-     (hypot(ojo.x-s.x,ojo.z-s.z)*cos(inclinacion)+(ojo.y-chaseY-.35)*sin(inclinacion));
-   const paralelo=ease(.66,.91,abs(sx))*ease(3.29,3.48,-s.z);
-   const centro=ease(.81,.985,abs(sx))*.58;
-   const z=mix(sat(ojo.z,-4.18,-3.56),-3.91,centro);
-   // Si la vista apunta a través de un umbral, acercarse a su eje
-   // en vez de eliminar la jamba al doblar la esquina.
-   const puerta=Noche.puertas[s.x>1?1:0];
-   const paso=ease(.42,.73,abs(sz))*ease(1.37,2.35,-s.z)*
-     ease(3.73,3.20,-s.z)*ease(.41,.02,max(puerta.min-s.x,s.x-puerta.max));
-   const x=sat(ojo.x,puerta.min,puerta.max);
-   // Desplazamiento perpendicular a la mirada. Conservar la distancia
-   // proyectada al gato también cuando se solapan pasillo y umbral.
-   const desvio=(paralelo?(ojo.z-z)*paralelo/sx:0)+(paso?(x-ojo.x)*paso/sz:0);
-   // Limitar la separación respecto al muro opuesto cuando se mira
-   // en diagonal. Conservar el tamaño del gato en pantallas estrechas.
-   const limite=min(1.38,ancho*(.80+.96*paso));
-   const lateral=sat(desvio,-limite,limite);
-   ojo.x+=lateral*sz;ojo.z-=lateral*sx;
-   ajuste-=lateral/max(.1,ancho)
- }
- // Probar ambos lados sin alterar ni el rumbo ni los ejes del joystick.
- const libreParaGirar=!m&&!wide&&!despertar&&!f.centrado&&zoom<.01&&abs(ajuste)<.01;
- const deseado=libreParaGirar?anexo.esquivar(ojo,s,f.desvio):0;
- f.desvio=damp(f.desvio,deseado,9,dt);
- if(abs(f.desvio)>.001){
-   const ancho=cam.aspect*Math.tan(f.apertura*PI/360)*
-     (hypot(ojo.x-s.x,ojo.z-s.z)*cos(inclinacion)+(ojo.y-chaseY-.35)*sin(inclinacion));
-   const lateral=sat(f.desvio,-.2*ancho,.2*ancho);
-   ojo.x+=lateral*sz;ojo.z-=lateral*sx;
-   ajuste-=lateral/max(.1,ancho)
- }
- const vista=vec(ojo.x-sx*cos(inclinacion)*2,ojo.y-sin(inclinacion)*2,ojo.z-sz*cos(inclinacion)*2);
- proyectarCasa(vista,f.apertura);
- return ajuste
+ // Conservar las verticales en el pasillo y el estudio. En un picado
+ // pronunciado se recupera progresivamente la perspectiva normal.
+ const nivel=ease(.12,.85,pasillo+estudio)*ease(.76,.44,abs(inclinacion))*(1-zoom);
+ const angulo=inclinacion*(1-nivel);
+ const ux=sin(f.azimut),uz=cos(f.azimut);
+ const vista=vec(ojo.x-2*ux*cos(angulo),ojo.y-2*sin(angulo),ojo.z-2*uz*cos(angulo));
+ // Al nivelar la lente, conservar el tamaño y la altura del gato en pantalla.
+ const escala=cos(alLomo-inclinacion)/max(.01,cos(alLomo-angulo));
+ const aperturaReal=360/PI*Math.atan(Math.tan(f.apertura*PI/360)*escala);
+ proyectarCasa(vista,aperturaReal);
+ return (Math.tan(alLomo-inclinacion)*escala-Math.tan(alLomo-angulo))/Math.tan(cam.fov*PI/360)
 }
 
 function proyectarCasa(vista,apertura,encuadre=0){
@@ -2213,6 +2178,7 @@ function abrirOjos(dt){
    document.body.style.removeProperty('--apertura');
    controls()
  }
+ return avance
 }
 function positionCamera(dt){
  const s=state,small=W/H<.81;
@@ -2221,7 +2187,7 @@ function positionCamera(dt){
  const hero=mode==='eyes',a=hero?0:small?.034:.166;
  const dist=hero?1.01:small?1.994:1.702;
 
- let ajuste=0;
+ let offsetX=0,offsetY=0;
  const intro=mode==='play'&&coverT>0;
  if(mode==='play'&&!intro)anexo.seguirGato(cat,sin(s.yaw),cos(s.yaw));
  const display=mode==='shelf'||mode==='room'||mode==='tray';
@@ -2302,7 +2268,7 @@ function positionCamera(dt){
     cam.position.copy(eye);cam.lookAt(aim);cam.fov=hero?50:small?51:45
  }else if(mode==='play'&&automatica){
     chaseY=damp(chaseY,s.y,6,dt);
-    ajuste=camaraAutomatica(dt,small)
+    offsetY=camaraAutomatica(dt,small)
  }else{
     chaseY=damp(chaseY,s.y,6,dt);
     const fuera=roaming?max(ease(2.12,2.95,s.x),ease(2.26,3.54,-s.z)):0;
@@ -2360,11 +2326,10 @@ function positionCamera(dt){
     const apertura=(small?61:56)+fuera*(small?12:7)+cerca*19;
     proyectarCasa(vista,apertura,encuadre)
  }
- if(despertar)abrirOjos(dt);
+ if(despertar)offsetY*=abrirOjos(dt);
  function hip(){return vec(.34,0,1.707)}
  cam.zoom=1;
- let offsetX=0,offsetY=mode==='play'&&!automatica&&W<H?-.233*focoDisco*(1-zoom)*ease(-.05,.5,cos(s.yaw)):0;
- if(mode==='play'&&automatica&&!tele&&!despertar)offsetX=(ajuste+seguimiento.mirar*(small?.16:.09))*(1-zoom);
+ if(mode==='play'&&!automatica&&W<H)offsetY=-.233*focoDisco*(1-zoom)*ease(-.05,.5,cos(s.yaw));
  if(mode==='folio')offsetY=tomeCamera(fastBook?6:elapsed);
  if(mode==='found'){
    const k=panelBlend(elapsed);
@@ -2830,7 +2795,6 @@ function render(now){
  if(mode==='play'&&!despertar){
    if(!castRoom)mirarObjeto(dt,realSpeed);
    reposo(min(.25,frameTime),realSpeed);
-   if(s.ground&&!castRoom)espacioHocico()
  }
  ballShadow.position.set(cat.base.position.x,support()+.009,cat.base.position.z);friend.base.visible=friendShadow.visible=mode==='play';ballShadow.rotation.y=cat.base.rotation.y;ballShadow.scale.setScalar(cat.base.scale.x*(1.11-.27*sat(s.y-support())));
  if(mode==='carta'&&chapter===2){
