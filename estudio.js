@@ -870,12 +870,17 @@ const Ampliacion=(()=>{
      // girar. Conservar los marcos cuando se mira por el hueco de la puerta.
      let tabique=1,marcoIzq=1,marcoDer=1;
      if(autoPasillo&&s.z< -2.45){
+       // Durante el giro la cabeza cruza la puerta antes que el lomo.
+       // Comprobar ambos segmentos para despejar el marco a tiempo.
+       const cara=s.x>2.55?.37:0;
+       const dx=cara*sin(s.angle),dz=cara*cos(s.angle);
        for(let i=0;i<16;i++){
          const t=i/16,x=p.x+(s.x-p.x)*t,z=p.z+(s.z-p.z)*t;
          const fondo=max(-3.36-z,z+2.79);
          tabique=min(tabique,max(fondo,-.32-x,x-2.64));
-         marcoIzq=min(marcoIzq,max(fondo,2.27-x,x-2.66));
-         marcoDer=min(marcoDer,max(fondo,3.55-x,x-3.89))
+         const hx=x+dx*t,hz=z+dz*t,frente=max(-3.36-hz,hz+2.79);
+         marcoIzq=min(marcoIzq,max(fondo,2.27-x,x-2.66),max(frente,2.27-hx,hx-2.66));
+         marcoDer=min(marcoDer,max(fondo,3.55-x,x-3.89),max(frente,3.55-hx,hx-3.89))
        }
      }
      atenuar(sur,tabique);
