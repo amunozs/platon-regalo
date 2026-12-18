@@ -122,19 +122,24 @@ const Aparicion=(()=>{
    }
  }
  let cruz,rostro;
- function marcos(){
+ function marcos(animarRobot=false){
    cruz=cristo();rostro=klee();
    const a=lienzo(360,510),b=lienzo(590,835),d=lienzo(280,396);
    a.fillStyle='#f3e5d0';a.fillRect(0,0,360,510);a.fillStyle='#191920';a.fillRect(12,12,336,486);a.drawImage(cruz,12,12,336,486);
    b.fillStyle='#e7d9c8';b.fillRect(0,0,590,835);
    b.fillStyle='#697f7d';b.fillRect(36,39,518,643);
    b.save();b.beginPath();b.rect(36,39,518,643);b.clip();
-   b.translate(134,53);b.scale(.87,.9);b.drawImage(rostro,0,0);ojos(b,0,1);b.restore();
+   b.translate(134,53);b.scale(.87,.9);
+   // En el salón, detrás de la cabeza móvil, solo quedan los hombros y la base del cuello.
+   if(animarRobot)b.drawImage(rostro,0,535,530,185,0,516,530,204);
+   else{b.drawImage(rostro,0,0);ojos(b,0,1)}
+   b.restore();
    b.fillStyle='#372c29';b.font='42px serif';b.textAlign='center';b.fillText('P A U L   K L E E',295,744);
    b.font='21px serif';b.fillText('BERGGRUEN & CIE',295,786);
    d.fillStyle='#e7dace';d.fillRect(0,0,280,396);d.fillStyle='#241e2a';d.font='bold 60px serif';d.fillText('alai.',16,199);
    d.fillRect(16,209,248,2);for(let i=0;i<10;i++)d.fillRect(16,228+i*9,70+(i*61)%138,2);
-   return [[a.canvas,.027,2.148,.145,.206],[d.canvas,.027,1.817,.263,.408],[b.canvas,.664,2.061,.6,.921]]
+   return [[a.canvas,.027,2.148,.145,.206],[d.canvas,.027,1.817,.263,.408],
+     [b.canvas,.664,2.061,.6,.921,animarRobot?rostro:null]]
  }
  function estrella(c,x,y,r){
    c.beginPath();c.moveTo(x,y-r*1.6);

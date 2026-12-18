@@ -794,6 +794,7 @@ function muroFachada(m,inicio,fin){
  plain(m,centro,1.56,Z+.04,ancho,3.12,.08);
  m.wall(centro,.056,Z-.018,ancho,.112,.035,0xc28b55)
 }
+let juzgon;
 function architecture(){
  const wood=0x87513d,oak=0xc28b55,brass=0xc89551,ivory=0xfff8e6,black=0x211c28,rust=0xb34b31;
  let body=new Model(),bright=new Model(2);const back=-Z;
@@ -1010,7 +1011,12 @@ function architecture(){
    }
    if(typeof Aparicion!=='undefined'){
      // Las mismas ilustraciones viven en los marcos y en la visión.
-     for(const [imagen,z,y,w,h] of Aparicion.marcos()){
+     for(const [imagen,z,y,w,h,cara] of Aparicion.marcos(motion&&!castRoom)){
+       if(cara){
+         const marco=group(scene3,2.118,y,z);
+         marco.rotation.y=-PI/2;walls.push([marco,'x',X,1]);
+         juzgon=crearJuzgon({M,Model,group,vec,ease,damp,mix,sat,gpu},marco,cara)
+       }
        if(gpu){
          const tex=new M.CanvasTexture(imagen);
          const o=new M.Mesh(new M.PlaneGeometry(w,h),new M.MeshBasicMaterial({map:tex}));
@@ -2262,10 +2268,12 @@ function iluminarObjetivo(c,project,halo,star,W,H){
  }
  if(id==='vision'){
    // Cada sello pertenece a su cuadro, incluso cuando sólo se ha abierto uno.
+   c.save();juzgon?.recortar(c,cam,W,H);
    if(Noche.resuelto(g,'cristo'))sello([2.115,2.18,-.045],-1);
    else marco(2.115,2.148,.027,.154,.217);
    if(Noche.resuelto(g,'robot'))sello([2.115,1.63,.664]);
    else marco(2.115,2.061,.664,.643,.97)
+   c.restore()
  }else if(hecho){
    if(id==='premio')sello([5.38,2.03,1.75]);
    else if(id==='vinyl')sello([4.017,1.62,-2.574]);
@@ -2563,6 +2571,11 @@ function render(now){
  if(mode==='vision')cat.vigilar(-.1,-.84,0,clock);
  tickToys(dt);arcana();
  positionCamera(sceneDt);
+ if(juzgon){
+   const salonActivo=mode==='play'&&!despertar&&Noche.zona(s.x,s.z)==='El salón';
+   const seleccionado=salonActivo&&!wide&&zoom<.1&&!guiding&&!advancing&&objetivoMiau()==='vision';
+   juzgon.actualizar(dt,clock,cam,s,salonActivo,seleccionado,Noche.resuelto(g,'robot'),mode==='vision')
+ }
  actualizarBaldas();
  if(!tele)espejos.dibujar(scene3,cam,clock);
  if(gpu)gpu.render(scene3,cam);else fallback.render();
@@ -2699,6 +2712,7 @@ function start(kind,num=0,desdeArriba=false){
  cam.layers.disable(1);
  tome.pivot.position.z=tome.home.z+(kind==='play'&&libroDescubierto()?.115:0);
  petTime=0;cat.base.rotation.set(0,0,0);mode=kind;guiding=null;chapter=num;roaming=mode==='play'&&!!g.roam;elapsed=0;enabled=true;flourish=0;petting=0;reset();coverT=0;
+ if(kind!=='vision')juzgon?.reposo();
  cat.base.scale.setScalar(mode==='play'||mode==='vision'||mode==='compra'?escalaPlaton:1);
  tiempoCoches=0;
  if(mode==='premio')chapter.iniciar({M,Model,vec,scene3,maqueta:anexo.maqueta,kitten,
