@@ -203,5 +203,138 @@ const Laminas=(()=>{
    }
    trama(c)
  }
- return {boda,papiro,tresFiguras,flores}
+ // Las ilustraciones fijas se pintan una vez. Ambas rutas de dibujo conservan
+ // el detalle de la tinta incluso al acercar la cámara o mirar de lado.
+ function colocar(M,gpu,grupo,x,y,z,w,h,ang,dibujo,res){
+   const canvas=document.createElement('canvas'),c=canvas.getContext('2d');
+   if(!c)return;
+   canvas.width=res;canvas.height=Math.round(res*h/w);
+   c.scale(res/100,canvas.height/100);dibujo(c);
+   const material=new M.MeshBasicMaterial();
+   const o=new M.Mesh(new M.PlaneGeometry(w,h),material);
+   if(gpu){
+     material.map=new M.CanvasTexture(canvas);
+     material.map.anisotropy=Math.min(4,gpu.capabilities.getMaxAnisotropy())
+   }else{
+     const pix=c.getImageData(0,0,res,canvas.height);
+     o.userData.lamina={buf:new Uint32Array(pix.data.buffer),w:res,h:canvas.height}
+   }
+   o.rotation.y=ang;o.position.set(x,y,z);grupo.add(o)
+ }
+ // El rollo conserva el formato vertical y las varillas, sin calendario.
+ function caballo(c){
+   fondo(c,'#d7bc94','#eee0be');
+   c.scale(1,.5);
+   const tinta='#29212a',gris='#655550',luz='#dfcaa9',sombra='#a58b73';
+   // Aguadas al pie de las patas y montañas entre la bruma.
+   forma(c,'M0 56L10 48L19 58L24 55L45 80L0 88ZM100 74L88 65L62 89L100 82Z','#9a826b47');
+   forma(c,'M0 115Q16 109 26 113L0 132ZM100 105L86 98L58 125L100 118Z','#82736339');
+   forma(c,'M0 159Q38 139 93 151Q61 148 45 158L96 163Q44 161 0 172Z','#88756588');
+   forma(c,'M0 178Q22 157 93 172Q32 171 8 186L49 178L0 193Z','#54464b87');
+   forma(c,'M5 163Q33 154 87 160L49 161L95 167Q45 159 5 163Z',gris);
+   // Cola al viento, cuarto trasero y corvejones.
+   forma(c,'M60 59C63 33 90 55 83 21Q91 27 89 36Q95 27 87 14Q105 33 87 49Q96 45 98 37Q95 59 65 54L81 59Z',tinta);
+   linea(c,'M67 50Q94 45 88 31M67 52Q92 54 95 44',gris,1.3);
+   forma(c,'M57 74L69 82L73 100L79 112L74 119L68 118L71 110L63 101L48 92Z',gris,tinta,1.4);
+   forma(c,'M69 114L78 111L76 118L68 120Z',tinta);
+   forma(c,'M40 43C58 55 69 43 77 63C81 79 65 87 67 102L61 109L52 114L47 126L39 126L43 111L52 99L49 84L32 83Z',gris,tinta,1.7);
+   forma(c,'M51 53Q77 46 75 71L69 62L69 70L56 61L63 62Z',luz);
+   forma(c,'M62 66Q85 79 59 103L47 114L42 122L46 110L53 98Z',tinta);
+   forma(c,'M41 121L49 120L46 128L38 129Z',tinta);
+   // Cuello, pecho y las dos patas delanteras en distinta fase del galope.
+   forma(c,'M39 33L52 37Q54 54 64 63Q60 82 44 87L45 96L35 109L28 134L21 143L16 141L23 125L25 105Q11 76 32 59Z',luz,tinta,1.6);
+   forma(c,'M23 79Q20 91 33 96L30 110L23 130L26 104Z',sombra);
+   forma(c,'M26 114L25 128L19 143L11 147L14 137L20 131Z',tinta);
+   forma(c,'M51 74Q64 79 56 94L43 113L34 142L30 151L21 157L18 153L25 143L33 114L43 94Z',gris,tinta,1.7);
+   forma(c,'M52 80Q57 91 39 112L31 137L35 115L46 93Z',luz);
+   forma(c,'M35 126L31 149L27 152Q27 163 16 161L18 155L24 148L27 139Z',tinta);
+   linea(c,'M21 153L26 153M15 139L20 139',sombra,1.6);
+   // La crin se separa en pinceladas hacia atrás.
+   forma(c,'M37 33Q38 10 54 9L46 19L61 14L52 23L67 21L57 29L69 28L57 34L73 38L58 40L68 46L57 45L61 56L49 51L54 64Q46 81 36 73Q29 68 37 47Z',tinta);
+   linea(c,'M47 22Q55 13 61 14M53 32Q63 37 69 32M45 37Q43 51 49 58M41 54Q36 67 43 71',gris,1.6);
+   // Frente marfil, orejas oscuras, hocico girado a la izquierda.
+   forma(c,'M27 33L24 20Q31 22 32 30L41 28L47 18L45 33L50 40L42 54L33 64Q24 68 20 57L24 45L23 38Z',luz,tinta,1.6);
+   forma(c,'M26 31L24 20L33 30L44 25L47 19L46 29L40 34L35 31L32 37Z',tinta);
+   forma(c,'M46 34L41 51L34 62L34 55L39 40L35 38Z',gris);
+   forma(c,'M21 55L31 53L35 59Q29 70 21 62Z',tinta);
+   linea(c,'M24 39L28 42M36 40L41 38M31 38L28 49',tinta,1.7);
+   linea(c,'M24 58L26 60M32 57Q31 62 28 62',luz,1.6);
+   // Orillos tejidos.
+   for(const x of [1,97]){c.fillStyle='#9e6449';c.fillRect(x,0,1.7,200)}
+   for(let j=0;j<196;j++){c.fillStyle='#55392610';c.fillRect(0,j*1.03,100,.32)}
+ }
+ // Niña con el gato de la suerte en brazos, sobre el lienzo carmesí.
+ function nina(c){
+   fondo(c,'#ae2447','#db3b30');
+   const oro='#f2b34e',rojo='#a01f29',tinta='#301e29',piel='#ffc391',marfil='#ffedcd';
+   forma(c,'M5 0H44L0 42V21ZM100 42V67L68 100H45Z','#ee516c35');
+   for(const x of [12,88]){
+     circulo(c,x,53,18,'#8e204329');circulo(c,x,53,13,'#c335442e')
+   }
+   forma(c,'M40 82L58 80L57 89Q47 94 37 89L40 85Z',rojo,oro,1.5);
+   forma(c,'M41 42Q59 32 62 47L66 80Q52 87 35 81L38 64Q28 59 34 47Z','#bc3821',oro,1.4);
+   forma(c,'M55 50L60 57L62 79L56 81Z','#35514d');
+   linea(c,'M38 77Q48 81 64 76M58 55L61 79',oro,1.3);
+   for(const x of [44,55])circulo(c,x,23,6.1,tinta);
+   circulo(c,49,32,12.5,tinta);circulo(c,49,34,10.5,piel);
+   forma(c,'M38 32Q38 20 51 21Q63 23 59 34L56 28L48 27L50 25Z',tinta);
+   for(let i=0;i<5;i++)circulo(c,55+2*Math.cos(i*1.257),22+2*Math.sin(i*1.257),1.78,'#ed502a');
+   circulo(c,55,22,1.3,oro);
+   linea(c,'M41 34Q43 32 45 33M50 32Q52 30 54 32',tinta,1.03);
+   circulo(c,44,34,1,tinta);circulo(c,52,33,1,tinta);
+   circulo(c,42,37,1.6,'#ed7e64');circulo(c,54,36,1.6,'#ed7e64');
+   linea(c,'M46 38Q48 40 50 37',rojo,1.2);
+   // El gato asoma junto a la mejilla, con una pata levantada.
+   forma(c,'M31 42L30 35L36 38L42 35L43 42Q48 48 43 51L51 59L40 65L33 55Q26 51 31 42Z',marfil,'#86412c',1);
+   forma(c,'M30 36L35 39L30 42ZM38 39L42 36L43 42Z','#bd6945');
+   linea(c,'M32 45L34 44M39 44L41 45M35 47Q37 49 38 47',tinta,1.05);
+   linea(c,'M34 53L43 50',rojo,2.1);circulo(c,39,53,1.8,oro);
+   linea(c,'M35 56L28 50L28 45',marfil,4);
+   forma(c,'M59 46Q64 50 63 58L49 66L45 57L54 54L52 49Z',rojo,oro,1.1);
+   circulo(c,45,59,3.8,piel);
+   circulo(c,41,71,8.5,'#50736c');linea(c,'M33 71L49 71M38 79H45',oro,1.45);
+   linea(c,'M41 80V86',oro,1.9)
+ }
+ // Portada verde, con una figura leyendo junto a la ventana.
+ function lector(c){
+   fondo(c,'#728069','#414936');
+   forma(c,'M0 0H35L62 36H0Z','#223133');
+   forma(c,'M0 48H100V71H0Z','#aa864a');
+   forma(c,'M53 48H100V71H90Z','#f3d09a');
+   forma(c,'M0 75L45 67L100 72V100H0Z','#30282a');
+   forma(c,'M53 53L70 56L61 69L48 65Z','#c18661');
+   forma(c,'M39 98L43 74L53 66L62 69L69 65L85 72L94 99Z','#192532');
+   forma(c,'M41 57L52 48L55 41L67 42L72 52L80 57Z','#362936');
+   forma(c,'M32 85L53 80L70 87L83 81L78 96L64 99L44 94Z','#e7c999')
+ }
+ // Rostro a dos tintas, con rayos y un arco dorado en el paspartú.
+ function metropolis(c){
+   fondo(c,'#e0d4c7','#c2b9ae');
+   c.save();c.translate(16,12);c.scale(.68,.76);
+   const noche='#171824',ocre='#b77b35',oro='#f3c069',plata='#dad5d1',gris='#736e86';
+   c.beginPath();c.rect(0,0,100,100);c.clip();
+   fondo(c,'#292636',noche);
+   for(let i=0;i<10;i++){
+     linea(c,'M50 62L'+(i*14-13)+' 0','#9c896b',.72)
+   }
+   forma(c,'M0 46Q0 6 50 3Q100 6 100 46V66H0Z',ocre);
+   forma(c,'M0 46Q0 6 50 3V65H0Z',oro);
+   forma(c,'M9 49Q9 12 50 10Q91 12 91 49V59L85 63V86L99 89V100H1V89L15 86V62L9 59Z',noche);
+   forma(c,'M14 48Q13 19 50 13L50 21L36 23L22 30Z','#564234');
+   forma(c,'M50 12L77 22L86 44L70 28L50 22Z',gris);
+   // Los dos perfiles coinciden en la nariz, el labio y la línea del mentón.
+   for(const lado of [-1,1]){
+     c.save();c.translate(50,0);c.scale(lado,1);
+     const claro=lado<0?oro:plata,medio=lado<0?ocre:gris;
+     forma(c,'M0 23Q29 28 29 47L24 64L9 75H0Z',medio);
+     forma(c,'M0 25L18 32L23 44L8 42L4 48L0 45ZM7 57L23 52L21 57L9 64ZM0 67L11 66L5 72H0Z',claro);
+     forma(c,'M0 45L4 57L9 59L0 62ZM5 48Q14 39 25 47L16 46L12 48ZM6 50L18 48L24 49L16 53L10 53Z',noche);
+     linea(c,'M10 50L19 50',claro,1.1);
+     forma(c,'M0 62L11 65L0 66ZM6 78L23 68L22 79L43 91L14 88Z',medio);
+     linea(c,'M2 81L14 92L42 95',claro,1.2);
+     c.restore()
+   }
+   c.restore()
+ }
+ return {colocar,caballo,nina,lector,metropolis,boda,papiro,tresFiguras,flores}
 })();

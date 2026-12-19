@@ -43,8 +43,7 @@ const Ampliacion=(()=>{
        if(i&&j)m.face(l-n-2,l-n-1,l,l-1)
      }
    }
-   // Sin WebGL conservamos los píxeles de los cuadros para que se distinga
-   // incluso la pareja. El resto de papeles usa una malla de menor resolución.
+   // Los papeles de atrezo usan una malla de menor resolución sin WebGL.
    function papel(root,x,y,z,w,h,ang,dibujo,res=200,tipo='malla'){
      const canvas=document.createElement('canvas'),c=canvas.getContext('2d');
      if(!c)return;
@@ -54,11 +53,6 @@ const Ampliacion=(()=>{
      if(gpu){
        const tex=new M.CanvasTexture(canvas);
        o=new M.Mesh(new M.PlaneGeometry(w,h),new M.MeshBasicMaterial({map:tex}));
-       root.add(o)
-     }else if(tipo==='lamina'){
-       const pix=c.getImageData(0,0,res,canvas.height);
-       o=new M.Mesh(new M.PlaneGeometry(w,h),new M.MeshBasicMaterial());
-       o.userData.lamina={buf:new Uint32Array(pix.data.buffer),w:res,h:canvas.height};
        root.add(o)
      }else{
        const f=new Model(2),n=Math.ceil(w*49)+3,k=Math.ceil(h*49)+3;
@@ -180,12 +174,11 @@ const Ampliacion=(()=>{
          ancho=w-.027;alto=h-.027
        }
      }
-     const lamina=papel(grupo,...punto(0,0,fondo+.003),ancho,alto,ang,c=>{
+     Laminas.colocar(M,gpu,grupo,...punto(0,0,fondo+.003),ancho,alto,ang,c=>{
        dibujo(c);
        c.globalAlpha=blanco?.65:cristal?.45:.18;
        grano(c)
-     },cristal?512:320,'lamina');
-     if(gpu&&lamina)lamina.material.map.anisotropy=min(4,gpu.capabilities.getMaxAnisotropy())
+     },cristal?512:320)
    }
    function pared(m,x,z,w,ang,col=yeso){
      const u=cos(ang),v=-sin(ang);

@@ -864,6 +864,83 @@ function muroFachada(m,inicio,fin){
 let juzgon,estanteria;
 const gruposBaldas=[];
 
+// La pared del sofá se ve de frente mirando hacia -X. Todas las piezas
+// cuelgan de ella y se ocultan juntas cuando la cámara cruza el muro.
+function decorarSofa(pared){
+ const m=new Model(),marfil=0xfffaeb,negro=0x1e1c29;
+ const palo=(a,b,r,col)=>m.rod(a,b,r,r,col,8);
+ function lamina(d,y,z,w,h,dibujo,res){
+   Laminas.colocar(M,gpu,pared,d-X,y,z,w,h,PI/2,dibujo,res)
+ }
+ // Sombra suave de apoyo sobre el yeso, calculada al construir la casa.
+ // La sombra de los cuadros acaba en la balda, sin solapar la de esta.
+ function sombra(z,w,base,tope,borde,abajo=borde,arriba=borde){
+   const h=w/2,zz=[z-h-borde,z-h,z+h,z+h+borde];
+   const yy=[base-abajo,base,tope,tope+arriba];
+   for(let j=0;j<4;j++)for(let i=0;i<4;i++){
+     const interior=i>0&&i<3&&j>0&&j<3;
+     const k=m.vert(.001-X,yy[j],zz[i],interior?0xbfb1ad:pintura,1,0,0);
+     if(i&&j)m.face(k-5,k-4,k,k-1)
+   }
+ }
+ // Rollo de tela sujeto por un cordón y dos varillas de madera.
+ const zRollo=2.208;
+ sombra(zRollo-.009,.426,1.474,2.416,.036);
+ m.wall(.012-X,1.96,zRollo,.012,.95,.43,0xc0a37c);
+ lamina(.019,1.96,zRollo,.43,.95,Laminas.caballo,256);
+ for(const y of [1.483,2.437])palo([.019-X,y,zRollo-.229],[.019-X,y,zRollo+.229],.009,0x793f2a);
+ for(const lado of [-1,1])palo([.015-X,2.44,zRollo+.084*lado],[.017-X,2.48,zRollo],.003,0xe4b464);
+ m.ball(.017-X,2.48,zRollo,.009,.009,.009,0xb58443,8,4);
+ // Dos repisas con un pequeño labio delantero.
+ const alta=2.05,baja=1.711;
+ for(const [y,z] of [[alta,1.445],[baja,.36]]){
+   sombra(z-.02,.782,y-.061,y-.031,.055,.055,.012);
+   m.wall(.089-X,y-.019,z,.178,.038,.798,marfil,.004);
+   m.wall(.174-X,y,z,.01,.025,.798,marfil,.003)
+ }
+ // Lienzo rojo, libro verde un poco por detrás y taza de esmalte.
+ sombra(1.475,.436,alta+.007,alta+.383,.036,.023);
+ m.wall(.052-X,alta+.205,1.494,.043,.41,.445,0xa72336);
+ lamina(.075,alta+.205,1.494,.445,.41,Laminas.nina,320);
+ m.wall(.023-X,alta+.118,1.18,.032,.236,.227,0x4c5136);
+ lamina(.041,alta+.118,1.18,.227,.236,Laminas.lector,160);
+ const xTaza=.106-X,zTaza=1.776;
+ m.cyl(xTaza,alta+.052,zTaza,.049,.104,0xe4c883,16,.054);
+ m.cyl(xTaza,alta+.105,zTaza,.056,.006,0x4c382e,16);
+ m.cyl(xTaza,alta+.109,zTaza,.05,.003,0x886a4e,16);
+ m.ball(xTaza+.05,alta+.052,zTaza,.007,.033,.033,0x526653);
+ m.ball(xTaza+.056,alta+.052,zTaza,.006,.02,.02,0xffdc92);
+ const asa=t=>[xTaza,alta+.056+.034*cos(t*PI/8),zTaza-.046-.037*sin(t*PI/8)];
+ for(let i=0;i<8;i++)palo(asa(i),asa(i+1),.006,0xf1d492);
+ // Marco negro con paspartú y una paloma de perfil en el extremo libre.
+ const zCine=.431;
+ sombra(zCine-.018,.436,baja+.009,baja+.527,.05,.024);
+ m.wall(.032-X,baja+.277,zCine,.055,.554,.44,negro,.006);
+ lamina(.061,baja+.277,zCine,.391,.507,Laminas.metropolis,320);
+ for(const lado of [-1,1]){
+   m.wall(.063-X,baja+.277+lado*.264,zCine,.015,.026,.44,negro,.003);
+   m.wall(.063-X,baja+.277,zCine+lado*.207,.015,.508,.026,negro,.003)
+ }
+ const x=.099-X,z=.106;
+ for(const lado of [-1,1]){
+   const pie=x+lado*.026;
+   palo([pie,baja+.007,z],[pie,baja+.055,z+.014],.004,0xb85642);
+   palo([pie,baja+.006,z-.014],[pie,baja+.006,z+.025],.004,0xb85642)
+ }
+ m.rod([x,baja+.071,z-.055],[x,baja+.113,z-.146],.036,.016,0x303144,7);
+ m.ball(x,baja+.082,z,.049,.049,.098,0x9194a2,14,9,.016);
+ m.ball(x,baja+.103,z+.064,.035,.054,.039,0x375661,12,8,-.012);
+ m.ball(x,baja+.141,z+.082,.031,.031,.034,0x464e65);
+ m.rod([x,baja+.14,z+.107],[x,baja+.13,z+.143],.012,.002,negro,7);
+ for(const lado of [-1,1]){
+   m.ball(x+lado*.029,baja+.147,z+.091,.005,.006,.006,0xffaf54,8,5);
+   m.ball(x+lado*.033,baja+.147,z+.091,.003,.004,.004,negro,8,5);
+   m.ball(x+lado*.037,baja+.092,z-.03,.016,.034,.077,
+     (u,v,w)=>w<-.63||abs(w+.27+v*.25)<.127?0x2d2b3a:0x989eb1,20,10,.019)
+ }
+ m.mesh(pared)
+}
+
 function architecture(tapiceria){
  const wood=0x87513d,oak=0xc28b55,brass=0xc89551,ivory=0xfff8e6,black=0x211c28,rust=0xb34b31;
  let body=new Model(),bright=new Model(2);const back=-Z;
@@ -1077,16 +1154,7 @@ function architecture(tapiceria){
   const m=new Model(),x=s*X;
   plain(m,x+s*.04,1.56,0,.08,3.12,2*Z);
   m.wall(x-s*.015,.056,0,.039,.112,2*Z,oak);
-  if(s<0){
-   m.wall(-2.089,1.94,.76,.213,.042,1.632,ivory);
-   for(let [z,v,h,col]of [[.17,.303,.374,0x966242],[.49,.212,.318,0xc19d80],[.95,.392,.489,0x385578],[1.339,.3,.354,0x947139]]){
-    m.wall(-2.132,1.963+h/2,z,.038,h,v,col);
-    m.wall(-2.107,1.963+h/2,z,.013,h-.038,v-.04,ivory);
-    m.ball(-2.094,1.993+h/2,z,.009,h*.28,v*.34,col,12,8)
-   }
-   m.wall(-2.153,1.616,.11,.025,.404,.34,ivory);
-   for(let j=0;j<6;j++)m.wall(-2.132,1.45+j*.028,.112,.009,.006,.235,0xb7aa9c)
-  }else{
+  if(s>0){
    // Marcos finos de latón. Los tres cristales van en un mismo plano.
    for(const z of [-2.43,-2.005,-1.58]){
     m.wall(2.177,1.602,z,.026,.978,.352,brass);
@@ -1126,7 +1194,8 @@ function architecture(tapiceria){
      }
    }
   }
-  const lado=arch(m,'x',x);if(s>0)espejos.arcos(lado)
+  const lado=arch(m,'x',x);
+  if(s>0)espejos.arcos(lado);else decorarSofa(lado)
  }
  const shade=new Model();
  muroFachada(shade,-X,X);
