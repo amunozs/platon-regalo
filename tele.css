@@ -79,23 +79,141 @@
 .conPlano .topLeft>button:not(#mapaTV),.conPlano #tools,.conPlano .moves,.conPlano #joy,
 .conPlano #gesto,.conPlano .aparteGato{visibility:hidden;pointer-events:none}
 
-/* El correo se queda bajo los controles y se pliega solo al abrirlo. */
+/* Correo Real. El retrato se queda a mano cuando se recoge el aviso. */
+#anuncioReal{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.retratoReal{
+ position:relative;display:block;flex:none;width:56px;aspect-ratio:1;border-radius:50%;
+ background:linear-gradient(140deg,#ffe6a9,#bd813c 42%,#fff5b9 74%,#c88c42);
+ box-shadow:0 2px 6px #030b2070
+}
+.fotoReal{
+ position:absolute;inset:2px;display:grid;place-items:center;overflow:hidden;border-radius:50%;
+ background:#273657;color:#ffe1a3;font:1.55rem Fra,Georgia,serif
+}
+/* El mismo fotograma completo se ve al abrir el vídeo adjunto. */
+.fotoReal:after{
+ content:'';position:absolute;inset:0;background:url(baltasar.webp) 31% 12% / 265% auto no-repeat;
+ filter:brightness(1.2) saturate(1.08)
+}
+.insigniaReal,.miniSobre{
+ position:absolute;right:-2px;bottom:-1px;display:grid;place-items:center;
+ width:39%;aspect-ratio:1;color:#ffe4a3;border:1px solid #ffdb91;border-radius:50%;
+ background:radial-gradient(at 38% 18%,#e56353,#ad232b 50%,#6e1226);box-shadow:0 1px 3px #160913a8
+}
+.insigniaReal svg,.miniSobre svg{width:77%;height:auto}
 #correoReal{
+ --foto:58px;--margen:16px;--alto:108px;--burbuja:52px;
  position:absolute;z-index:7;top:calc(var(--top) + 56px);right:var(--edge);
- width:min(315px,100% - 2 * var(--edge));min-height:64px;gap:14px;
- padding:11px 16px;justify-content:flex-start;text-align:left;border-radius:20px;
- border:1px solid #efcc89b3;background:linear-gradient(120deg,#1d3046f7,#0c172afc);
- color:#fff1d2;box-shadow:0 6px 23px #060e204a;font-size:.92rem;line-height:1.32
+ width:min(354px,100% - 2 * var(--edge));height:var(--alto);display:block;text-align:left;
+ border-radius:24px;color:#fff4db;box-shadow:0 7px 21px #060e205e;
+ background:radial-gradient(ellipse at 2% 94%,#394876,#203555 36%,transparent 78%),
+   linear-gradient(120deg,#1d3454,#101933 90%);
+ border:1px solid #ffda92bf;white-space:nowrap;touch-action:manipulation
 }
-#correoReal svg{width:39px;height:auto}
-#correoReal b{display:block;color:#ffdd97;font:1.24rem/1.26 Fra,Georgia,serif}
-#correoReal:not(.leido):after{content:'';position:absolute;right:13px;top:13px;width:8px;height:8px;background:#ffcd79;border-radius:50%;box-shadow:0 0 10px #f4b85980}
-#correoReal.recogido{width:46px;height:46px;min-height:0;padding:0;border-radius:50%;justify-content:center}
-#correoReal.recogido svg{width:27px}
-#correoReal.recogido span,.conPlano #correoReal,.despertando #correoReal,
+#correoReal>*{pointer-events:none}
+#correoReal .retratoReal{position:absolute;left:var(--margen);top:34px;width:var(--foto)}
+.cabeceraReal{
+ position:absolute;left:var(--margen);right:var(--margen);top:10px;
+ display:flex;align-items:center;gap:7px;line-height:1.24;font-size:.81rem;letter-spacing:.025em;color:#ffda8f
+}
+.cabeceraReal svg{width:17px;height:15px}
+.cabeceraReal small{margin-left:auto;color:#d4d9e7;font-size:.77rem;letter-spacing:0}
+.resumenReal{
+ position:absolute;left:calc(var(--margen) + var(--foto) + 15px);top:38px;
+ font-size:clamp(.85rem,4vw,.98rem);line-height:1.35;color:#f7f2e9
+}
+.resumenReal b{display:block;color:#ffedc8;font:normal 1.4rem/1.26 Fra,Georgia,serif;margin-bottom:1px}
+#correoReal .flechaReal{width:18px;height:18px;position:absolute;right:13px;top:54px;color:#ffe3a2}
+#correoReal.recogido{width:var(--burbuja);height:var(--burbuja);border-radius:50%;border-color:transparent}
+#correoReal.recogido .retratoReal{width:calc(var(--burbuja) - 2px);top:0;left:0}
+#correoReal.recogido :is(.resumenReal,.cabeceraReal,.flechaReal,.insigniaReal){visibility:hidden;opacity:0}
+#correoReal .miniSobre{color:#422417;background:linear-gradient(#ffecb4,#f2b25f);width:22px;right:-4px;bottom:-3px}
+#correoReal.recogido:not(.leido):after{
+ content:'1';position:absolute;right:-4px;top:-4px;color:#fff;background:#c82f38;
+ width:19px;height:19px;border:1.5px solid #ffebcc;border-radius:50%;font:13px/19px Nun,sans-serif;
+ text-align:center;box-shadow:0 2px 4px #15061180
+}
+#correoReal:not(.recogido) .miniSobre,.conPlano #correoReal,.despertando #correoReal,
 #play:has(.lectorLP,.insercion,.aparteGato) #correoReal,body:has(#live.show) #correoReal{display:none}
-#correoReal.recogido:after{top:1px;right:1px}
-@media(prefers-reduced-motion:no-preference){
- #correoReal:not(.recogido){animation:llegaCorreo .42s cubic-bezier(.17,.7,.29,1.08) both}
+@media(max-width:365px),(max-height:490px) and (orientation:landscape){
+ #correoReal{--margen:11px;--foto:50px;--alto:94px;--burbuja:46px;border-radius:19px}
+ #correoReal .retratoReal{top:30px}
+ .cabeceraReal{top:8px}
+ .resumenReal{top:32px;left:calc(var(--margen) + var(--foto) + 12px)}
+ .resumenReal b{font-size:1.25rem}
+ #correoReal .flechaReal{right:7px;top:44px}
 }
-@keyframes llegaCorreo{from{transform:translateY(-18px);opacity:0}}
+@media(max-width:330px){#correoReal .flechaReal{display:none}}
+@media(max-height:360px) and (min-width:540px){
+ #correoReal{--alto:86px}
+ #correoReal .retratoReal{top:27px}
+ .resumenReal{top:28px;font-size:.86rem}
+}
+@media(prefers-reduced-motion:no-preference){
+ #correoReal:not(.recogido){animation:llegaCorreo .59s cubic-bezier(.15,.83,.26,1.08)}
+ #correoReal:not(.recogido) .retratoReal{animation:entraRey .48s .15s both}
+ #correoReal:not(.recogido) .insigniaReal{animation:entraRey .43s .44s both}
+ #correoReal:not(.recogido) .retratoReal:after{
+   content:'';position:absolute;left:-9%;top:-5%;width:35%;height:35%;
+   background:#fff3bf;clip-path:polygon(50% 0,60% 39%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 39%);
+   animation:brillaCorreo .95s .48s both
+ }
+ #correoReal.recogido{
+   transition:width .38s .12s cubic-bezier(.48,0,.24,1),height .36s .13s,border-radius .3s .12s,transform .15s
+ }
+ #correoReal.recogido .retratoReal{transition:width .32s .15s,top .34s .14s,left .34s .14s}
+ #correoReal.recogido :is(.resumenReal,.cabeceraReal,.flechaReal,.insigniaReal){transition:opacity .13s,visibility 0s .13s}
+ #correoReal.recogido .miniSobre,#correoReal.recogido:after{animation:entraRey .3s .4s both}
+}
+@keyframes llegaCorreo{from{transform:translateY(-135%) scale(.91);opacity:0}60%{opacity:1}80%{transform:translateY(4px)}}
+@keyframes entraRey{0%{transform:scale(.62);opacity:0}72%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+@keyframes brillaCorreo{0%,100%{transform:scale(0) rotate(-35deg);opacity:0}44%{transform:scale(1) rotate(45deg);opacity:1}}
+
+/* La cabecera del correo se conserva al pasar la reproducción a la tele. */
+#dialog:has(.remiteReal){
+ width:min(92%,390px);padding:19px 21px 10px;text-align:left;color:#382332;
+ background:radial-gradient(ellipse at 48% 24%,#fffdf3,#fff3d8 74%,#f8e3b9);border:1px solid #ffe4ad
+}
+#dialog:has(.remiteReal) .close{color:#754126}
+#dialog:has(.remiteReal) h2{margin:0;padding:0 24px 14px 0;border-bottom:1px solid #c9975b80}
+.remiteReal{display:flex;align-items:center;gap:14px;font:1.4rem/1.15 Fra,Georgia,serif}
+.remiteReal small{display:block;margin-top:3px;color:#77503a;font:.91rem/1.3 Nun,sans-serif;letter-spacing:0}
+.cuerpoReal h3{margin:16px 0 8px;font-size:clamp(1.19rem,5.7vw,1.44rem);color:#773422}
+#dialog .cuerpoReal p{font-size:1rem;line-height:1.42}
+#dialog:has(.remiteReal) .actions{margin-top:16px;gap:5px}
+#dialog:has(.remiteReal) .text{color:#774125}
+#verMensaje{
+ display:flex;flex-direction:column;gap:0;overflow:hidden;width:100%;background:#142544;border-radius:15px;
+ color:#ffdf9a;box-shadow:0 2px 6px #62402233
+}
+.adjuntoReal{position:relative;width:100%;aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden}
+.adjuntoReal img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.adjuntoReal svg{
+ position:absolute;left:6%;bottom:10%;width:40px;height:40px;padding:9px;
+ border:1px solid #fff4cea8;color:#fff8df;background:#0b1528b8;border-radius:50%
+}
+.adjuntoReal small{position:absolute;right:5%;bottom:9%;padding:1px 6px;color:white;background:#091324d9;border-radius:6px;font-size:.81rem}
+.enviarReal{display:flex;min-height:48px;align-items:center;justify-content:center;gap:9px;font-size:1rem}
+#dialog .emisionReal{text-align:center;padding:22px 0 4px}
+.emisionReal svg{width:41px;margin:0 auto 12px;color:#99572c}
+#dialog:has(.emisionReal) .actions{margin-bottom:13px}
+#dialog:has(.remiteReal) button:focus-visible{outline-color:#a4582c}
+@media(max-height:540px) and (orientation:portrait){
+ #dialog:has(.remiteReal){padding:12px 16px 6px}
+ .adjuntoReal{aspect-ratio:2}
+ .cuerpoReal h3{margin-top:10px}
+ #dialog:has(.remiteReal) .actions{margin-top:11px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #dialog[open]:has(.cuerpoReal){
+   width:min(94%,650px);display:grid;grid-template-columns:1fr 1.12fr;gap:0 18px;
+   grid-template-rows:auto 1fr;padding:16px 19px
+ }
+ #dialog:has(.cuerpoReal) h2{padding:0 0 10px}
+ #dialog:has(.cuerpoReal) .actions{grid-area:1/2/3/3;margin:0;padding-right:24px;align-content:center}
+ #dialog:has(.cuerpoReal) .close{right:1px;top:0}
+ .enviarReal{font-size:.91rem;min-height:41px}
+ .adjuntoReal{max-height:42dvh}
+ .cuerpoReal h3{font-size:1.2rem}
+ #dialog .cuerpoReal p{font-size:.92rem}
+}

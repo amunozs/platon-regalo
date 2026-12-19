@@ -459,7 +459,15 @@ document.addEventListener('click',e=>{
  actions[a]?.()
 });
 document.addEventListener('fullscreenchange',toolBar);
+const ensayoAviso=ensayoCorreo&&new URLSearchParams(location.search).has('aviso');
 function probarCorreo(){
+ // Ver la llegada en el móvil sin mando ni tele. El toque inicial habilita el sonido.
+ if(ensayoAviso){
+   g.avatar={x:-.39,y:0,z:-1.06,yaw:2.75,angle:2.78,pitch:.23};
+   go('explore');
+   g.correo={ms:0,entrega:Date.now()+2500};
+   return
+ }
  // Variante del ensayo de los dos móviles, sin tocar el progreso real.
  if(new URLSearchParams(location.search).has('balcon')){
    g.avatar={...Palomar.punto};g.mensajera=true
@@ -483,7 +491,7 @@ if(ensayoCast){
  // El ensayo entra en el mismo volante sin leer ni escribir las partidas.
  g.avatar={...T.coches};g.mensajera=true;
  go('premio');Tele.panel()
-}else if(ensayoCorreo)probarCorreo();
+}else if(ensayoCorreo&&!ensayoAviso)probarCorreo();
 else if(ensayoMapa)probarMapa();
 else if(scenePreview&&rehearsal==='salida'){
  g.avatar={...ensayos.salida};go('explore')

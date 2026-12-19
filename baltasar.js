@@ -36,16 +36,35 @@ const CorreoReal=(()=>{
      estado:disco()?'disco':g.completed?'fin':!jugando()?'inicio':
        b.visto?'visto':b.recibido?'entregado':faltan?'programado':b.entrega?'espera':'pendiente'}
  }
+ // Un único fotograma del vídeo sirve de foto de contacto y de adjunto.
+ const foto='baltasar.webp',asunto='Se me olvidaba una cosa…';
+ const sobre=`<svg viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+   <rect x="1.5" y="2.5" width="21" height="15" rx="3"/><path d="m2 5 9 6.2q1 .7 2 0L22 5"/></svg>`;
+ const retrato=`<span class="retratoReal" aria-hidden="true"><span class="fotoReal">B</span>
+   <span class="insigniaReal"><svg viewBox="0 0 24 24" fill="currentColor">
+     <path d="m3 7 5.2 3.2L12 4l3.8 6.2L21 7l-2.2 9H5.2Z"/><path d="M6 19h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+   </svg></span></span>`;
+ const remitente=`<span class="remiteReal">${retrato}<span>Baltasar<small>Para Ana</small></span></span>`;
+ const tele=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+   <path d="M2 8V5q0-1 1-1h18q1 0 1 1v13q0 1-1 1h-7M2 11a9 9 0 0 1 9 9M2 15a5 5 0 0 1 5 5"/>
+   <circle cx="2.7" cy="19.3" r="1.3" fill="currentColor" stroke="none"/></svg>`;
+ let desplegado=0,miniatura;
  function abrir(){
    if(dialog.open||Tele.consultando||advancing||disco())return;
    const b=buzon();
    b.abierto=true;
+   desplegado=0;
    save();pintar();
-   modal('Mensaje de Baltasar','<p>Se me olvidaba una cosa…</p>',
-     '<button class="primary" id="verMensaje">'+ico('play')+(b.visto?'Volver a ver en la tele':'Ver mensaje en la tele')+'</button>'+btn('close','Ahora no','text'));
+   modal(remitente,`<div class="cuerpoReal"><h3>${asunto}</h3>
+     <p>Te he grabado esto de camino a Oriente. A Platón, ni mu.</p></div>`,
+     `<button type="button" id="verMensaje">
+       <span class="adjuntoReal" aria-hidden="true"><img src="${foto}" alt="">${ico('play')}<small>0:40</small></span>
+       <span class="enviarReal">${tele}${b.visto?'Volver a ver en la tele':'Ver mensaje en la tele'}</span>
+     </button>`+btn('close','Ahora no','text'));
+   $('#verMensaje img').onerror=e=>e.target.hidden=true;
    $('#verMensaje').onclick=()=>{
      if(!Tele.conectada){Tele.panel();return}
-     modal('Mensaje de Baltasar','<p id="lecturaTV" role="status">Abriendo el mensaje…</p>',btn('close','Volver a Platón'));
+     modal(remitente,`<div class="emisionReal">${tele}<p id="lecturaTV" role="status">Abriendo el mensaje…</p></div>`,btn('close','Volver a Platón'));
      const texto=$('#lecturaTV');
      const cerrar=()=>Tele.ocultarPlano();
      dialog.addEventListener('close',cerrar,{once:true});
@@ -53,7 +72,7 @@ const CorreoReal=(()=>{
        if((fase==='fin'||fase==='texto')&&!b.visto){b.visto=true;save();pintar()}
        if(!texto.isConnected)return;
        if(fase==='video')texto.textContent='Mira la tele, Ana';
-       if(fase==='texto')texto.textContent='No se ha podido reproducir el vídeo. Puedes leer el mensaje en la tele o volver a abrir el sobre.';
+       if(fase==='texto')texto.textContent='No se ha podido reproducir el vídeo. Puedes leer el mensaje en la tele o volver a abrir el correo.';
        if(fase==='cerrando')texto.textContent='Cerrando el mensaje…';
        if(!fase){
          dialog.removeEventListener('close',cerrar);
@@ -72,17 +91,30 @@ const CorreoReal=(()=>{
      aviso=document.createElement('button');
      aviso.id='correoReal';
      aviso.type='button';
-     aviso.setAttribute('aria-label','Mensaje de Baltasar. Se me olvidaba una cosa…');
-     aviso.innerHTML=`<svg viewBox="0 0 42 36" aria-hidden="true"><rect x="2" y="6" width="38" height="27" rx="3" fill="#ffdd9e"/>
-       <path d="M3 32 19 18h4l16 14" stroke="#b87738" fill="#ffd889"/>
-       <path d="M2 8l17 13q2 1.5 4 0L40 8" stroke="#ab6726" fill="#fff0c8"/>
-       <circle cx="21" cy="21" r="6.5" fill="#a43727"/><path d="m17 19 2 1 2-2 2 2 2-1-1 4h-6Z" fill="#ffdb92"/></svg>
-       <span><b>Baltasar</b>Se me olvidaba una cosa…</span>`;
+     aviso.setAttribute('aria-haspopup','dialog');
+     aviso.innerHTML=`<span class="cabeceraReal">${sobre}Correo Real<small>ahora</small></span>
+       ${retrato}
+       <span class="resumenReal"><b>Baltasar</b>${asunto}</span>
+       <svg class="flechaReal" viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+       <span class="miniSobre" aria-hidden="true">${sobre}</span>`;
      aviso.onclick=abrir;
      play.append(aviso)
    }
-   aviso.classList.toggle('recogido',!!b.abierto);
+   aviso.setAttribute('aria-label',(b.visto?'Volver a ver el vídeo de ':b.abierto?'Vídeo pendiente de ':'Nuevo correo de ')+'Baltasar. '+asunto);
+   aviso.classList.toggle('recogido',!desplegado);
    aviso.classList.toggle('leido',!!b.visto)
+ }
+ function entregar(b){
+   b.recibido=true;
+   desplegado=9000;
+   save();pintar();
+   const anuncio=$('#anuncioReal');
+   if(anuncio)anuncio.textContent='Nuevo correo de Baltasar. '+asunto;
+   quietUntil=performance.now()+1200;
+   for(const [nota,t] of [[76,0],[83,.115],[88,.285]]){
+     tone(nota,.88,.15,t);tone(nota+12,.35,.025,t+.01)
+   }
+   if(sound)navigator.vibrate?.([32,45,24])
  }
  function pulso(){
    const ahora=performance.now(),dt=Math.max(0,Math.min(ahora-anterior,1500));
@@ -93,20 +125,33 @@ const CorreoReal=(()=>{
    if(disco())return;
    // El respaldo solo actúa en partidas que nunca han tenido mando.
    if(!b.manual&&!b.entrega&&b.ms>=600000)b.entrega=Date.now();
-   if(b.recibido||scene!=='explore'||!Casa.paseando||$('.aparteGato')||$('#live.show'))return;
-   const faltan=b.entrega?b.entrega-Date.now():b.manual?Infinity:600000-b.ms;
-   if(faltan<=2200&&preaviso!==b&&Tele.conectada){
-     preaviso=b;Tele.prepararCarta()
+   if(scene!=='explore'||!Casa.paseando||$('.aparteGato')||$('#live.show'))return;
+   // Contar sólo el tiempo visible, y no retirar la tarjeta bajo el dedo.
+   if(b.recibido){
+     if(desplegado&&!$('#correoReal:active')){
+       desplegado=Math.max(0,desplegado-dt);
+       if(!desplegado)pintar()
+     }
+     return
    }
-   if(faltan>0)return;
-   b.recibido=true;
-   save();pintar();
-   tone(81,.52,.16);tone(88,.78,.12,.14);
-   if(sound)navigator.vibrate?.([32,45,24])
+   const faltan=b.entrega?b.entrega-Date.now():b.manual?Infinity:600000-b.ms;
+   if(faltan<=2200){
+     if(!miniatura){miniatura=new Image();miniatura.src=foto}
+     if(preaviso!==b&&Tele.conectada){preaviso=b;Tele.prepararCarta()}
+   }
+   if(faltan<=0)entregar(b)
  }
  function escena(){
    anterior=performance.now();
-   if(habilitado())pintar()
+   if(!habilitado())return;
+   desplegado=0;
+   if(scene==='explore'&&!disco()&&!g.correo?.recibido){
+     const anuncio=document.createElement('span');
+     anuncio.id='anuncioReal';
+     anuncio.setAttribute('role','status');
+     play.append(anuncio)
+   }
+   pintar()
  }
  function pausa(){
    anterior=performance.now();
