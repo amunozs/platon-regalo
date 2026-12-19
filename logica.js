@@ -65,7 +65,9 @@ const Noche=(()=>{
    return z< -2.88?'El pasillo':x>2.2?'El estudio':'El salón'
  }
  const umbral=-2.67;
- const puertas=[{min:-1.68,max:-.51},{min:2.83,max:3.41}];
+ // Coordenadas X del lado del armario, vistas desde el pasillo.
+ const accesoEstudio={jamba:2.553,frente:2.83};
+ const puertas=[{min:-1.68,max:-.51},{min:accesoEstudio.jamba+.207,max:3.41}];
  const enPuerta=(x,p)=>x>=p.min&&x<=p.max;
  // Solo cuenta el paso del salón al pasillo. El estudio y la vuelta a casa
  // siguen libres, incluso al reanudar una partida guardada al otro lado.
@@ -83,7 +85,7 @@ const Noche=(()=>{
    const puntos=[],lado=(x,z)=>z<=-3.48?0:x>2.2?1:-1;
    const inicio=lado(x,z),fin=lado(finX,finZ);
    function umbral(l){
-     const a=l>0?3.16:-1.07;
+     const a=l>0?3.10:-1.07;
      return [[a,-2.36],[a,-3.89]]
    }
    if(inicio!==fin){
@@ -168,6 +170,6 @@ const Noche=(()=>{
    }
    return {estados,x,z}
  }
- return {puertas,umbral,visitar,plano,resuelto,victoria,libre,autorDisponible,atlasCompleto,saleDelSalon,recibidor,station,interaction,distanciaCoches,fachada,coches,estudio,disco,globo,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,pair,spots}
+ return {puertas,accesoEstudio,umbral,visitar,plano,resuelto,victoria,libre,autorDisponible,atlasCompleto,saleDelSalon,recibidor,station,interaction,distanciaCoches,fachada,coches,estudio,disco,globo,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,pair,spots}
 })();
 if(typeof module!=='undefined')module.exports=Noche;

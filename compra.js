@@ -3,6 +3,10 @@
 // derecha, arriba y hacia la habitación. El carro descansa en la cajonera.
 const Compra=(()=>{
  const {sin,cos,PI,min,max,atan}=Math;
+ const {frente}=Noche.accesoEstudio;
+ // La trasera queda junto al tabique. El carro conserva su tamaño y
+ // dispone de holgura tanto para el asa como para las puertas cerradas.
+ const fondo=frente-2.316,apoyoInicial=-.242,apoyoFinal=.456;
  const clave='851',encimera=.78,escala=1.09;
  // Tiempo extra para mostrar el carro sobre los cajones y bajarlo al suelo.
  const pausa=1.25,inicioClave=11.94,fin=inicioClave+1.76;
@@ -254,7 +258,7 @@ const Compra=(()=>{
    const encima=sombra(encimera,.59,.53),suelo=sombra(0,.84,.71);
    const trasera=sombra(0,.72,1.52);
    if(trasera){
-     trasera.rotation.x=0;trasera.position.set(-.21,1.23,-.592)
+     trasera.rotation.x=0;trasera.position.set(-.21,1.23,-fondo+.002)
    }
    base.scale.setScalar(escala);
    let ultimo;
@@ -267,17 +271,17 @@ const Compra=(()=>{
      const salida=suave(6.91,8.66,t),baja=suave(8.02,9.12,t),posa=suave(9.12,9.38,t);
      const abrir=suave(8.04,8.94,t-pausa),sube=sin(PI*suave(7.03,8.31,t));
      base.position.set(-.162*(1-salida),encimera*(1-baja)+.069*sube+.011*sin(PI*posa),
-       mezcla(-.302,.456,salida));
+       mezcla(apoyoInicial,apoyoFinal,salida));
      base.rotation.y=.126*(1-salida)-.108*salida;
      chasis.rotation.x=-.113*sube-.057*sin(PI*baja)-.039*sin(PI*posa);
-     for(const rueda of ruedas)rueda.rotation.x=salida*.758/(.097*escala);
+     for(const rueda of ruedas)rueda.rotation.x=salida*(apoyoFinal-apoyoInicial)/(.097*escala);
      moverTela(abrir,.19*sin(2*PI*salida)-.14*sin(2*PI*baja)+.1*sin(2*PI*abrir));
      apoyo.visible=(salida<.04&&sube<.05)||(baja===1&&base.position.y<.004);
      if(gpu){
-       encima.position.set(base.position.x,encimera+.004,min(-.30,base.position.z));
+       encima.position.set(base.position.x,encimera+.004,apoyoInicial);
        encima.material.opacity=1-suave(0,.48,salida);
        trasera.material.opacity=.55*(1-suave(0,.72,salida));
-       suelo.position.set(0,.004,.456);suelo.material.opacity=.86*baja
+       suelo.position.set(0,.004,apoyoFinal);suelo.material.opacity=.86*baja
      }
    }
  }
@@ -304,8 +308,8 @@ const Compra=(()=>{
 
    for(const [bajo,alto] of [[encimera,balda],[balda,3.02]]){
      const y=(alto+bajo)/2,altoHueco=alto-bajo;
-     tabla(0,y,-.594,ancho*2,altoHueco,[.92,.632,.397]);
-     for(const s of [-1,1])tabla(s*(ancho-.001),y,-.31,.563,altoHueco,[.77,.462,.282],false,s)
+     tabla(0,y,-fondo,ancho*2,altoHueco,[.92,.632,.397]);
+     for(const s of [-1,1])tabla(s*(ancho-.001),y,-.27,fondo-.031,altoHueco,[.77,.462,.282],false,s)
    }
    for(const s of [-1,1]){
      for(const y of [.205,.96,1.925,2.875]){
@@ -317,12 +321,12 @@ const Compra=(()=>{
      }
    }
    for(const y of [.093,encimera-.017,balda,3.009]){
-     caja.wall(0,y,-.313,2*ancho,.034,.565,0xc8874b,.005);
+     caja.wall(0,y,-.273,2*ancho,.034,fondo-.029,0xc8874b,.005);
      caja.wall(0,y-.012,-.031,2*ancho,.006,.004,0x905028)
    }
-   tabla(0,encimera+.001,-.313,2*ancho-.009,.553,[.82,.53,.317],true,0,true);
+   tabla(0,encimera+.001,-.273,2*ancho-.009,fondo-.041,[.82,.53,.317],true,0,true);
    // Los tres frentes quedan retranqueados respecto a las puertas.
-   caja.wall(0,.416,-.337,2*ancho,.616,.507,0x553321);
+   caja.wall(0,.416,-.297,2*ancho,.616,fondo-.087,0x553321);
    for(const s of [-1,1])caja.wall(s*(ancho-.037),.427,-.092,.074,.635,.066,0xaa642f,.003);
    const paso=(encimera-.034-.11)/3;
    for(let j=0;j<3;j++){
@@ -351,12 +355,12 @@ const Compra=(()=>{
    madera.material=madera.material.clone();madera.material.map=mapa
  }
  function armario({Model,group,armario,centro,hoja,puertas,gpu}){
-   const hueco=group(armario,2.93,0,centro);
+   const hueco=group(armario,frente,0,centro);
    hueco.rotation.y=PI/2;
    const casco=new Model(0);
-   casco.wall(0,1.525,-.611,2*hoja,3.05,.03,0x603422);
-   casco.wall(0,.044,-.34,2*hoja,.088,.554,0x945627);
-   for(const s of [-1,1])casco.wall(s*(hoja-.014),1.52,-.316,.027,3.04,.596,0x97562f);
+   casco.wall(0,1.525,-fondo-.017,2*hoja,3.05,.03,0x603422);
+   casco.wall(0,.044,-.30,2*hoja,.088,fondo-.040,0x945627);
+   for(const s of [-1,1])casco.wall(s*(hoja-.014),1.52,-.276,.027,3.04,fondo+.002,0x97562f);
    casco.mesh(hueco);
    const contenido=group(hueco);
    let animar;
@@ -445,6 +449,8 @@ const Compra=(()=>{
      cam.position.set(valor(1),valor(2),valor(3));
      cam.rotation.set(valor(5)*PI/180,-valor(4)*PI/180,0,'YXZ')
    }
+   // Acompañar el frente del armario sólo después de cruzar el umbral.
+   cam.position.x+=(frente-2.93)*suave(3.65,llegadaEstudio,t);
    const alzar=suave(10.68,12.45,t);
    const alto=max(mezcla(cam.aspect<1?3.44:2.78,1.44+.27*alzar,acercar),mezcla(1.29,.72+.1*alzar,acercar)/cam.aspect);
    const distancia=mezcla(1.91,1.32,acercar);
@@ -453,7 +459,7 @@ const Compra=(()=>{
  // La luz y las cifras nacen en la boca del carro proyectada por la cámara.
  function revelar(c,W,H,cam,centro,t){
    if(t<9.37)return;
-   const boca=new THREE.Vector3(3.41,.637*escala,centro).project(cam);
+   const boca=new THREE.Vector3(frente+.48,.637*escala,centro).project(cam);
    const x=(1+boca.x)*W/2,y=(1-boca.y)*H/2,d=min(W,H*.59);
    const luz=suave(9.37,10.19,t),destello=sin(PI*suave(9.55,10.78,t));
    // Dejar el último dígito por debajo del botón de sonido en móviles cortos.

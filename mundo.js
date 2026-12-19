@@ -593,7 +593,7 @@ function kitten(other=false){
  }
  return {base,rib,skull,animate,descansar,chase,reactToName,escuchar,atender,vigilar,pedir,planear,atrapar}
 }
-const {recibidor}=Noche;
+const {recibidor,accesoEstudio:{jamba:marcoX,frente:frenteArmario}}=Noche;
 const X=2.2,Z=Noche.fachada,obstacles=[],walls=[],sparks3=[],floating=[],balls=[],glows=[],occlusion=[];
 const block=(x,z,a,b,h,bottom=0)=>obstacles.push({x,z,a:a*.5,b:b*.5,h,bottom});
 function shadow(x,z,width,depth,alpha=.55){shadows.push([x,z,width,depth,alpha])}
@@ -1498,9 +1498,10 @@ function alinearPuerta(x,z,vx,vz){
  const haciaSala=vz>0;
  // La caja junto a la hoja del estudio sobresale del marco. Mantener
  // libre el paso de salida hasta rebasar su esquina si se sigue avanzando.
- if(haciaSala&&x>2.65&&x<3.17&&z> -2.95&&z< -1.32&&vz>abs(vx)*.82){
-   const fuerza=ease(-2.95,-2.49,z)*ease(-1.32,-1.78,z)*ease(3.17,3.07,x);
-   return mix(vx,max(vx,min((3.17-x)*7,vz*.87)),fuerza)
+ const paso=frenteArmario+.24;
+ if(haciaSala&&x>marcoX+.027&&x<paso&&z> -2.95&&z< -1.32&&vz>abs(vx)*.82){
+   const fuerza=ease(-2.95,-2.49,z)*ease(-1.32,-1.78,z)*ease(paso,paso-.10,x);
+   return mix(vx,max(vx,min((paso-x)*7,vz*.87)),fuerza)
  }
  const distancia=haciaSala?-3.48-z:z-Noche.umbral;
  if(distancia<-.81||distancia>.53||abs(vz)<.1||abs(vz)<abs(vx)*.82)return vx;
@@ -1750,12 +1751,12 @@ const tabiques=[
  [recibidor.oeste-1,recibidor.oeste+.06,-5,-3.27,'oeste'],[-2.23,-2.14,-2.91,4],[2.12,2.34,-2.91,3],[5.53,6,-3,3],
  [-3,5.8,Z-.11,Z+.6],[3.58,5.67,Z-.23,Z],
  [-4.7,4,-5,-4.41,'norte'],[3.78,4.2,-4.61,-3.27,'este'],
- [-3.6,-2.18,-3.44,-2.79,'calle'],[-2.18,-1.85,-3.36,-2.79],[-.35,2.68,-3.36,-2.79],[3.53,5.7,-3.36,-2.78],
+ [-3.6,-2.18,-3.44,-2.79,'calle'],[-2.18,-1.85,-3.36,-2.79],[-.35,marcoX+.057,-3.36,-2.79],[3.53,5.7,-3.36,-2.78],
  // Estantes, lámparas y bandeja del espejo.
  [-2.25,-1.99,-.06,1.59],[-1.28,-.65,-4.55,-4.26,'norte'],
  [1.207,1.87,2.284,2.563],
  // Hoja abierta, armario y baldas altas del estudio.
- [2.28,2.69,-2.91,-1.92,'armario'],[2.28,2.98,-1.562,Z,'armario'],[3.65,5.6,-2.84,-2.59]
+ [2.28,marcoX+.067,-2.91,-1.94,'armario'],[2.28,frenteArmario+.05,-1.562,Z,'armario'],[3.65,5.6,-2.84,-2.59]
 ];
 function ajustarVista(s,p,anticipar=false,pasillo=0,estudio=0){
  const dx=p.x-s.x,dz=p.z-s.z,d=hypot(dx,dz);
@@ -1771,6 +1772,10 @@ function ajustarVista(s,p,anticipar=false,pasillo=0,estudio=0){
  const recibo=pasillo*ease(-1.85,-2.44,s.x);
  const extensionZ=pasillo*ease(.1,.77,-uz)*(.78+.51*recibo);
  const paralelo=max(pasillo*ease(.58,.94,abs(ux)),estudio*ease(.72,.97,abs(ux)));
+ // También en vista libre, un desplazamiento paralelo al armario puede
+ // aprovechar el ancho del hueco sin acercar la cámara al lomo.
+ const accesoLibre=!automatica&&s.x>2.42?
+   ease(-3.84,-3.42,s.z)*ease(3.92,3.55,s.x)*ease(.94,.995,abs(uz)):0;
  const centrado=max(pasillo*ease(.76,.97,abs(uz)),estudio*ease(.72,.97,abs(uz)));
  let largo=d;
  for(let i=1;i<=32;i++){
@@ -1790,7 +1795,8 @@ function ajustarVista(s,p,anticipar=false,pasillo=0,estudio=0){
      // En las esquinas de las jambas importa la distancia al vértice.
      const borde=max(gx,gz);
      const gap=pasillo&&gx>0&&gz>0?mix(borde,sqrt(gx*gx+gz*gz),pasillo):borde;
-     const holgura=centrado||paralelo?d*max(centrado*ease(.02,.2,gx),paralelo*ease(.02,.2,gz)):0;
+     const holgura=accesoLibre?d*accesoLibre*ease(.03,.095,gx):
+       centrado||paralelo?d*max(centrado*ease(.02,.2,gx),paralelo*ease(.02,.2,gz)):0;
      if(anticipar||gap<.30)largo=min(largo,max(.015,r-.155+factor*max(0,gap-.045)+holgura))
    }
  }
@@ -2026,7 +2032,7 @@ function orientarBrazo(ojo,radio,sx,sz,pasillo,dt){
  if(roaming&&s.x>=2.28&&s.z> -2.86&&abs(sz)>.58){
    // Dejar sitio a los tiradores del armario.
    const paso=ease(-2.86,-2.16,s.z)*ease(.58,.88,abs(sz))*ease(2.15,2.52,ojo.x);
-   lateral=paso*min(.46,max(0,3.22-ojo.x)/abs(sz))*Math.sign(sz)
+   lateral=paso*min(.46,max(0,frenteArmario+.29-ojo.x)/abs(sz))*Math.sign(sz)
  }
  if(pasillo&&!wide){
    const paralelo=ease(.54,.91,abs(sx))*ease(3.24,3.62,-s.z);
@@ -2059,7 +2065,7 @@ function camaraAutomatica(dt,small){
  const s=state,f=seguimiento;
  const punto=f.punto;
  const sx=sin(s.yaw),sz=cos(s.yaw);
- const umbral=ease(.77,1.94,-s.z)*ease(.76,.24,min(abs(s.x-3.13),abs(s.x+1.08)));
+ const umbral=ease(.77,1.94,-s.z)*ease(.76,.24,min(abs(s.x-3.095),abs(s.x+1.08)));
  const pasillo=roaming?max(ease(1.74,3.15,-s.z),umbral*.68):0;
  const estudio=roaming?ease(2.26,2.78,s.x)*ease(-2.87,-2.51,s.z):0;
  const interior=max(estudio,pasillo);
@@ -2074,7 +2080,7 @@ function camaraAutomatica(dt,small){
  // Reservar sitio para mirar por encima del lomo incluso pegado al armario.
  const fisico=hypot(ojo.x-s.x,ojo.z-s.z);
  // Reservar distancia horizontal para ver el siguiente tramo del pasillo.
- const hueco=s.z<=-2.67||Noche.transitable(s.x,-3.15)||(s.x>2.67&&s.x<3.55);
+ const hueco=s.z<=-2.67||Noche.transitable(s.x,-3.15)||(s.x>marcoX+.047&&s.x<3.55);
  // Al entrar a una habitación aprovechar el espacio tras el pasillo.
  // Respetar el rellano de la entrada y el contorno exterior del estudio.
  const haciaDentro=ease(.27,-.23,sz)*ease(1.48,2.36,-s.z);
@@ -2343,18 +2349,21 @@ function positionCamera(dt){
     focoArte=damp(focoArte,orientado,7,dt);
     const encuadre=focoArte*(1-zoom);
     cam.position.lerp(vec(-.94,1.05,-.4),encuadre);
+    // Al volver al pasillo, soltar el tocadiscos antes de cruzar el marco.
+    const antePuerta=ease(3.76,3.41,s.x)*ease(-1.88,-2.62,s.z);
     const haciaDisco=nearStation==='vinyl'&&!wide&&!userLook?
       ease(.54,.91,cy)*(1-ease(.4,.71,s.pitch))*ease(4.79,4.35,s.x):0;
     focoDisco=damp(focoDisco,haciaDisco,6,dt);
+    const encuadreDisco=focoDisco*(1-antePuerta);
+    const mirarDisco=encuadreDisco*(1-zoom)*ease(-.05,.5,cy);
     const vista=tgt.clone().add(vec(-sy*.52,.31-.23*ease(.24,.74,s.pitch),-cy*.52)).lerp(vec(.85,1.11,.02),encuadre);
     if(fuera){
       vista.y+=fuera*(.17-.12*ease(.24,.74,s.pitch));
       vista.x-=sy*.16*fuera;vista.z-=cy*.16*fuera
     }
     if(fuera>0){
-      const k=focoDisco*(1-zoom)*ease(-.05,.5,cy);
-      cam.position.lerp(vec(3.35,1.987,.493),k);
-      vista.lerp(vec(3.969,1.063,-2.071),k)
+      cam.position.lerp(vec(3.35,1.987,.493),mirarDisco);
+      vista.lerp(vec(3.969,1.063,-2.071),mirarDisco)
     }
     const miraMascara=nearStation==='mascara'&&!wide&&!userLook?
       ease(.69,.975,sy)*(1-ease(.42,.85,s.pitch)):0;
@@ -2364,14 +2373,14 @@ function positionCamera(dt){
     vista.lerp(vec(recibidor.kleeX+.505,1.1,recibidor.kleeZ),retrato);
     const cerca=ajustarVista(s,cam.position);
     // Reservar sitio en pantalla para las patas si la cámara está cerca.
-    vista.lerp(tgt.clone().add(vec(-sy*.23,.17,-cy*.23)),cerca*(1-encuadre)*(1-focoDisco)*.52);
-    if(small)vista.y-=.065*fuera*(1-focoDisco);
+    vista.lerp(tgt.clone().add(vec(-sy*.23,.17,-cy*.23)),cerca*(1-encuadre)*(1-encuadreDisco)*.52);
+    if(small)vista.y-=.065*fuera*(1-encuadreDisco);
+    if(W<H)offsetY=-.233*mirarDisco;
     proyectarCasa(vista,campoDeVision(small))
  }
  if(despertar)offsetY*=abrirOjos(dt);
  function hip(){return vec(.34,0,1.707)}
  cam.zoom=1;
- if(mode==='play'&&!automatica&&W<H)offsetY=-.233*focoDisco*(1-zoom)*ease(-.05,.5,cos(s.yaw));
  if(mode==='folio')offsetY=tomeCamera(fastBook?6:elapsed);
  if(mode==='found'){
    const k=panelBlend(elapsed);
@@ -3077,7 +3086,7 @@ function start(kind,num=0,desdeArriba=false){
    if(g.avatar){
      Object.assign(state,g.avatar);
      // Partidas anteriores a la ampliación del armario.
-     if(state.z>1.26&&state.x>2.28&&state.x<3.07)state.x=3.12;
+     if(state.z>1.26&&state.x>2.28&&state.x<frenteArmario+.032+radioPaso)state.x=frenteArmario+.19;
      state.y=floorAt(state.x,state.y,state.z,.06);
    }else{state.yaw=.59;state.angle=state.yaw+PI}
    try{automatica=localStorage.getItem(clave+'-camara')!=='libre'}catch{}
