@@ -14,7 +14,7 @@ const background=0x182038;
 scene3.background=new M.Color(background);
 function software(canvas){
  const ctx=canvas?.getContext('2d',{alpha:true}),vp=new M.Matrix4(),mvp=new M.Matrix4();
- let W,H,halfX,halfY,pix,buf,depth,near=.045,vidrio,screen=new Float32Array(500000);
+ let W,H,halfX,halfY,pix,buf,depth,near=.045,textura,reflejo,screen=new Float32Array(500000);
  const pendientes=[],tenues=[];
  let fondo,franja,opacidad=1,exterior=1,centroX,centroY,invX,invY;
  let silueta=false;
@@ -35,9 +35,9 @@ function software(canvas){
    if(abs(det)<.001)return;
    const ud=fy/det,vd=-ey/det,uy=-fx/det,vy=ex/det;
    const du=(x0-ax)*ud+(y0-ay)*uy,dv=(x0-ax)*vd+(y0-ay)*vy;
-   if(vidrio){
-     // En el cristal interpolamos u/z y v/z. La corrección de perspectiva
-     // mantiene el reflejo estable al mirar de lado o acercarse al marco.
+   if(textura){
+     // La perspectiva mantiene tanto el reflejo como las láminas
+     // en su sitio al mirar los marcos de lado.
      ar*=az;ag*=az;br*=bz;bg*=bz;cr*=cz;cg*=cz
    }
    const rz=bz-az,sz=cz-az,rr=br-ar,sr=cr-ar,rg=bg-ag,sg=cg-ag,rb=bb-ab,sb=cb-ab;
@@ -52,11 +52,11 @@ function software(canvas){
        }
        if(z<depth[index])continue;
        depth[index]=z;
-       if(vidrio){
-        const i=sat(Math.floor((ar+u*rr+v*sr)/z),0,vidrio.w-1);
-        const j=sat(Math.floor((ag+u*rg+v*sg)/z),0,vidrio.h-1);
-        const pixel=vidrio.buf[j*vidrio.w+i];
-        buf[index]=0xff000000|(((pixel>>16&255)*.984)<<16)|(((pixel>>8&255)*.945)<<8)|((pixel&255)*.914)
+       if(textura){
+        const i=sat(Math.floor((ar+u*rr+v*sr)/z),0,textura.w-1);
+        const j=sat(Math.floor((ag+u*rg+v*sg)/z),0,textura.h-1);
+        const pixel=textura.buf[j*textura.w+i];
+        buf[index]=!reflejo?pixel:0xff000000|(((pixel>>16&255)*.984)<<16)|(((pixel>>8&255)*.945)<<8)|((pixel&255)*.914)
        }else buf[index]=0xff000000|((ab+u*rb+v*sb)<<16)|((ag+u*rg+v*sg)<<8)|(ar+u*rr+v*sr)
        if(opacidad<1){
          const a=fondo[index],b=buf[index];
@@ -94,9 +94,10 @@ function software(canvas){
  }
  function paint(node){
   if(!node.isMesh||!frustum.intersectsObject(node))return;
-  vidrio=node.userData.espejo;
+  reflejo=node.userData.espejo;
+  textura=reflejo||node.userData.lamina;
   const geo=node.geometry,P=geo.attributes.position.array,C=geo.attributes.color?.array,I=geo.index.array;
-  const uv=vidrio&&geo.attributes.uv.array;
+  const uv=textura&&geo.attributes.uv.array;
   const e=mvp.multiplyMatrices(vp,node.matrixWorld).elements;
   if(screen.length<P.length*3)screen=new Float32Array(P.length*3);
   const a=screen;
@@ -104,8 +105,8 @@ function software(canvas){
    let x=P[i],y=P[i+1],z=P[i+2];
    const tx=e[0]*x+e[4]*y+e[8]*z+e[12],ty=e[1]*x+e[5]*y+e[9]*z+e[13],tz=e[3]*x+e[7]*y+e[11]*z+e[15];
    a[j]=tx;a[j+1]=ty;a[j+2]=tz;
-   if(vidrio){
-    a[j+3]=uv[j/4]*vidrio.w;a[j+4]=(1-uv[j/4+1])*vidrio.h;a[j+5]=0
+   if(textura){
+    a[j+3]=uv[j/4]*textura.w;a[j+4]=(1-uv[j/4+1])*textura.h;a[j+5]=0
    }else{a[j+3]=C[i]*255;a[j+4]=C[i+1]*255;a[j+5]=C[i+2]*255}
    a[j+6]=halfX+halfX*tx/tz;a[j+7]=halfY-halfY*ty/tz
   }

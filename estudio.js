@@ -43,9 +43,9 @@ const Ampliacion=(()=>{
        if(i&&j)m.face(l-n-2,l-n-1,l,l-1)
      }
    }
-   // Texturas dibujadas a mano para objetos pequeños. El renderizador sin
-   // WebGL usa la misma paleta en una malla de menor resolución.
-   function papel(root,x,y,z,w,h,ang,dibujo,res=200,dinamico=false){
+   // Sin WebGL conservamos los píxeles de los cuadros para que se distinga
+   // incluso la pareja. El resto de papeles usa una malla de menor resolución.
+   function papel(root,x,y,z,w,h,ang,dibujo,res=200,tipo='malla'){
      const canvas=document.createElement('canvas'),c=canvas.getContext('2d');
      if(!c)return;
      canvas.width=res;canvas.height=Math.round(res*h/w);
@@ -54,6 +54,11 @@ const Ampliacion=(()=>{
      if(gpu){
        const tex=new M.CanvasTexture(canvas);
        o=new M.Mesh(new M.PlaneGeometry(w,h),new M.MeshBasicMaterial({map:tex}));
+       root.add(o)
+     }else if(tipo==='lamina'){
+       const pix=c.getImageData(0,0,res,canvas.height);
+       o=new M.Mesh(new M.PlaneGeometry(w,h),new M.MeshBasicMaterial());
+       o.userData.lamina={buf:new Uint32Array(pix.data.buffer),w:res,h:canvas.height};
        root.add(o)
      }else{
        const f=new Model(2),n=Math.ceil(w*49)+3,k=Math.ceil(h*49)+3;
@@ -65,7 +70,7 @@ const Ampliacion=(()=>{
        }
        o=f.mesh(root)
      }
-     if(dinamico){
+     if(tipo==='dinamico'){
        const color=o.geometry.attributes.color,n=Math.ceil(w*49)+3,k=Math.ceil(h*49)+3;
        o.userData.redibujar=pintar=>{
          c.save();pintar(c);c.restore();
@@ -118,7 +123,7 @@ const Ampliacion=(()=>{
      letra(c,'M A S K   O F   F E A R',24,5,2.3);letra(c,'1 9 3 2',87,5,2.3);
      letra(c,'K L E E',50,97,9);grano(c,4800)
    }
-   function marco(c,tipo){
+   function cartelCine(c,tipo){
     c.fillStyle='#e7d7bd';c.fillRect(0,0,100,100);
     if(tipo===0){
       c.fillStyle='#121627';c.fillRect(3,10,94,69);
@@ -126,7 +131,7 @@ const Ampliacion=(()=>{
       trazo(c,'#d7cfa9',4,[32,65],[55,52],[76,37]);
       for(let i=0;i<37;i++)oval(c,6+azar()*87,15+azar()*22,.41,.42,'#faf1d2');
       letra(c,'2001',40,88,7);letra(c,'a space odyssey',68,88,3.8)
-    }else if(tipo===1){
+    }else{
       c.fillStyle='#0a0d18';c.fillRect(0,0,100,100);
       oval(c,49,33,26,28,'#242531');
       for(let i=0;i<160;i++)oval(c,25+azar()*41,6+azar()*13,1.6,.79,i%2?'#b8b2a7':'#565662');
@@ -135,16 +140,52 @@ const Ampliacion=(()=>{
       trazo(c,'#737786',2,[19,46],[9,65],[0,71]);oval(c,32,65,21,12,'#b9bdbe');
       oval(c,28,54,9,5,'#dcdfda');oval(c,26,53,1.7,1,'#31313d');
       trazo(c,'#d0cebf',2,[25,55],[14,57])
-    }else{
-      c.fillStyle=tipo===2?'#d3a469':'#5f6c75';c.fillRect(3,3,94,94);
-      for(let i=0;i<3;i++){
-        let x=27+23*i;
-        oval(c,x,21+i*4,5,7,'#31222a');
-        trazo(c,['#19414a','#c7893a','#762e3a'][i],12,[x,30+i*3],[x-5,57],[x+5,87]);
-        trazo(c,'#362226',2,[x-12,54],[x-6,32+i*3],[x+7,34+i*3],[x+12,57])
-      }
     }
     grano(c)
+   }
+   // Los marcos pertenecen a la misma pared que las láminas, también al
+   // atenuarla para la cámara. Coordenadas locales hacia la derecha y hacia fuera.
+   function colgar(m,grupo,x,y,z,ang,w,h,dibujo,acabado){
+     const u=cos(ang),v=sin(ang);
+     const punto=(a,b,d)=>[x+a*u+d*v,y+b,z-a*v+d*u];
+     const caja=(a,b,d,an,al,f,col)=>m.wall(...punto(a,b,d),an,al,f,col,0,ang);
+     const blanco=acabado==='blanco',cristal=acabado==='cristal';
+     const base=blanco?0xfff6df:cristal?0xc0ad9a:negro;
+     const fondo=cristal?.016:.029;
+     caja(0,0,fondo/2,w,h,fondo,base);
+     let ancho=w-.008,alto=h-.008;
+     if(cristal){
+       // Las ocho grapas sujetan directamente el cristal del papiro.
+       for(const lado of [-1,1])for(const pos of [-.22,.22]){
+         caja(pos*w,lado*(h/2-.003),fondo+.005,.024,.01,.006,0xa48e75);
+         caja(lado*(w/2-.003),pos*h,fondo+.005,.01,.024,.006,0xa48e75)
+       }
+     }else{
+       // Perfil escalonado en los dos bordados y filete negro en la boda.
+       function moldura(inset,grosor,saliente,color){
+         const a=w-2*inset,b=h-2*inset;
+         for(const lado of [-1,1]){
+           caja(0,lado*(b-grosor)/2,fondo+saliente/2,a,grosor,saliente,color);
+           caja(lado*(a-grosor)/2,0,fondo+saliente/2,grosor,b-2*grosor,saliente,color)
+         }
+       }
+       if(blanco){
+         moldura(0,.012,.024,0xfffaeb);
+         moldura(.012,.019,.012,0xf2e5cf);
+         moldura(.031,.01,.018,0xfff9e9);
+         ancho=w*.615;alto=h*.68;
+         caja(0,0,fondo+.001,ancho+.009,alto+.009,.002,0xbda991)
+       }else{
+         moldura(0,.014,.017,0x151420);
+         ancho=w-.027;alto=h-.027
+       }
+     }
+     const lamina=papel(grupo,...punto(0,0,fondo+.003),ancho,alto,ang,c=>{
+       dibujo(c);
+       c.globalAlpha=blanco?.65:cristal?.45:.18;
+       grano(c)
+     },cristal?512:320,'lamina');
+     if(gpu&&lamina)lamina.material.map.anisotropy=min(4,gpu.capabilities.getMaxAnisotropy())
    }
    function pared(m,x,z,w,ang,col=yeso){
      const u=cos(ang),v=-sin(ang);
@@ -252,7 +293,7 @@ const Ampliacion=(()=>{
    pared(klee,oeste,-3.905,1.23,PI/2);
    klee.wall(oeste+.037,1.74,kleeZ,.07,1.04,.768,negro);
    klee.wall(oeste+.079,1.74,kleeZ,.025,.995,.719,0xcaa783);
-   const cuadro=papel(fondo,kleeX,1.74,kleeZ,.719,.995,PI/2,mascara,350,true);
+   const cuadro=papel(fondo,kleeX,1.74,kleeZ,.719,.995,PI/2,mascara,350,'dinamico');
    // Sólo se anima la zona pintada. Se conservan el marco y la firma del cartel.
    let figura,pintarFigura,ultimoModo=0,ultimoTrazo=-1;
    function actualizarKlee(t){
@@ -367,11 +408,10 @@ const Ampliacion=(()=>{
    dintel.wall(-1.11,2.554,-3.184,1.686,.08,.25,miel);
    dintel.wall(-1.11,2.852,-3.261,1.686,.536,.053,yeso);
    dintel.mesh(corredor);
-   for(let i=0;i<2;i++){
-     let x=1.28+i*.62;
-     otras.wall(x,1.722,-3.326,.46,.571,.043,i?negro:0xd9c280);
-     papel(sur,x,1.722,-3.351,.395,.5,PI,c=>marco(c,i+2))
-   }
+   // Desde el estudio hacia Klee se pasa primero junto a la boda. Ambos
+   // bordes superiores quedan a 2,14 m, algo por debajo del dintel del salón.
+   colgar(otras,sur,.62,1.81,-3.293,PI,.75,.66,Laminas.papiro,'cristal');
+   colgar(otras,sur,1.56,1.84,-3.293,PI,.55,.60,Laminas.boda,'negro');
    otras.mesh(sur);
    const cierre=new Model();
    pared(cierre,3.87,-3.9,1.26,-PI/2);
@@ -478,11 +518,12 @@ const Ampliacion=(()=>{
      if(i%4===0)lienzo.cyl(3.63+i*.032,2.809,fachada-.165,.014,.07,0xb2a490,6)
    }
    cortina.mesh(ventana);
-   lienzo.wall(3.007,1.877,fachada-.06,.639,.773,.093,crema,.008);
-   papel(ventana,3.007,1.877,fachada-.111,.548,.679,PI,c=>marco(c,2));
+   // Los bordados comparten marco y paspartú. El primero ocupa la franja
+   // libre entre las hojas del armario y el comienzo de la cortina.
+   colgar(lienzo,ventana,(frente+3.63)/2,1.94,fachada,PI,.532,.64,Laminas.tresFiguras,'blanco');
    lienzo.mesh(ventana);
-   der.wall(5.567,1.866,-1.49,.082,.751,.529,crema,.012);
-   papel(lateral,5.521,1.866,-1.49,.456,.665,-PI/2,c=>marco(c,3));
+   const cx=5.128,cz=-1.46;
+   colgar(der,lateral,5.62,1.866,cz,-PI/2,.532,.64,Laminas.flores,'blanco');
    // Dos baldas encastradas con discos, cajas, reloj y los altavoces a los lados.
    const est=paredDiscos,pal=[0x495d72,0xf2deb3,0x3e3739,0xc13e28,0x967447,0xc08757,0xffd697,0x372b36];
    est.wall(3.646,1.42,-2.834,.065,2.84,.086,miel);
@@ -635,7 +676,6 @@ const Ampliacion=(()=>{
      tejido.rotation.x=-PI/2;
      if(gpu)tejido.material.map.anisotropy=min(4,gpu.capabilities.getMaxAnisotropy())
    }
-   const cx=5.128,cz=-1.46;
    for(let x of [-1,1])for(let z of [-1,1])palo(ac,[cx+.28*x,.015,cz+.291*z],[cx+.204*x,.402,cz+.201*z],.034,tinta);
    ac.wall(cx,.402,cz,.73,.302,.73,0xcbbb98,.122);
    ac.wall(cx+.295,.788,cz,.176,.765,.771,0xddc9aa,.081,0,0,-.116);
@@ -787,7 +827,7 @@ const Ampliacion=(()=>{
    },72);
    for(const [z,y,w,h,t] of [[1.672,1.763,.604,.493,0],[2.494,2.108,.479,.689,1]]){
      der.wall(5.582,y,z,.056,h,w,negro);
-     papel(lateral,5.551,y,z,w-.051,h-.049,-PI/2,c=>marco(c,t))
+     papel(lateral,5.551,y,z,w-.051,h-.049,-PI/2,c=>cartelCine(c,t))
    }
    der.mesh(lateral);
    const ciel=new Model();
