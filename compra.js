@@ -5,7 +5,7 @@ const Compra=(()=>{
  const {sin,cos,PI,min,max,atan}=Math;
  const clave='851',encimera=.78,escala=1.09;
  // Tiempo extra para mostrar el carro sobre los cajones y bajarlo al suelo.
- const pausa=1.25,fin=10.6+pausa;
+ const pausa=1.25,inicioClave=11.94,fin=inicioClave+1.76;
  const mezcla=(a,b,t)=>a+(b-a)*t;
  function suave(a,b,t){
    const u=min(1,max(0,(t-a)/(b-a)));return u*u*(3-2*u)
@@ -46,7 +46,7 @@ const Compra=(()=>{
      const s=sin(a),c=cos(a),frente=max(c,0);
      const borde=suave(.38,1,t),caida=max(0,cos(a-.31))**6;
      const alto=mezcla(.848-.093*(1+c)-.126*caida+
-       .015*sin(3*a+.3)+.008*cos(6*a)-abierta*(.085*frente+.01),.815+.003*sin(5*a),suave(.31,.89,-c));
+       .015*sin(3*a+.3)+.008*cos(6*a)-abierta*(.102*frente+.01)+.071*frente*(1-abierta),.815+.003*sin(5*a),suave(.31,.89,-c));
      const y=.14+.699*t+(alto-.839)*t*(.68+.32*t)+
        (.013*sin(a*3+9*t)+.014*c*sin(7*t+2*s))*(1-.82*t);
      const fondo=suave(0,.073,t),cintura=exp(-((t-.52)**2)/.022);
@@ -101,7 +101,7 @@ const Compra=(()=>{
      const k=(.22+.78*t**2)*(.8-.22*n.x+.15*sin(8*a));
      return [.04*k,.49*k,.47*k]
    });
-   new Model(2).ball(0,.365,0,.119,.012,.088,0x052128).mesh(base);
+   new Model(2).ball(0,.166,0,.119,.012,.088,0x052128).mesh(base);
    superficie(144,8,(a,t,b)=>{
      const p=tela(a,1,b),r=(.014+.002*sin(41*a))*cos(vueltas*t)-.004;
      p.x+=sin(a)*r;p.z+=cos(a)*r;p.y+=.015*sin(vueltas*t)+.002*cos(36*a);
@@ -131,6 +131,74 @@ const Compra=(()=>{
      }
      tirador.position.copy(tela(.31,1,abre));tirador.position.z+=.011;
      tirador.rotation.z=balanceo;tirador.rotation.x=.24*abre
+   }
+ }
+ // El paquete viaja en el chasis. El propio borde de tela oculta la caja
+ // hasta que se suelta la jareta y asoma el lazo.
+ function regalo(Model,bolsa){
+   const m=new Model(0),oro=0xffbb33,filo=0xffe599;
+   m.wall(0,.073,0,.202,.146,.146,0xbb0929,.006);
+   m.wall(0,.125,0,.208,.007,.152,0x770f23,.002);
+   m.wall(0,.14,0,.211,.028,.155,0xe32239,.004);
+   // Dos cintas cruzadas de satén con orillos claros.
+   m.wall(0,.078,0,.036,.159,.158,oro,.002);
+   m.wall(0,.078,0,.214,.158,.031,oro,.002);
+   for(const lado of [-1,1]){
+     m.wall(lado*.014,.078,0,.002,.16,.159,filo);
+     m.wall(0,.078,lado*.011,.215,.159,.002,filo)
+   }
+   const lazo=new Model(2);
+   for(const s of [-1,1]){
+     // Estrellas de cuatro puntas en el papel, también en los laterales.
+     for(let j=0;j<4;j++)for(let i=-2;i<=2;i++){
+       const x=.037*i+(j%2?.014:-.004),y=.017+j*.029;
+       if(Math.abs(x)<.025)continue;
+       for(const frontal of [true,false]){
+         if(!frontal&&Math.abs(x)>.062)continue;
+         const punto=(a,b)=>frontal?[a,b,s*.0733]:[s*.1013,b,a];
+         const r=(i+j)%3?.003:.006;
+         const k=lazo.vert(...punto(x,y),[1,.9,.57]);
+         for(let l=0;l<8;l++){
+           const a=l*PI/4,d=l%2?r*.29:r;
+           lazo.vert(...punto(x+d*cos(a)*.74,y+d*sin(a)),[1,.67,.28]);
+           lazo.face(k,k+1+l,k+1+(l+1)%8)
+         }
+       }
+     }
+     // Dos bucles de cinta que se curvan hacia el nudo. La cara interior
+     // queda en sombra. Un pliegue a cada lado recoge el brillo del borde.
+     const borde=[-1,-.84,0,.84,1];
+     for(let i=0;i<=36;i++){
+       const u=i/36,a=u*PI,v=sin(a),pliegue=sin(2*a);
+       const brillo=.55+.35*cos(3*a-.7)+.21*cos(7*a+.5);
+       for(const l of borde){
+         const x=s*(.006+.079*v+.005*l*pliegue);
+         const y=.171+(.034+.004*s)*v+.025*pliegue+.014*l*v;
+         const z=.019*l*(.7+.51*v)+.008*s*v-.009*pliegue;
+         const k=Math.abs(l)===1?.99:brillo+.1*(1-l*l);
+         const p=lazo.vert(x,y,z,[min(1,.73+k*.56),.34+k*.56,.045+k*k*.39]);
+         if(i&&l!==-1)lazo.face(p-6,p-5,p,p-1)
+       }
+     }
+     for(let i=0;i<=14;i++){
+       for(const l of [-1,0,1]){
+         const u=(i-(l===0&&i===14?2:0))/14;
+         const k=.74+.16*cos(PI*u*3)+.08*l;
+         const p=lazo.vert(s*(.012+.06*u+.011*l),.161+.013*sin(PI*u),.065*u-.009*l,[1,k,.19]);
+         if(i&&l!==-1)lazo.face(p-4,p-3,p,p-1)
+       }
+     }
+   }
+   m.ball(0,.176,0,.022,.018,.02,oro,18,12);
+   m.wall(0,.177,0,.023,.037,.041,filo,.008);
+   const paquete=m.mesh(bolsa);
+   lazo.mesh(paquete);
+   return t=>{
+     const asoma=suave(9.58,10.36,t),sale=suave(10.68,11.94,t);
+     const giro=suave(11.25,12.42,t);
+     paquete.position.set(-.014-.026*giro,.187+.116*asoma+.558*sale+.023*sin(PI*giro),
+       -.008+.034*sale+.074*giro);
+     paquete.rotation.set(.075*giro,.25*giro+.14*sin(PI*giro),-.067*sin(PI*sale),'YXZ')
    }
  }
  function carro(Model,group,hueco,gpu){
@@ -167,7 +235,7 @@ const Compra=(()=>{
    m.wall(0,.134,0,.324,.022,.254,grafito,.009);
    m.wall(0,.85,-.179,.261,.053,.08,0x0d4042,.017);
    m.mesh(bolsa);
-   const moverTela=saco(Model,group,bolsa,gpu);
+   const moverTela=saco(Model,group,bolsa,gpu),moverRegalo=regalo(Model,bolsa);
    const sombras=new Model(2);
    for(const s of [-1,1])sombras.ball(s*.171,.002,-.119,.032,.002,.048,0x371d1a);
    sombras.ball(0,.002,.142,.135,.002,.019,0x422525);
@@ -191,6 +259,7 @@ const Compra=(()=>{
    base.scale.setScalar(escala);
    let ultimo;
    return t=>{
+     moverRegalo(t);
      t=min(8.94+pausa,max(6.91,t));
      if(ultimo===t)return;
      ultimo=t;
@@ -314,26 +383,42 @@ const Compra=(()=>{
    }
    return {mover,cerrar,centro}
  }
- // Tiempo, posición, rumbo e inclinación en grados. La mirada anticipa las
- // curvas. El rumbo es continuo, incluso al pasar junto al marco de la puerta.
+ // Puntos de control cada 400 ms. Una B-spline cúbica mantiene continuas
+ // la velocidad y la aceleración al enlazar los dos giros del pasillo.
+ const salida=[.66,1.41,.77,74,15],llegada=[4.92,1.53,-1.10,269,0];
+ const viaje=[
+   salida,salida,salida,
+   [.14,1.41, -.16, 26, 8],
+   [-.47,1.41,-1.38,-19, 1],
+   [-1.12,1.42,-2.62, -3, 0],
+   [-1.02,1.45,-3.94, 58, 0],
+   [ .11,1.46,-3.91, 91,-2],
+   [1.50,1.47,-3.89, 90,-3],
+   [2.91,1.49,-3.87,119,-3],
+   [3.09,1.49,-3.19,164,-4],
+   [3.37,1.46,-2.03,168,-4],
+   [4.15,1.49,-1.51,211,-4],
+   [4.91,1.53,-1.11,259,-1],
+   llegada,llegada,llegada
+ ];
+ const pasoCamara=.4,llegadaEstudio=pasoCamara*(viaje.length-3);
+ function pasillo(cam,t){
+   const u=t/pasoCamara,i=min(viaje.length-4,Math.floor(u)),f=u-i,g=1-f;
+   const a=g*g*g/6,b=(4-6*f*f+3*f*f*f)/6,c=(4-6*g*g+3*g*g*g)/6,d=f*f*f/6;
+   const valor=k=>a*viaje[i][k]+b*viaje[i+1][k]+c*viaje[i+2][k]+d*viaje[i+3][k];
+   cam.position.set(valor(0),valor(1),valor(2));
+   cam.rotation.set(valor(4)*PI/180,-valor(3)*PI/180,0,'YXZ')
+ }
+ // Ante el armario interesa respetar cada encuadre y los tiempos del carro.
  const recorrido=[
-   [0,     .66,1.41,  .77, 74,15],
-   [ .88, -.42,1.41,-1.34,-10, 2],
-   [1.50,-1.02,1.43,-2.98, 12, 0],
-   [1.84, -.83,1.45,-3.69, 64, 0],
-   [2.26,  .23,1.46,-3.88, 88, 0],
-   [2.99, 2.45,1.48,-3.84,108, 0],
-   [3.36, 3.04,1.49,-3.47,151, 0],
-   [3.81,3.25,1.46,-2.53,156, -4],
-   [4.23,3.81,1.48,-1.77,192, -4],
-   [4.68,4.52,1.52,-1.31,238, -2],
-   [5.29,4.92,1.53,-1.10,269,  0],
+   [llegadaEstudio,...llegada],
    [6.69,4.80,1.53,-1.07,271,  0],
    [7.56,4.69,1.50,-1.01,276, -3],
    [8.02,4.68,1.49, -.94,278, -4],
    [8.62,4.65,1.27, -.82,282,-14],
    [9.28,4.63,1.03, -.71,287,-18],
-   [10.9,4.61,1.08, -.68,289,-19]
+   [10.5,4.53,1.37, -.76,286,-30],
+   [12.5,4.61,1.32, -.68,289,-21]
  ];
  // Hermite con la misma velocidad a ambos lados de cada marca. Sólo se
  // frena por completo en los extremos y al invertir el sentido de un eje.
@@ -355,20 +440,27 @@ const Compra=(()=>{
      const v0=pendiente(i-1,eje),v1=pendiente(i,eje);
      return a[eje]+(b[eje]-a[eje])*u*u*(3-2*u)+dt*u*(1-u)*((1-u)*v0-u*v1)
    }
-   cam.position.set(valor(1),valor(2),valor(3));
-   cam.rotation.set(valor(5)*Math.PI/180,-valor(4)*Math.PI/180,0,'YXZ');
-   const alto=max(mezcla(cam.aspect<1?3.44:2.78,1.58,acercar),mezcla(1.29,.797,acercar)/cam.aspect);
+   if(t<llegadaEstudio)pasillo(cam,t);
+   else{
+     cam.position.set(valor(1),valor(2),valor(3));
+     cam.rotation.set(valor(5)*PI/180,-valor(4)*PI/180,0,'YXZ')
+   }
+   const alzar=suave(10.68,12.45,t);
+   const alto=max(mezcla(cam.aspect<1?3.44:2.78,1.44+.27*alzar,acercar),mezcla(1.29,.72+.1*alzar,acercar)/cam.aspect);
    const distancia=mezcla(1.91,1.32,acercar);
    cam.fov=mezcla(cam.aspect<1?53:43,360/PI*atan(alto/(2*distancia)),estudio)
  }
  // La luz y las cifras nacen en la boca del carro proyectada por la cámara.
  function revelar(c,W,H,cam,centro,t){
-   t-=pausa;
-   if(t<8.12)return;
+   if(t<9.37)return;
    const boca=new THREE.Vector3(3.41,.637*escala,centro).project(cam);
    const x=(1+boca.x)*W/2,y=(1-boca.y)*H/2,d=min(W,H*.59);
-   const luz=suave(8.12,8.94,t),destello=sin(PI*suave(8.56,9.42,t));
-   const arriba=max(H*.20,y-min(d*.48,H*.26));
+   const luz=suave(9.37,10.19,t),destello=sin(PI*suave(9.55,10.78,t));
+   // Dejar el último dígito por debajo del botón de sonido en móviles cortos.
+   const arriba=W<H?max(H*.168,min(H*.20,66+d*.12)):H*.168;
+   const subida=suave(9.6,10.65,t);
+   const destapar=suave(11.1,11.94,t);
+   const resplandor=luz*(1-.82*subida+.26*destapar);
    function halo(x,y,ancho,alto,color,alpha){
      c.save();c.translate(x,y);c.scale(ancho,alto);c.globalAlpha=alpha;
      const g=c.createRadialGradient(0,0,0,0,0,1);
@@ -382,24 +474,24 @@ const Compra=(()=>{
    }
    c.save();
    const vineta=c.createRadialGradient(x,y,d*.26,x,y,max(W,H)*.66);
-   vineta.addColorStop(0,'#09081920');vineta.addColorStop(1,'#060417e6');
+   vineta.addColorStop(0,'#09081909');vineta.addColorStop(1,'#060417e6');
    c.globalAlpha=luz;c.fillStyle=vineta;c.fillRect(0,0,W,H);
-   halo(x,arriba,d*.83,d*.40,'#160d20',.88*luz);
+   halo(x,arriba,d*.83,d*.27,'#160d20',.88*destapar);
    c.globalCompositeOperation='lighter';
-   halo(x,y,.44*d,.24*d,'#ff7608',luz*(.55+.33*destello));
-   halo(x,y,.23*d,.036*d,'#ffdb72',luz);
-   halo(x,y,.155*d,.019*d,'#fff6b8',luz);
+   halo(x,y,.44*d,.24*d,'#ff7608',resplandor*(.5+.25*destello));
+   halo(x,y+.13*d,.23*d,.17*d,'#ffb742',.47*destello);
+   halo(x,H*.34,d*.27,d*.15,'#ffb64f',.18*destapar);
    const rayo=c.createLinearGradient(x,y,x,arriba-d*.18);
    rayo.addColorStop(0,'#ffcb59');rayo.addColorStop(.4,'#ffab40a0');rayo.addColorStop(1,'#ffbb4800');
    c.fillStyle=rayo;
    for(let i=0;i<28;i++){
      const a=sin(i*651.4)*.43+.06*sin(t*1.7+i),u=x+d*a;
-     c.globalAlpha=luz*(.05+.045*sin(i*3+t*2)+.07*destello);
+     c.globalAlpha=resplandor*(.05+.045*sin(i*3+t*2)+.07*destello);
      c.beginPath();c.moveTo(x+d*a*.27,y);c.lineTo(u,arriba-d*.18);
      c.lineTo(u+d*(.05+.08*sin(i*32)**2),arriba-d*.18);c.closePath();c.fill()
    }
    for(let i=0;i<81;i++){
-     const h=((t-8)*(.19+.13*cos(i*24)**2)+i*.618)%1;
+     const h=((t-9.25)*(.19+.13*cos(i*24)**2)+i*.618)%1;
      const px=x+d*(.165+.37*h)*sin(i*18.37+.4*t);
      const py=y-h*(y-arriba+d*.28);
      c.globalAlpha=luz*sin(h*PI)*(.6+.4*sin(t*3+i*37));
@@ -412,9 +504,9 @@ const Compra=(()=>{
    const tinta=c.createLinearGradient(0,-tam*.37,0,tam*.38);
    for(const [p,color] of [[0,'#fff0ad'],[.28,'#fffdeb'],[.59,'#ffcc6d'],[.9,'#ffdc84'],[1,'#fffadd']])tinta.addColorStop(p,color);
    for(let i=0;i<clave.length;i++){
-     const inicio=8.84+i*.47,k=suave(inicio,inicio+.63,t);
+     const inicio=inicioClave+i*.47,k=suave(inicio,inicio+.63,t);
      if(!k)continue;
-     const a=k*(1+.084*sin(PI*k)),b=mezcla(y,arriba,k)-sin(PI*k)*d*.044;
+     const a=k*(1+.084*sin(PI*k)),b=mezcla(H*.31,arriba,k)-sin(PI*k)*d*.044;
      c.save();c.translate(x+(i-1)*d*.235*k,b);c.scale(a,a);
      c.globalAlpha=k;c.lineJoin='round';
      const cifra=clave[i],m=c.measureText(cifra);
@@ -447,7 +539,8 @@ const Compra=(()=>{
    if(paso(6.97))roce(1.46,180,.32,380);
    if(paso(7.92+pausa)){roce(.15,470,.63,120);tone(45,.23,.16)}
    if(paso(8.07+pausa)){roce(.53,800,.27,3600);[62,69,76,81].forEach((n,j)=>tone(n,1.83,.08,j*.135))}
-   for(let i=0;i<clave.length;i++)if(paso(9.33+.47*i+pausa)){
+   if(paso(10.76))[69,76,81,88].forEach((n,j)=>tone(n,1.65,.067,j*.165));
+   for(let i=0;i<clave.length;i++)if(paso(inicioClave+.49+.47*i)){
      roce(.075,7100,.78,1130);
      tone(43,.13,.23,0,'triangle');tone([78,81,86][i],1.39,.14,.012);
      tone([90,93,98][i],.37,.043,.015)
@@ -472,7 +565,7 @@ function compra(){
    Compra.revelar(c,W,H,cam,mueble.centro,t);
    if(t>=Compra.fin&&volver.hidden){
      volver.hidden=false;
-     lectura.textContent='Carro de la compra en el armario del estudio. '+Compra.clave.split('').join(', ');
+     lectura.textContent='Del carro de la compra del armario del estudio sale un regalo. La combinación es '+Compra.clave.split('').join(', ');
      g.carroVisto=true;save()
    }
    antes=t

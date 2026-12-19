@@ -1077,7 +1077,7 @@ const Ampliacion=(()=>{
      const borde=obstaculos.get(objeto).grande?1:nivel;
      return fundir(estado,nivel,borde,bloqueo>=.7)
    }
-   function mostrar(cam,s,mapa,tiempo,interior,autoPasillo=false,autoEstudio=false,jugando=false,dt=0){
+   function mostrar(cam,s,mapa,tiempo,interior,autoPasillo=false,autoEstudio=false,jugando=false,dt=0,animarKlee=true){
      dtVista=dt;
      fundidos.length=0;
      copa.visible=Noche.victoria(g);
@@ -1145,7 +1145,9 @@ const Ampliacion=(()=>{
      const dentro=interior&&!mapa&&s.z> -2.79&&p.z> -2.79;
      estudio.visible=suelo.visible=mapa||interior&&!(dentro&&s.x<2.2&&p.x<2.2);
      corredor.visible=interior||p.z> -3.28;
-     if(corredor.visible&&fondo.visible&&(mapa||s.z< -1.65||p.z< -2.75))actualizarKlee(tiempo);
+     // Durante el viaje al carro, Klee queda fuera de plano. Preparar su
+     // lienzo aquí detendría la cámara justo al pasar ante el espejo.
+     if(animarKlee&&corredor.visible&&fondo.visible&&(mapa||s.z< -1.65||p.z< -2.75))actualizarKlee(tiempo);
      techo.visible=p.y<3.07;
      ventilador.visible=p.y<2.53;ventilador.rotation.y=tiempo*.14;
      const verSalon=!trasMuro&&!(enPaso&&p.x<2.65)&&!trasPuerta&&!(dentro&&s.x>2.28&&(p.x>2.28||autoEstudio));

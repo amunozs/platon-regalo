@@ -2396,7 +2396,7 @@ function positionCamera(dt){
  // Al cargar una escena se aplica directamente su visibilidad inicial.
  const jugando=mode==='play'&&!intro;
  const dtVista=jugando&&elapsed>dt&&!despertar?dt:0;
- salon.visible=anexo.mostrar(cam,mode==='compra'?cam.position:s,mapa,clock,interior,autoPasillo,autoEstudio,jugando&&(!mapa||cam.position.y<3.12),dtVista);
+ salon.visible=anexo.mostrar(cam,mode==='compra'?cam.position:s,mapa,clock,interior,autoPasillo,autoEstudio,jugando&&(!mapa||cam.position.y<3.12),dtVista,mode!=='compra');
  for(const [object,k,limit,sign]of walls){
   // Los objetos que sobresalen de la pared también pueden tapar la cámara.
   const airConditioner=limit===Z&&cam.position.y>2.31&&abs(cam.position.x+1.52)<.87;
@@ -2749,12 +2749,16 @@ function render(now){
    dt=min(dt,.055)
  }else if(mode==='premio'){
    if(dt<(gpu?.012:.026))return
- }else if(mode==='compra'||mode==='viaje'){
+ }else if(mode==='compra'){
+   // No descartar fotogramas por redondeo en pantallas de 90 Hz.
+   if(dt<(gpu?.0095:.026))return
+ }else if(mode==='viaje'){
    if(dt<(gpu?.011:.026))return
  }else if(!gpu&&dt<.026||mode!=='play'&&dt<.033)return;
  if(mode==='vision')dt=min(dt,.083);
- const cinematic=mode==='compra'||mode==='viaje';
- const sceneDt=cinematic?frameTime:dt;
+ // Si se pierde un fotograma al cargar una textura, evitar un salto
+ // de la cámara. El carro, la luz y los sonidos comparten este reloj.
+ const sceneDt=mode==='compra'?min(frameTime,.085):mode==='viaje'?frameTime:dt;
  previous=now;clock+=dt;elapsed+=sceneDt;
  if(mode==='viaje'){
    const {world,camera}=vuelo.frame(elapsed,dt,W,H,fxc);
