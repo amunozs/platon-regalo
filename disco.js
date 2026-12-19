@@ -288,7 +288,7 @@ function vinyl(){
     $('#poner').onclick=escanear;
 
     // Solo para pruebas. Eliminar este bloque antes del día de Reyes.
-    if(scenePreview&&(rehearsal==='disco'||ensayoGaspar)){
+    if(scenePreview&&(rehearsal==='disco'||ensayoCorreo)){
       const saltar=document.createElement('button');
       saltar.type='button';
       saltar.className='text';
@@ -345,7 +345,7 @@ function vinyl(){
     capa.style.setProperty('--escala',destino.width/(caja.width*.97));
     animacion=setTimeout(()=>{
       capa.remove();mandos.style.visibility='';
-      g.vinilo=true;g.discoLeido=true;Gaspar.escena();
+      g.vinilo=true;g.discoLeido=true;CorreoReal.escena();
       save();
       Disco.elegir(0,0);
       cargado();

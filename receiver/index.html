@@ -40,6 +40,7 @@ main canvas{transition:transform .6s ease}
  #cartaCasa:not([hidden]) svg{animation:desplegar .38s cubic-bezier(.15,.64,.27,1) both}
 }
 @keyframes desplegar{from{clip-path:inset(0 46%);opacity:.2}to{clip-path:inset(0 0);opacity:1}}
+#videoBaltasar{position:fixed;inset:0;z-index:22;object-fit:contain}
 #correoReal{position:fixed;inset:0;z-index:21;background:#02091cb8;text-align:center}
 #correoReal:not([hidden]){display:flex;align-items:center;justify-content:center}
 #correoReal article{position:relative;width:106vh;padding:5.7vh 8vh 4.7vh;box-shadow:0 2vh 6vh #04071680;
@@ -59,16 +60,17 @@ main canvas{transition:transform .6s ease}
   <canvas hidden id="tapiz"></canvas>
 </div>
 <div id="movil">Ahora mira tu móvil</div>
+<video id="videoBaltasar" hidden playsinline preload="none" data-src="../cast/baltasar.mp4?v=b86b17eb3c98"></video>
 <section id="correoReal" hidden>
  <article>
   <svg viewBox="0 0 110 50" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
    <path d="M34 34 29 15l14 9L55 7l12 17 14-9-5 19Q55 30 34 34ZM35 40q20-3.5 40 0"/><path fill="currentColor" d="M10 19l2 7 6 2-6 2-2 7-2-7-6-2 6-2zM100 19l2 7 6 2-6 2-2 7-2-7-6-2 6-2z"/>
   </svg>
   <h1>¡Ana, perdona!</h1>
-  <p>Se nos ha olvidado contarte una cosa.</p>
-  <p>¿Sabías que, de pequeño, Platón tocaba en un grupo? Llegaron a grabar un disco y todo.</p>
-  <p>Lo tiene escondido por casa. Si tienes buena vista, seguro que lo encuentras.</p>
-  <footer>Gaspar</footer>
+  <p>Se me ha olvidado darte una pista.</p>
+  <p>A Platón ni mu, que le da vergüenza. De pequeño tenía un grupo de música. ¡Grabaron un disco y todo!</p>
+  <p>El disco lo tienes tú en casa. Digamos que si tienes <em>buena vista</em>… lo encontrarás.</p>
+  <footer>Baltasar</footer>
  </article>
 </section>
 <div id="info">✦ &nbsp; Platón &nbsp; ✦</div>
@@ -81,9 +83,9 @@ main canvas{transition:transform .6s ease}
 <script src="galeria.js?v=d8647585d5e5"></script>
 <script src="../cast/constelaciones.js?v=011d92528086"></script>
 <script src="cielo.js?v=c1eb915b73a8"></script>
-<script src="caravana.js?v=463af4c605bf"></script>
-<script src="ambiente.js?v=961577d91f85"></script>
+<script src="caravana.js?v=9d01fd6885d4"></script>
+<script src="ambiente.js?v=47f73311e6af"></script>
 <script src="plano.js?v=b316856a56a8"></script>
-<script src="correo.js?v=21eb390dfda3"></script>
-<script src="tv.js?v=90363e01ced9"></script>
+<script src="correo.js?v=e994c61069f9"></script>
+<script src="tv.js?v=ab61c9e0ac36"></script>
 </html>

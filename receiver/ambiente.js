@@ -3,7 +3,7 @@
 function crearAmbienteTV(){
   const cielo=document.getElementById('estelas'),arena=document.getElementById('viento');
   const c=cielo.getContext('2d'),d=arena.getContext('2d');
-  if(!c||!d)return {mostrar(){},ocultar(){}};
+  if(!c||!d)return {mostrar(){},ocultar(){},telefono(){}};
   const {min,max,sin,PI}=Math,quieto=matchMedia('(prefers-reduced-motion: reduce)');
   let encendido=false,raf=0,previo=-Infinity,alto=0,lado=0;
   const limitar=n=>min(1,max(0,n));
@@ -75,10 +75,25 @@ function crearAmbienteTV(){
   }
   const viaje=typeof crearCaravanaTV==='function'?crearCaravanaTV(d):null;
   const fondo=document.querySelector('#noche img');
+  // El móvil se ve en la caravana antes del aviso y vuelve al bolsillo al cerrar.
+  let desde=-Infinity,hasta=-Infinity;
+  function telefono(activo,trasVideo=false){
+    const t=performance.now()/1000;
+    if(activo){
+      if(t>=hasta)desde=t;
+      hasta=t+15
+    }else if(trasVideo){
+      desde=t-1;hasta=t+.95
+    }else if(t<hasta){
+      hasta=t+Math.min(.95,t-desde)
+    }
+    if(quieto.matches&&encendido)pintar(0)
+  }
   function caravana(t){
     if(!viaje)return;
     d.clearRect(0,0,440,150);
-    viaje.pintar(t);
+    const gesto=quieto.matches?0:limitar(min(t-desde,hasta-t)/.95);
+    viaje.pintar(t,gesto*gesto*(3-2*gesto));
     if(!fondo.hidden)fondo.hidden=true;
     // Una ráfaga de arena dorada recorre la cresta de la duna.
     d.fillStyle='#ffd494';
@@ -114,6 +129,7 @@ function crearAmbienteTV(){
   document.addEventListener('visibilitychange',reiniciar);
   quieto.addListener(reiniciar);
   return {
+    telefono,
     mostrar(tamano){
       const anterior=lado;lado=tamano;
       if(!encendido){encendido=true;reiniciar()}

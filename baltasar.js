@@ -1,12 +1,12 @@
 'use strict';
 // El móvil de juego valida las órdenes del mando y confirma el estado de cada pista.
 // El plazo de cinco segundos vive aquí aunque el otro móvil se bloquee.
-const Gaspar=(()=>{
- const habilitado=()=>!test||ensayoGaspar;
+const CorreoReal=(()=>{
+ const habilitado=()=>!test||ensayoCorreo;
  const jugando=()=>!['cover','reyes','carta','room','ending','viaje'].includes(scene)&&!g.completed;
  const disco=()=>T.resuelto(g,'vinyl');
  const buzon=()=>g.correo??={ms:0};
- let partida,clavePartida,anterior=performance.now();
+ let partida,clavePartida,preaviso,anterior=performance.now();
  function estado(m){
    if(partida!==g){
      partida=g;
@@ -41,18 +41,19 @@ const Gaspar=(()=>{
    const b=buzon();
    b.abierto=true;
    save();pintar();
-   modal('Mensaje de Gaspar','<p>Se nos olvidaba una cosa…</p>',
-     '<button class="primary" id="verGaspar">'+ico('play')+'Ver mensaje en la tele</button>'+btn('close','Ahora no','text'));
-   $('#verGaspar').onclick=()=>{
+   modal('Mensaje de Baltasar','<p>Se me olvidaba una cosa…</p>',
+     '<button class="primary" id="verMensaje">'+ico('play')+(b.visto?'Volver a ver en la tele':'Ver mensaje en la tele')+'</button>'+btn('close','Ahora no','text'));
+   $('#verMensaje').onclick=()=>{
      if(!Tele.conectada){Tele.panel();return}
-     modal('Mensaje de Gaspar','<p id="lecturaGaspar" role="status">Abriendo el mensaje…</p>',btn('close','Volver a Platón'));
-     const texto=$('#lecturaGaspar');
+     modal('Mensaje de Baltasar','<p id="lecturaTV" role="status">Abriendo el mensaje…</p>',btn('close','Volver a Platón'));
+     const texto=$('#lecturaTV');
      const cerrar=()=>Tele.ocultarPlano();
      dialog.addEventListener('close',cerrar,{once:true});
      Tele.abrirCarta(fase=>{
-       if(fase==='visible'&&!b.visto){b.visto=true;save()}
+       if((fase==='fin'||fase==='texto')&&!b.visto){b.visto=true;save();pintar()}
        if(!texto.isConnected)return;
-       if(fase==='visible')texto.textContent='Mira la tele, Ana';
+       if(fase==='video')texto.textContent='Mira la tele, Ana';
+       if(fase==='texto')texto.textContent='No se ha podido reproducir el vídeo. Puedes leer el mensaje en la tele o volver a abrir el sobre.';
        if(fase==='cerrando')texto.textContent='Cerrando el mensaje…';
        if(!fase){
          dialog.removeEventListener('close',cerrar);
@@ -63,20 +64,20 @@ const Gaspar=(()=>{
  }
  function pintar(){
    const b=g.correo;
-   let aviso=$('#correoGaspar');
+   let aviso=$('#correoReal');
    if(!b?.recibido||disco()||!['explore','vinyl'].includes(scene)){
      aviso?.remove();return
    }
    if(!aviso){
      aviso=document.createElement('button');
-     aviso.id='correoGaspar';
+     aviso.id='correoReal';
      aviso.type='button';
-     aviso.setAttribute('aria-label','Mensaje de Gaspar. Se nos olvidaba una cosa…');
+     aviso.setAttribute('aria-label','Mensaje de Baltasar. Se me olvidaba una cosa…');
      aviso.innerHTML=`<svg viewBox="0 0 42 36" aria-hidden="true"><rect x="2" y="6" width="38" height="27" rx="3" fill="#ffdd9e"/>
        <path d="M3 32 19 18h4l16 14" stroke="#b87738" fill="#ffd889"/>
        <path d="M2 8l17 13q2 1.5 4 0L40 8" stroke="#ab6726" fill="#fff0c8"/>
        <circle cx="21" cy="21" r="6.5" fill="#a43727"/><path d="m17 19 2 1 2-2 2 2 2-1-1 4h-6Z" fill="#ffdb92"/></svg>
-       <span><b>Gaspar</b>Se nos olvidaba una cosa…</span>`;
+       <span><b>Baltasar</b>Se me olvidaba una cosa…</span>`;
      aviso.onclick=abrir;
      play.append(aviso)
    }
@@ -92,8 +93,12 @@ const Gaspar=(()=>{
    if(disco())return;
    // El respaldo solo actúa en partidas que nunca han tenido mando.
    if(!b.manual&&!b.entrega&&b.ms>=600000)b.entrega=Date.now();
-   if(!b.entrega||b.recibido||b.entrega>Date.now())return;
-   if(scene!=='explore'||!Casa.paseando||$('.aparteGato')||$('#live.show'))return;
+   if(b.recibido||scene!=='explore'||!Casa.paseando||$('.aparteGato')||$('#live.show'))return;
+   const faltan=b.entrega?b.entrega-Date.now():b.manual?Infinity:600000-b.ms;
+   if(faltan<=2200&&preaviso!==b&&Tele.conectada){
+     preaviso=b;Tele.prepararCarta()
+   }
+   if(faltan>0)return;
    b.recibido=true;
    save();pintar();
    tone(81,.52,.16);tone(88,.78,.12,.14);

@@ -1,5 +1,5 @@
 'use strict';
-// Emisor auxiliar para el correo de Gaspar y la nota del balcón.
+// Emisor auxiliar para el correo de Baltasar y la nota del balcón.
 // No carga contenidos en el Chromecast ni finaliza la sesión compartida.
 (()=>{
  const canal='urn:x-cast:es.platon.directo';
@@ -58,7 +58,7 @@
    texto('recoger',anotada?'✓ Recogida confirmada':'Nota recogida');
    recoger.disabled=m.nota!=='disponible';
    enviar.disabled=m.estado!=='pendiente';
-   texto('enviar',({pendiente:'Enviar mensaje de Gaspar',programado:'Envío en '+m.faltan+' s',
+   texto('enviar',({pendiente:'Enviar mensaje de Baltasar',programado:'Envío en '+m.faltan+' s',
       inicio:'Esperando a Ana…',fin:'Partida terminada',disco:'Disco encontrado',espera:'Envío en espera'})[m.estado]||'Mensaje entregado');
    enviando=false
  }

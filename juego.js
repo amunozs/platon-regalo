@@ -9,7 +9,7 @@ const ensayos={
  mascara:{x:-2.39,y:0,z:-3.86,yaw:Math.PI/2,angle:-Math.PI/2,pitch:.16},
  camara:{x:-.97,y:0,z:-2.09,yaw:.05,angle:Math.PI+.05,pitch:.23},
  plano:T.estudio,mapa:{x:-.55,y:0,z:1.41,yaw:0,angle:Math.PI,pitch:.23},
- gaspar:T.disco,estrellas:T.coches,coches:T.coches,globo:T.globo,cascabeles:true,
+ baltasar:T.disco,gaspar:T.disco,estrellas:T.coches,coches:T.coches,globo:T.globo,cascabeles:true,
  entrada:{x:3.16,y:0,z:-2.42,yaw:3.26,angle:.118,pitch:.18},
  puerta:{x:2.44,y:0,z:-3.84,yaw:-Math.PI/2,angle:Math.PI/2,pitch:.155},
  libros:{x:.24,y:0,z:-1.19,yaw:-.31,angle:2.86,pitch:.42},
@@ -19,7 +19,7 @@ const ensayos={
  redondo:{x:-.924,y:0,z:-3.32,yaw:.053,angle:Math.PI,pitch:.166}
 };
 const ensayoCielo=test&&rehearsal==='estrellas';
-const ensayoGaspar=test&&rehearsal==='gaspar';
+const ensayoCorreo=test&&['baltasar','gaspar'].includes(rehearsal);
 const ensayoMapa=test&&rehearsal==='mapa';
 const ensayoCarta=test&&rehearsal==='carta';
 const ensayoNariz=test&&rehearsal==='platon';
@@ -107,7 +107,7 @@ function purr(){
 }
 function chord(full=false){(full?[48,55,60,64,67,72,76,79,84]:[64,69,71,76]).forEach((n,j)=>tone(n,2.4,.15,j*(full?.21:.12)))}
 setInterval(()=>{
- if(scene==='viaje'||scene==='reyes'||Disco.sonando||document.body.classList.contains('despertando'))return;
+ if(scene==='viaje'||scene==='reyes'||Tele.enMensaje||Disco.sonando||document.body.classList.contains('despertando'))return;
  if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['carta','globo','found','vinyl','folio','vision','premio','mascara','compra'].includes(scene)||performance.now()<quietUntil)return;
  const bars=[[50,57,62,64,69,66,64,57],[47,54,59,62,66,69,62,54],[43,50,59,62,69,71,66,62],[45,52,59,61,64,69,61,52]];
  const note=bars[Math.floor(tick/8)%4][tick%8];if(tick%8!==7)tone(note,2.45,tick%8===0?.0792:.0528);tick++;
@@ -204,7 +204,7 @@ function go(name,despertar=false){
  toolBar();
  const screens={reyes:()=>{cleanup=Tele.abrir()},carta,cover,explore:()=>explore(despertar),premio,balcon,vision,mascara,compra,found,vinyl,folio,tray,globo,viaje,ending,room};
  screens[name]();
- Gaspar.escena();
+ CorreoReal.escena();
 }
 
 // La carta aparece al iniciar una partida por primera vez y al empezar una
@@ -408,7 +408,7 @@ function menu(){
  if(scene==='explore')Casa.stash();
  modal(test?'Partida de ensayo':'El teorema de Platón',scene==='explore'?opcionesPaseo():'',
  btn('close','Seguir')+(solucionTemporal?textbtn('resolver','Resolver al instante'):'')+
- (test&&!ensayoCielo&&!ensayoMapa&&!ensayoGaspar?'':textbtn('tele','Tele del salón'))+textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
+ (test&&!ensayoCielo&&!ensayoMapa&&!ensayoCorreo?'':textbtn('tele','Tele del salón'))+textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
 }
 function askRestart(){modal('¿Volver al principio?','<p>Se borrará el progreso de esta partida en este dispositivo.</p>',btn('new','Empezar de nuevo')+textbtn('close','Cancelar'))}
 function restart(){Disco.reiniciar();g=fresh();destinoCarta='intro';hasSave=false;
@@ -436,7 +436,7 @@ document.addEventListener('click',e=>{
   start(){if(scenePreview&&!ensayoCarta){
     if(rehearsal==='florencia'){go('viaje');return}
     Disco.reiniciar();g=fresh();T.prepare(g);
-    if(ensayoGaspar){probarCorreo();return}
+    if(ensayoCorreo){probarCorreo();return}
     if(ensayoMapa){probarMapa();return}
     if(ensayoCielo){g.avatar={...T.coches};g.mensajera=true;go('premio');Tele.panel();return}
     if(rehearsal==='compra'){
@@ -472,7 +472,7 @@ function probarMapa(){
  go('explore');Tele.panel()
 }
 const ensayoCast=scenePreview&&rehearsal==='libros'&&window.frameElement?.platon;
-Gaspar.iniciar();
+CorreoReal.iniciar();
 if(ensayoCast){
  const css=document.createElement('style');
  css.textContent='#tools,#dust,.topLeft'+(ensayoCast.tv?',.motor>:not(#immersive)':'')+'{display:none!important}';
@@ -483,7 +483,7 @@ if(ensayoCast){
  // El ensayo entra en el mismo volante sin leer ni escribir las partidas.
  g.avatar={...T.coches};g.mensajera=true;
  go('premio');Tele.panel()
-}else if(ensayoGaspar)probarCorreo();
+}else if(ensayoCorreo)probarCorreo();
 else if(ensayoMapa)probarMapa();
 else if(scenePreview&&rehearsal==='salida'){
  g.avatar={...ensayos.salida};go('explore')

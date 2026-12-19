@@ -7,9 +7,9 @@ function crearCaravanaTV(d){
   const ciclo=x=>x-floor(x);
   const perfil=x=>113+5.4*sin(x*.016)+1.4*sin(x*.034+.6);
   const viajeros=[
-    {x:125,k:.59,paso:37,fase:.16,capa:'#915477',sombra:'#4e3154'},
-    {x:208,k:.615,paso:39,fase:.52,capa:'#337f80',sombra:'#173f50'},
-    {x:296,k:.65,paso:38,fase:.83,capa:'#b65142',sombra:'#692f3e'}
+    {x:125,k:.59,paso:37,fase:.16,capa:'#337f70',sombra:'#173f50'},
+    {x:208,k:.615,paso:39,fase:.52,capa:'#b65142',sombra:'#692f3e'},
+    {x:296,k:.65,paso:38,fase:.83,capa:'#485995',sombra:'#273363',baltasar:true}
   ];
   // Contornos independientes para poder acompañar el paso sin deformar la silueta.
   const cuerpo=new Path2D('M9 45Q8 33 20 34Q30 13 44 33C54 33 55 42 60 41Q61 52 50 50Q47 54 37 52Q29 53 21 51Q10 51 9 45Z');
@@ -146,7 +146,33 @@ function crearCaravanaTV(d){
     d.beginPath();d.arc(30,14,1.55,0,2*PI);d.fillStyle='#ffdc96';d.fill();
     d.restore()
   }
-  function dibujar(m,z,t){
+  // La mano que sujeta las riendas no se mueve. La otra levanta el teléfono.
+  function selfie(p){
+    d.save();
+    const x=35+18*p,y=30-23*p,ex=35+9*p,ey=28-9*p;
+    d.globalAlpha=Math.min(1,5*p);
+    hueso(33,16,ex,ey,4,3.2,tinta);
+    hueso(ex,ey,x,y+3,3.2,2.1,tinta);
+    curva(32,16,ex,ey+1,x,y+3,1.3,'#828fc2');
+    punto(x,y+3,2.1,oro);
+    d.save();d.translate(x,y);d.rotate(.32-.5*p);
+    d.fillStyle=tinta;d.fillRect(-3.9,-6.8,7.8,12.7);
+    d.fillStyle='#ffcb84';d.fillRect(-3.1,-6,6.2,11.1);
+    d.fillStyle='#131b37';d.fillRect(-2.6,-5.5,5.2,10.1);
+    const brillo=Math.min(1,max(0,(p-.45)*2));
+    d.globalAlpha=brillo;
+    d.fillStyle='#e3faff';d.fillRect(-2.6,-5.3,4.7,9.3);
+    const luz=d.createRadialGradient(-2,0,1,-2,0,22);
+    luz.addColorStop(0,'#e1faff');luz.addColorStop(.26,'#78d8ffc9');
+    luz.addColorStop(1,'#5797ff00');
+    d.fillStyle=luz;d.fillRect(-24,-22,44,44);
+    d.restore();
+    d.globalAlpha=brillo;
+    curva(36,5,39,9,34,13,1.8,'#a1e2ff');
+    punto(34,7.2,.95,'#ddf8ff');
+    d.restore()
+  }
+  function dibujar(m,z,t,gesto){
     const {x,y,a,k,fase,rey,rienda}=m;
     const paso=vuelta*fase;
     d.save();d.translate(x,y);d.rotate(a);d.scale(k,k);d.translate(-30,-44);
@@ -167,13 +193,14 @@ function crearCaravanaTV(d){
     d.save();d.translate(31,32);d.rotate(balanceo);d.translate(-31,-32);
     llenar(corona);d.strokeStyle=oro;d.lineWidth=1.3;d.stroke(ribete);
     capa(t+rey.fase*2,rey.capa,rey.sombra);
+    if(rey.baltasar&&gesto>0)selfie(gesto);
     d.restore();
     llenar(manta,oro);
     punto(32,38,.85,tinta);
     d.restore()
   }
   let z=0;
-  function pintar(t){
+  function pintar(t,gesto=0){
     z=12.4*t;
     d.lineJoin='round';d.lineCap='round';
     horizonte(z);
@@ -182,7 +209,7 @@ function crearCaravanaTV(d){
       const a=grupo[i-1].boca,b=grupo[i].silla;
       curva(a.x,a.y,(a.x+b.x)*.5,max(a.y,b.y)+8+.2*(b.x-a.x),b.x,b.y,.86)
     }
-    for(const m of grupo)dibujar(m,z,t)
+    for(const m of grupo)dibujar(m,z,t,gesto)
   }
   return {pintar,suelo:x=>perfil(x+z)}
 }

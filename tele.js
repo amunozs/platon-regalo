@@ -45,16 +45,23 @@ const Tele=(()=>{
    vigilarPlano()
  }
  function abrirPlano(mapa,mostrar){abrirConsulta('map',{mapa},mostrar)}
- function abrirCarta(mostrar){abrirConsulta('letter',{},mostrar)}
+ function prepararCarta(){if(sesion&&!fase)enviar('prepareLetter')}
+ function abrirCarta(mostrar){
+   // La misma apertura viaja en todos los pulsos, incluso tras volver al móvil.
+   abrirConsulta('letter',{apertura:crypto.getRandomValues(new Uint32Array(2)).join('-')},mostrar)
+ }
  function vigilarPlano(){
    clearTimeout(consulta.limite);
-   consulta.limite=setTimeout(ocultarPlano,3900)
+   consulta.limite=setTimeout(()=>{
+     if(consulta.accion==='letter'&&document.hidden){vigilarPlano();return}
+     ocultarPlano()
+   },3900)
  }
  function conCielo(){
    return !!g.mensajera&&!g.parrilla&&!T.victoria(g)
  }
  function sincronizar(){
-   if(fase||scene==='cover'||scene==='reyes'||test&&!ensayoCielo&&!ensayoMapa&&!ensayoGaspar)return;
+   if(fase||scene==='cover'||scene==='reyes'||test&&!ensayoCielo&&!ensayoMapa&&!ensayoCorreo)return;
    const orden=conCielo()?'sky':'wait';
    if(objetivo===orden)return;
    objetivo=orden;
@@ -64,7 +71,7 @@ const Tele=(()=>{
  }
  // La partida y la preferencia de Cast tienen ciclos de vida independientes.
  const entrada=new URLSearchParams(location.search);
- const claveTV='platon-cast-B1A2DE0A'+(entrada.has('ensayo')&&entrada.get('escena')==='gaspar'?'-gaspar':'');
+ const claveTV='platon-cast-B1A2DE0A'+(entrada.has('ensayo')&&['baltasar','gaspar'].includes(entrada.get('escena'))?'-gaspar':'');
  let anterior='',buscando=false,solicitada=false,plazo;
  try{anterior=localStorage.getItem(claveTV)||''}catch{}
  function recordar(id){
@@ -127,7 +134,7 @@ const Tele=(()=>{
    ultimoEnvio=performance.now();
    pendientes.set(n,{action,t:ultimoEnvio,revision});
    if(pendientes.size>12)pendientes.delete(pendientes.keys().next().value);
-   sesion.sendMessage(channel,{seq:n,action,buzon:Gaspar.habilitado(),...datos}).catch(()=>{
+   sesion.sendMessage(channel,{seq:n,action,buzon:CorreoReal.habilitado(),...datos}).catch(()=>{
      if(pendientes.has(n)){aviso='No ha llegado la orden. Comprueba la conexión.';actualizar()}
    })
  }
@@ -177,8 +184,8 @@ const Tele=(()=>{
    let m;
    try{m=typeof raw==='string'?JSON.parse(raw):raw}catch{return}
    // El mando nunca participa en la secuencia de respuestas de las escenas.
-   if(m?.correo==='pregunta'&&sesion&&Gaspar.habilitado()){
-     sesion.sendMessage(channel,{correo:'estado',turno:m.turno,...Gaspar.estado(m)}).catch(()=>{});
+   if(m?.correo==='pregunta'&&sesion&&CorreoReal.habilitado()){
+     sesion.sendMessage(channel,{correo:'estado',turno:m.turno,...CorreoReal.estado(m)}).catch(()=>{});
      return
    }
    const p=pendientes.get(m?.seq);
@@ -192,10 +199,14 @@ const Tele=(()=>{
      if(consulta.cerrando){
        if(p.action===consulta.accion+'Off'&&!visible)terminarPlano()
      }else if(p.action===consulta.accion){
-       if(!visible){
+       if(!mapa&&m.letterState==='fin'){
+         consulta.mostrar('fin');terminarPlano()
+       }else if(!visible||(!mapa&&!m.letterState)){
          terminarPlano('Desconecta y vuelve a elegir la tele para cargar '+(mapa?'el mapa.':'el mensaje.'))
        }else{
-         vigilarPlano();consulta.mostrar('visible')
+         vigilarPlano();
+         const estado=mapa?'visible':m.letterState;
+         if(estado!==consulta.estado){consulta.estado=estado;consulta.mostrar(estado)}
        }
      }
      return
@@ -383,5 +394,6 @@ const Tele=(()=>{
    if(hasSave&&!g.completed)recuperar();
    portada()
  }
- return {abrir,panel,alVolver,sincronizar,conCielo,abrirPlano,abrirCarta,ocultarPlano,get conectada(){return !!sesion},get consultando(){return !!consulta}}
+ return {abrir,panel,alVolver,sincronizar,conCielo,abrirPlano,prepararCarta,abrirCarta,ocultarPlano,
+   get enMensaje(){return consulta?.accion==='letter'},get conectada(){return !!sesion},get consultando(){return !!consulta}}
 })();

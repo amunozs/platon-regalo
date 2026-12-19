@@ -80,22 +80,22 @@
 .conPlano #gesto,.conPlano .aparteGato{visibility:hidden;pointer-events:none}
 
 /* El correo se queda bajo los controles y se pliega solo al abrirlo. */
-#correoGaspar{
+#correoReal{
  position:absolute;z-index:7;top:calc(var(--top) + 56px);right:var(--edge);
  width:min(315px,100% - 2 * var(--edge));min-height:64px;gap:14px;
  padding:11px 16px;justify-content:flex-start;text-align:left;border-radius:20px;
  border:1px solid #efcc89b3;background:linear-gradient(120deg,#1d3046f7,#0c172afc);
  color:#fff1d2;box-shadow:0 6px 23px #060e204a;font-size:.92rem;line-height:1.32
 }
-#correoGaspar svg{width:39px;height:auto}
-#correoGaspar b{display:block;color:#ffdd97;font:1.24rem/1.26 Fra,Georgia,serif}
-#correoGaspar:not(.leido):after{content:'';position:absolute;right:13px;top:13px;width:8px;height:8px;background:#ffcd79;border-radius:50%;box-shadow:0 0 10px #f4b85980}
-#correoGaspar.recogido{width:46px;height:46px;min-height:0;padding:0;border-radius:50%;justify-content:center}
-#correoGaspar.recogido svg{width:27px}
-#correoGaspar.recogido span,.conPlano #correoGaspar,.despertando #correoGaspar,
-#play:has(.lectorLP,.insercion,.aparteGato) #correoGaspar,body:has(#live.show) #correoGaspar{display:none}
-#correoGaspar.recogido:after{top:1px;right:1px}
+#correoReal svg{width:39px;height:auto}
+#correoReal b{display:block;color:#ffdd97;font:1.24rem/1.26 Fra,Georgia,serif}
+#correoReal:not(.leido):after{content:'';position:absolute;right:13px;top:13px;width:8px;height:8px;background:#ffcd79;border-radius:50%;box-shadow:0 0 10px #f4b85980}
+#correoReal.recogido{width:46px;height:46px;min-height:0;padding:0;border-radius:50%;justify-content:center}
+#correoReal.recogido svg{width:27px}
+#correoReal.recogido span,.conPlano #correoReal,.despertando #correoReal,
+#play:has(.lectorLP,.insercion,.aparteGato) #correoReal,body:has(#live.show) #correoReal{display:none}
+#correoReal.recogido:after{top:1px;right:1px}
 @media(prefers-reduced-motion:no-preference){
- #correoGaspar:not(.recogido){animation:llegaCorreo .42s cubic-bezier(.17,.7,.29,1.08) both}
+ #correoReal:not(.recogido){animation:llegaCorreo .42s cubic-bezier(.17,.7,.29,1.08) both}
 }
 @keyframes llegaCorreo{from{transform:translateY(-18px);opacity:0}}

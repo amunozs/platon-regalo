@@ -1,6 +1,6 @@
 'use strict';
 const info=document.getElementById('info');
-const film=document.querySelector('video');
+const film=document.querySelector('main video');
 let screenCat=document.querySelector('canvas'),cuadro;
 let house,cat,receiver,esperaDesde,issue='';
 const cielo=document.getElementById('noche');
@@ -10,7 +10,7 @@ function reply(id,seq){
   if(!receiver)return;
   const now=performance.now();
   receiver.sendCustomMessage(channel,id,{
-    seq,issue,letterActive:CorreoTV.visible,mapActive:!!planoCasa?.visible,phone:document.body.classList.contains('miraMovil'),uptime:Math.floor((now-arranque)/1000),
+    seq,issue,letterActive:CorreoTV.visible,letterState:CorreoTV.estado,mapActive:!!planoCasa?.visible,phone:document.body.classList.contains('miraMovil'),uptime:Math.floor((now-arranque)/1000),
     waitSeconds:cielo.hidden?null:Math.floor((now-esperaDesde)/1000),
     skySize:tapiz&&tapiz.activo?tapiz.lado:null,
     scene:tapiz&&tapiz.activo?'sky':!cielo.hidden?'wait':cuadro?cuadro.nombre:house?'house':film.hidden?'cat':'film',
@@ -35,8 +35,12 @@ function receive(event){
   if(m?.correo){CorreoTV.recibir(event.senderId,m);return}
   if(!m || typeof m.seq!=='number')return;
   if(m.buzon===true)CorreoTV.registrar(event.senderId);
+  if(m.action==='prepareLetter'){
+    if(!cielo.hidden&&!planoCasa?.visible)CorreoTV.preparar();
+    reply(event.senderId,m.seq);return
+  }
   if(m.action==='letter'||m.action==='letterOff'){
-    if(m.action==='letter'&&!cielo.hidden&&!planoCasa?.visible)CorreoTV.mostrar();
+    if(m.action==='letter'&&!cielo.hidden&&!planoCasa?.visible)CorreoTV.mostrar(m.apertura);
     else CorreoTV.ocultar();
     reply(event.senderId,m.seq);return
   }

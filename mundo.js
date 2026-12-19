@@ -2988,9 +2988,11 @@ function controls(){
    Tele.abrirPlano(Noche.plano(g,state.x,state.z),estadoPlano)
  });
  on(cerrar,'click',Tele.ocultarPlano);
- on(window,'blur',Tele.ocultarPlano);
+ // Un bloqueo de pantalla no debe interrumpir el vídeo en la tele.
+ const ocultarMapa=()=>{if(!Tele.enMensaje)Tele.ocultarPlano()};
+ on(window,'blur',ocultarMapa);
  on(window,'pagehide',Tele.ocultarPlano);
- on(document,'visibilitychange',()=>{if(document.hidden)Tele.ocultarPlano()});
+ on(document,'visibilitychange',()=>{if(document.hidden)ocultarMapa()});
  function map(){if(guiding||advancing||Tele.consultando)return;soltarVista();setMap(!wide)}
  on($('#centrar'),'click',()=>{
    if(guiding||advancing||!enabled||Tele.consultando)return;
