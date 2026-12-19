@@ -36,7 +36,7 @@ const CorreoReal=(()=>{
      estado:disco()?'disco':g.completed?'fin':!jugando()?'inicio':
        b.visto?'visto':b.recibido?'entregado':faltan?'programado':b.entrega?'espera':'pendiente'}
  }
- const perfil='baltasar-perfil.webp?v=d8a720b6658f',fotograma='baltasar.webp',asunto='Se me olvidaba una cosa…';
+ const perfil='baltasar-perfil.webp?v=d8a720b6658f',asunto='Se me olvidaba una cosa…';
  const sobre=`<svg viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
    <rect x="1.5" y="2.5" width="21" height="15" rx="3"/><path d="m2 5 9 6.2q1 .7 2 0L22 5"/></svg>`;
  const retrato=`<span class="retratoReal" aria-hidden="true"><span class="fotoReal" style="--perfil:url(${perfil})">B</span>
@@ -47,7 +47,7 @@ const CorreoReal=(()=>{
  const tele=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
    <path d="M2 8V5q0-1 1-1h18q1 0 1 1v13q0 1-1 1h-7M2 11a9 9 0 0 1 9 9M2 15a5 5 0 0 1 5 5"/>
    <circle cx="2.7" cy="19.3" r="1.3" fill="currentColor" stroke="none"/></svg>`;
- let desplegado=0,imagenes;
+ let desplegado=0,fotoContacto;
  function abrir(){
    if(dialog.open||Tele.consultando||advancing||disco())return;
    const b=buzon();
@@ -55,12 +55,10 @@ const CorreoReal=(()=>{
    desplegado=0;
    save();pintar();
    modal(remitente,`<div class="cuerpoReal"><h3>${asunto}</h3>
-     <p>Te he grabado esto de camino a Oriente. A Platón, ni mu.</p></div>`,
-     `<button type="button" id="verMensaje">
-       <span class="adjuntoReal" aria-hidden="true"><img src="${fotograma}" alt="">${ico('play')}<small>0:40</small></span>
-       <span class="enviarReal">${tele}${b.visto?'Volver a ver en la tele':'Ver mensaje en la tele'}</span>
-     </button>`+btn('close','Ahora no','text'));
-   $('#verMensaje img').onerror=e=>e.target.hidden=true;
+     <p>Ana, llevo todo el camino con la sensación de que se me olvidaba algo.</p>
+     <p>Acabo de caer.</p></div>`,
+     `<button type="button" id="verMensaje">${tele}${b.visto?'Volver a ver en la tele':'Ver mensaje en la tele'}</button>`+
+     btn('close','Ahora no','text'));
    $('#verMensaje').onclick=()=>{
      if(!Tele.conectada){Tele.panel();return}
      modal(remitente,`<div class="emisionReal">${tele}<p id="lecturaTV" role="status">Abriendo el mensaje…</p></div>`,btn('close','Volver a Platón'));
@@ -135,7 +133,7 @@ const CorreoReal=(()=>{
    }
    const faltan=b.entrega?b.entrega-Date.now():b.manual?Infinity:600000-b.ms;
    if(faltan<=2200){
-     imagenes??=[perfil,fotograma].map(src=>Object.assign(new Image(),{src}));
+     fotoContacto??=Object.assign(new Image(),{src:perfil});
      if(preaviso!==b&&Tele.conectada){preaviso=b;Tele.prepararCarta()}
    }
    if(faltan<=0)entregar(b)

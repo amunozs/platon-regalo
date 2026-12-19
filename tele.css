@@ -181,37 +181,27 @@
 #dialog:has(.remiteReal) .actions{margin-top:16px;gap:5px}
 #dialog:has(.remiteReal) .text{color:#774125}
 #verMensaje{
- display:flex;flex-direction:column;gap:0;overflow:hidden;width:100%;background:#142544;border-radius:15px;
+ width:100%;min-height:48px;gap:9px;font-size:1rem;background:#142544;border-radius:15px;
  color:#ffdf9a;box-shadow:0 2px 6px #62402233
 }
-.adjuntoReal{position:relative;width:100%;aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden}
-.adjuntoReal img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%}
-.adjuntoReal svg{
- position:absolute;left:6%;bottom:10%;width:40px;height:40px;padding:9px;
- border:1px solid #fff4cea8;color:#fff8df;background:#0b1528b8;border-radius:50%
-}
-.adjuntoReal small{position:absolute;right:5%;bottom:9%;padding:1px 6px;color:white;background:#091324d9;border-radius:6px;font-size:.81rem}
-.enviarReal{display:flex;min-height:48px;align-items:center;justify-content:center;gap:9px;font-size:1rem}
 #dialog .emisionReal{text-align:center;padding:22px 0 4px}
 .emisionReal svg{width:41px;margin:0 auto 12px;color:#99572c}
 #dialog:has(.emisionReal) .actions{margin-bottom:13px}
 #dialog:has(.remiteReal) button:focus-visible{outline-color:#a4582c}
 @media(max-height:540px) and (orientation:portrait){
  #dialog:has(.remiteReal){padding:12px 16px 6px}
- .adjuntoReal{aspect-ratio:2}
  .cuerpoReal h3{margin-top:10px}
  #dialog:has(.remiteReal) .actions{margin-top:11px}
 }
 @media(max-height:540px) and (orientation:landscape){
  #dialog[open]:has(.cuerpoReal){
-   width:min(94%,650px);display:grid;grid-template-columns:1fr 1.12fr;gap:0 18px;
+   width:min(94%,650px);display:grid;grid-template-columns:1.2fr 1fr;gap:0 18px;
    grid-template-rows:auto 1fr;padding:16px 19px
  }
  #dialog:has(.cuerpoReal) h2{padding:0 0 10px}
- #dialog:has(.cuerpoReal) .actions{grid-area:1/2/3/3;margin:0;padding-right:24px;align-content:center}
+ #dialog:has(.cuerpoReal) .actions{grid-area:1/2/3/3;margin:0;align-content:center}
  #dialog:has(.cuerpoReal) .close{right:1px;top:0}
- .enviarReal{font-size:.91rem;min-height:41px}
- .adjuntoReal{max-height:42dvh}
+ #verMensaje{font-size:.91rem;min-height:44px}
  .cuerpoReal h3{font-size:1.2rem}
  #dialog .cuerpoReal p{font-size:.92rem}
 }
