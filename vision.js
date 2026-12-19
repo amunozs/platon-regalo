@@ -564,9 +564,9 @@ const dialogosCuadros={
    [0,'¿La reconoces, hermano?'],
    [1,'La reconozco. Es ella quien mira a través de los ojos del gato.'],
    [0,'Entonces… ha llegado la hora.'],
-   [1,'Ana… ¿acaso has confundido mi silencio con aprobación?','fija'],
-   [0,'Los Reyes nos han confiado un secreto, Ana.'],
-   [0,'Supera nuestras pruebas y te revelaremos dónde encontrar aquello que buscas.'],
+   [1,'Veremos si estás a la altura…','fija'],
+   [0,'Los Reyes nos han confiado la custodia de tu próximo regalo, Ana.'],
+   [0,'Supera nuestras pruebas y te revelaremos dónde encontrarlo.'],
    [1,'Él tiene por costumbre perdonar… Yo no.','reojo']
  ],
  aciertos:[[0,'Has demostrado estar a la altura.'],[1,'Por esta vez… nada que objetar.']],
