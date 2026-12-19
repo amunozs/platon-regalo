@@ -28,8 +28,6 @@ function callStation(next){
  if(scene!=='explore'||g.stage!=='found'||advancing||Tele.consultando)return;
  Casa.stash();
  if(next==='balcon'&&g.notaRecogida){Platon.balconVacio();return}
- // Al volver a los cuadros resueltos se puede consultar el candado sin repetir el viaje.
- if(next==='vision'&&g.sellos?.[0]&&g.sellos[1])next='compra';
  go(next==='found'&&(g.chosen||g.coordenadas)?'folio':next)
 }
 function registerExit(){

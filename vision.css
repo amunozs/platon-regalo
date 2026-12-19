@@ -1,4 +1,5 @@
 .vision{background:#060818}
+.vision #immersive:after{content:'';position:absolute;inset:0;z-index:2;background:#060818;opacity:var(--penumbra,0)}
 .vision .resplandor{position:absolute;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at 50% 42%,#fffef1 2%,#fff5cf 41%,#e0c49b 80%,#938ec8)}
 .vision .sellos{position:absolute;z-index:4;left:50%;transform:translateX(-50%);width:min(97vw,106vh);bottom:max(26%,calc(var(--teclado,0px) + 10px));display:flex;justify-content:space-around;animation:invocar .7s both}
 .vision .sellos[hidden]{display:none}
@@ -14,7 +15,27 @@
 .vision .errado .cerrojo{border-color:#ff8475;animation:temblor .32s ease-out}
 .vision .abierto .cerrojo{visibility:hidden}
 .vision .abierto span{position:absolute;top:calc(2.3em + 6px);font-size:clamp(16px,min(5.3vw,2.58vh),25px);width:100%;display:flex;height:48px;align-items:center;justify-content:center;filter:drop-shadow(0 0 6px currentColor)}
-.vision .resuelto form{opacity:0;transition:opacity 1s;pointer-events:none}
+.vision .vozCuadros{
+ --tinta:#ffcf80;position:absolute;z-index:4;inset:43% 0 auto;margin:auto;
+ width:min(100%,760px);min-height:29%;padding:14px min(5vw,36px);
+ flex-direction:column;gap:clamp(6px,1.1vh,12px);color:#fff6e3;
+ background:linear-gradient(transparent,#090d21db 22%,#080d21ed 56%,#080d21ae 80%,transparent);
+ text-align:center;text-shadow:0 2px 6px #050619;
+}
+.vision .vozCuadros[hidden]{display:none}
+.vision .vozCuadros.robot{--tinta:#a6f5ee}
+.vision .firmaCuadros{color:var(--tinta);font-size:clamp(11px,3vw,13px);letter-spacing:.15em;gap:9px}
+.vision .firmaCuadros:before,.vision .firmaCuadros:after{width:clamp(16px,7vw,46px);background:linear-gradient(to right,transparent,currentColor)}
+.vision .fraseCuadros{font:clamp(19px,min(6vw,3.55vh),30px)/1.16 Fra,serif;text-wrap:balance;max-width:29em}
+.vision .seguirCuadros{color:var(--tinta);filter:drop-shadow(0 0 5px currentColor)}
+.vision .breve .seguirCuadros{display:none}
+@media(orientation:landscape){
+ .vision .vozCuadros{top:29%;width:min(52vw,88vh);min-height:36%;gap:5px;padding:8px 2vw;background:radial-gradient(ellipse,#080d21f7 20%,#080d21b0 59%,transparent 74%)}
+ .vision .firmaCuadros{font-size:clamp(10px,2.7vh,13px);letter-spacing:.1em;gap:4px}
+ .vision .firmaCuadros:before,.vision .firmaCuadros:after{width:3vw}
+ .vision .fraseCuadros{font-size:clamp(16px,min(2.7vw,4.9vh),27px)}
+ .vision .seguirCuadros{font-size:13px}
+}
 .vision .sellos.editando{background:#070c1eeb;padding:10px 0;border-radius:12px}
 @keyframes invocar{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
 @media (max-height:560px){

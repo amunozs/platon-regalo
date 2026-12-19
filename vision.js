@@ -112,16 +112,45 @@ const Aparicion=(()=>{
    }
    c.globalCompositeOperation='source-over';grano(c,73,53);return c.canvas
  }
- function ojos(c,k,abre){
+ function ojos(c,k,abre,mirada=0){
    for(const [x,y,s] of [[177,176,1],[351,180,-1]]){
      c.save();c.translate(x,y);c.scale(1,abre);
      oval(c,0,0,12,22,'#251824');oval(c,0,0,9,20,s>0?'#ffe9b0':'#152030');
-     oval(c,-1,4,4,6,s>0?'#36242d':'#765346');
-     if(k>0){luz(c,0,1,39,'#97fff5',k);oval(c,0,0,5,14,'#dcfff7')}
+     oval(c,mirada-1,4,4,6,s>0?'#36242d':'#765346');
+     if(k>0){
+       luz(c,mirada,1,39,'#97fff5',k);
+       c.globalAlpha*=k;oval(c,mirada,0,5,14,'#dcfff7')
+     }
      c.restore()
    }
  }
  let cruz,rostro;
+ function mirar(c,brillo,complice){
+   c.save();c.translate(286,170);c.rotate(-.27);
+   c.globalAlpha*=brillo;
+   for(const [x,y] of [[7,9],[26,3]]){
+     const abierto=x===26?1-complice:1;
+     luz(c,x,y,23,'#ffb13e',.8*abierto);
+     oval(c,x+2*complice,y,6,3.8*abierto,'#fffada')
+   }
+   c.restore()
+ }
+ function gestoRobot(c,t,ritmo,llave,voz,gesto,edad){
+   const pulso=(a,b,d,f)=>motion?ease(a,b,edad)-ease(d,f,edad):0;
+   const fija=gesto==='fija'?pulso(0,.35,2,2.55):0;
+   const lado=gesto==='reojo'?pulso(0,.26,1.05,1.46):0;
+   const inclinar=gesto==='asiente'?pulso(0,.42,.64,1.14):0;
+   const parpadeo=motion?ease(.08,0,Math.abs(sin(.487*ritmo+.65))):0;
+   const abrir=ease(2.42,3.01,t)*(1-.91*parpadeo*(1-fija))*(1-.53*fija-.36*inclinar);
+   // El cuello permanece sobre los hombros al inclinar la cabeza.
+   c.drawImage(rostro,0,530,530,190,0,519,530,201);
+   c.save();c.translate(265-20*lado,530+11*inclinar);
+   c.rotate(-.051*lado);c.scale(1-.05*lado,1-.112*inclinar);
+   c.drawImage(rostro,0,0,530,531,-265,-530,530,531);
+   c.translate(-265,-530);
+   ojos(c,max(llave,voz*.9),max(.034,abrir),-5*lado);
+   c.restore()
+ }
  function marcos(animarRobot=false){
    cruz=cristo();rostro=klee();
    const a=lienzo(360,510),b=lienzo(590,835),d=lienzo(280,396);
@@ -359,7 +388,7 @@ const Aparicion=(()=>{
    const azar=random(179),motas=Array.from({length:194},()=>[azar(),azar(),azar(),azar()]);
    const rayos=Array.from({length:76},()=>[azar(),azar(),azar()]);
    const colores=['#ffbe61','#6de9e6'],claros=['#ffefbb','#c1fff4'];
-   let fondo,ancho,alto;
+   let fondo,ancho,alto,miradaGato=0,ultimo=0;
    function cielo(W,H){
      if(fondo&&ancho===W&&alto===H)return fondo;
      ancho=W;alto=H;
@@ -378,7 +407,7 @@ const Aparicion=(()=>{
      }
      grano(c,6,12);fondo=c.canvas;return fondo
    }
-   function pintar(c,W,H,t,reloj,abiertos,union){
+   function pintar(c,W,H,t,reloj,abiertos,union,turno){
      const cx=W/2,panorama=W>H,L=min(W,panorama?1.77*H:1.09*H);
      const R=min(.207*L,.252*H),ritmo=motion?reloj:0;
      const converger=ease(.16,2.47,union),destello=ease(2.94,3.46,union)*(1-ease(3.46,4.48,union));
@@ -389,6 +418,8 @@ const Aparicion=(()=>{
      const apertura=motion?ease(0,2.59,t):1;
      const postura=motion?ease(.64,2.22,union)-ease(3.21,4.36,union):0;
      const rostros=[];
+     const {quien,gesto,edad}=turno??{};
+     const enfasis=turno?(motion?ease(0,.34,edad):1):0;
      c.save();c.globalAlpha=1;c.globalCompositeOperation='source-over';c.drawImage(cielo(W,H),0,0,W,H);
      const {grad}=pincel(c);
      // Los haces salen del mismo punto de fuga que el reflejo del suelo.
@@ -400,11 +431,13 @@ const Aparicion=(()=>{
        const x=cx+lado*(separacion*(.84+.16*cerca)+.079*L*converger)+sin(ritmo*.43+i)*R*.019;
        const h=min(H*(panorama?.542:.412),L*.88)*(i?.92:1);
        const w=min(.482*L,h*(i?.76:.744));
-       const centro=H*(panorama?.347:.334)+(1-u)*H*.26+sin(ritmo*.57+i)*R*.028-.044*H*converger;
+       const margen=panorama?max(0,82-.17*H)*(1-converger):0;
+       const centro=H*(panorama?.347:.334)+margen+(1-u)*H*.26+sin(ritmo*.57+i)*R*.028-.044*H*converger;
        const y=centro-h*.5;
        const foco=y+h*(i?.247:.188);
        rostros.push([x,foco]);
-       c.save();c.globalAlpha=.16+.84*u;
+       const voz=quien===i?enfasis:0;
+       c.save();c.globalAlpha=(.16+.84*u)*(1-.32*(enfasis-voz));
        luz(c,x,foco,R*2.15,i?'#007780':'#e0641f',.76);
        c.globalCompositeOperation='lighter';
        c.save();c.translate(x,foco);
@@ -431,14 +464,15 @@ const Aparicion=(()=>{
        luz(c,x,foco,R*1.45,color,llave*.58);
        c.globalCompositeOperation='source-over';
        c.save();c.translate(x,centro);
-       const escala=.26+.74*u+.062*sin(PI*u)+.13*destello;
+       const escala=.26+.74*u+.062*sin(PI*u)+.13*destello+(motion&&i?.068*voz:0);
        c.scale(escala*w/(i?530:600),escala*h/(i?720:900));
        c.rotate((1-u)*lado*.22);c.translate(i?-265:-300,i?-360:-450);
-       if(i){
-         c.drawImage(rostro,0,0);
-         const abrir=ease(2.42,3.01,t);
-         ojos(c,llave, max(.034,abrir*(1-.91*ease(.08,0,abseno(ritmo)))))
-       }else c.drawImage(cruz,0,0);
+       if(i)gestoRobot(c,t,ritmo,llave,voz,gesto,edad);
+       else{
+         c.drawImage(cruz,0,0);
+         const guino=motion&&gesto==='complice'?ease(.19,.38,edad)-ease(.48,.74,edad):0;
+         mirar(c,max(voz,guino,ease(1.7,2.18,t)*.36),guino)
+       }
        c.restore();
        // La luz atraviesa el borde de la figura y disuelve la parte inferior.
        c.globalCompositeOperation='lighter';
@@ -451,7 +485,6 @@ const Aparicion=(()=>{
        if(!i)luz(c,x-.023*w,foco,R*.59,'#fcaf51',.25+.13*sin(ritmo*1.3));
        c.restore()
      }
-     function abseno(r){return motion?Math.abs(sin(.487*r+.65)):1}
      const umbral=H*(panorama?.483:.443);
      c.fillStyle=grad(0,umbral,0,suelo,'#090e2000','#0b0e22cc','#080d1c','#0c1123');
      c.fillRect(0,umbral,W,H-umbral);
@@ -497,10 +530,13 @@ const Aparicion=(()=>{
      conjuncion(c,W,H,rostros,colores,claros,motas,union,ritmo);
      c.restore();c.restore();
      derivadas(c,...rostros[0],R,abiertos[0]);
+     // Platón está de espaldas. Compensar el giro del cuerpo al cambiar de voz.
+     const turn=(-.36+.11*sin(ritmo*.9))*(1-converger)+.1*converger;
+     const mirarA=turno?(quien?-.60:.60)-turn:(.61*sin(t*1.18-.55)+.18)*(1-converger);
+     miradaGato=mix(miradaGato,mirarA,1-Math.exp(-7*(t-ultimo)));
+     ultimo=t;
      return {height:alturaGato,feet:pies,reach:postura*.87,
-       pitch:.67-.173*apertura-.126*levantar,
-       turn:(-.36+.11*sin(ritmo*.9))*(1-converger)+.1*converger,
-       gaze:motion?(.61*sin(t*1.18-.55)+.18)*(1-converger):0}
+       pitch:.67-.173*apertura-.126*levantar,turn,gaze:motion?miradaGato:0}
    }
    return pintar
  }
@@ -508,12 +544,36 @@ const Aparicion=(()=>{
 })();
 
 const claveCristo='33';
+const dialogosCuadros={
+ entrada:[
+   [0,'¿La reconoces, hermano?'],
+   [1,'La reconozco. Es ella quien mira a través de los ojos del gato.'],
+   [0,'Entonces… ha llegado la hora.'],
+   [1,'Ana… ¿acaso has confundido mi silencio con aprobación?','fija'],
+   [0,'Los Reyes nos han confiado un secreto, Ana.'],
+   [0,'Supera nuestras pruebas y te revelaremos dónde encontrar aquello que buscas.'],
+   [1,'Él tiene por costumbre perdonar… Yo no.','reojo']
+ ],
+ aciertos:[[0,'Has demostrado estar a la altura.'],[1,'Por esta vez… nada que objetar.']],
+ acuerdo:[
+   [0,'¿Estamos de acuerdo, hermano?'],
+   [1,'Por una vez… sí.','asiente'],
+   [0,'Entonces… desvelemos el secreto.']
+ ],
+ regreso:[[0,'¿Te ha gustado el regalo?','complice'],[1,'No ha estado mal.']],
+ gesto:[[1,'Hm.','complice']]
+};
 function vision(){
  const nombres=['El Cristo de las derivadas','El robot juzgón'],pintar=Aparicion.construir();
  const candado='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 10V7a5 5 0 0 1 10 0v3"/><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M12 15v2"/></svg>';
  const flecha='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
  play.innerHTML=`<section class="scene fill vision">
    <div id="immersive"></div><div class="resplandor"></div>${exitNav()}
+   <button class="vozCuadros" type="button" hidden>
+     <span class="firmaCuadros kicker"></span>
+     <span class="fraseCuadros" aria-live="polite" aria-atomic="true"></span>
+     <span class="seguirCuadros" aria-hidden="true">${ico('seguir')}</span>
+   </button>
    <div class="sellos" hidden>${nombres.map((name,i)=>`<form autocomplete="off">
     ${i===1?`<label for="mostrarJuicio">${name}</label>
     <div class="cerrojo consulta"><p>Muéstrame cómo ha de ser.</p>
@@ -525,10 +585,16 @@ function vision(){
     <span role="status"></span></form>`).join('')}</div>
  </section>`;
  const ui=$('.vision'),luz=$('.resplandor'),panel=$('.sellos');
+ const voz=$('.vozCuadros'),firma=$('.firmaCuadros'),frase=$('.fraseCuadros');
  const forms=[...panel.querySelectorAll('form')];
  const sellos=g.sellos??[false,false];
- if(g.juicioVisto&&!sellos[1]){sellos[1]=true;g.sellos=sellos;save()}
- let ahora=0,anterior=0,union=Infinity,saliendo=false;
+ // El lector guarda el acierto antes del destello, incluso si se cierra la página.
+ if(g.juicioVisto&&!sellos[1]){
+   sellos[1]=true;g.sellos=sellos;g.respuestaCuadros=1;save()
+ }
+ const regreso=sellos.every(Boolean)&&g.carroVisto;
+ let entrada=motion&&!regreso;
+ let ahora=0,anterior=0,union=Infinity,saliendo=false,iniciado=false,turno=null;
  const fechas=sellos.map(ok=>ok?-10:Infinity);
  const sonar=(notas,dur,vol)=>notas.forEach(n=>tone(n,dur,vol));
  const viewport=window.visualViewport;
@@ -545,17 +611,77 @@ function vision(){
    f.querySelector('span').innerHTML='<svg viewBox="0 0 64 32" width="64" height="32" fill="none" stroke="currentColor"><path d="M0 16h18l14-14 14 14h18M18 16l14 14 14-14M26 16l4 4 8-9" /></svg>';
    f.querySelector('span').setAttribute('aria-label',nombres[i]+', resuelto')
  }
- function aceptar(i){
-   if(sellos[i])return;
-   forms[i].querySelector('input')?.blur();
-   fechas[i]=ahora;sellos[i]=true;g.sellos=sellos;save();
-   marcar(i);sonar(i?[50,69,76]:[45,64,69],2.42,.145);
-   if(sellos.every(Boolean)){
-     union=ahora;
-     panel.classList.add('resuelto');
-     panel.inert=true;
-     solucionTemporal=null
+ function conversar(lineas,fin,breve=false){
+   panel.hidden=true;voz.hidden=false;
+   voz.classList.toggle('breve',breve);
+   let indice=0,ultimoToque;
+   function siguiente(){
+     if(indice===lineas.length){
+       voz.hidden=true;voz.onclick=null;turno=null;fin();return
+     }
+     const [quien,texto,gesto]=lineas[indice++];
+     ultimoToque=performance.now();
+     turno={quien,gesto,desde:ahora,edad:0,breve};
+     firma.textContent=nombres[quien];
+     voz.classList.toggle('robot',quien===1);
+     frase.textContent=texto;
+     voz.setAttribute('aria-label',nombres[quien]+'. '+texto+' Toca para continuar.');
+     if(motion)frase.animate?.([{opacity:0},{opacity:1}],{duration:210})
    }
+   voz.onclick=()=>{if(!dialog.open&&performance.now()-ultimoToque>=300)siguiente()};
+   siguiente();
+   voz.focus({preventScroll:true})
+ }
+ function alCarro(){
+   if(saliendo)return;
+   saliendo=true;
+   queueMicrotask(()=>{if(ui.isConnected)go('compra')})
+ }
+ function pruebas(){
+   panel.hidden=false;ajustar()
+ }
+ function responder(indices){
+   const lineas=indices.map(i=>dialogosCuadros.aciertos[i]);
+   const resuelto=sellos.every(Boolean);
+   if(resuelto){
+     solucionTemporal=null;
+     lineas.push(...dialogosCuadros.acuerdo)
+   }
+   conversar(lineas,()=>{
+     delete g.respuestaCuadros;
+     if(resuelto){
+       g.acuerdoCuadros=true;
+       union=ahora
+     }else pruebas();
+     save()
+   })
+ }
+ function comenzar(){
+   if(regreso){
+     if(g.saludoCuadros)conversar(dialogosCuadros.gesto,alCarro,true);
+     else conversar(dialogosCuadros.regreso,()=>{
+       g.saludoCuadros=true;save();alCarro()
+     })
+   }else if(sellos.every(Boolean)&&g.acuerdoCuadros)alCarro();
+   else if(g.respuestaCuadros!=null)responder([g.respuestaCuadros]);
+   else if(sellos.every(Boolean))responder([]);
+   else if(g.presentacionCuadros||sellos.some(Boolean))pruebas();
+   else conversar(dialogosCuadros.entrada,()=>{
+     g.presentacionCuadros=true;save();pruebas()
+   })
+ }
+ function aceptar(...indices){
+   const nuevos=indices.filter(i=>!sellos[i]);
+   if(!nuevos.length)return;
+   if(!iniciado)entrada=false;
+   iniciado=true;
+   for(const i of nuevos){
+     forms[i].querySelector('input')?.blur();
+     fechas[i]=ahora;sellos[i]=true;marcar(i);
+     sonar(i?[50,69,76]:[45,64,69],2.42,.145)
+   }
+   g.sellos=sellos;g.respuestaCuadros=nuevos.at(-1);save();
+   responder(nuevos)
  }
  let cerrarLector=null;
  async function mostrarCarta(){
@@ -579,17 +705,17 @@ function vision(){
    ui.append(root);
    panel.inert=true;
    let desmontar,timer;
-   function cerrar(){
+   function cerrar(continuar=true){
      if(!root.isConnected)return;
      clearTimeout(timer);
      desmontar?.();
      root.remove();
      cerrarLector=null;
      panel.inert=false;
-     if(g.juicioVisto)aceptar(1);
+     if(continuar&&g.juicioVisto)aceptar(1);
    }
    cerrarLector=cerrar;
-   root.querySelector('.cancelar').onclick=cerrar;
+   root.querySelector('.cancelar').onclick=()=>cerrar();
    try{
      const modulo=await import('./prueba-camara/escaner.mjs?v=40');
      if(!root.isConnected)return;
@@ -625,16 +751,18 @@ function vision(){
      aceptar(i)
    }
  });
- if(!sellos.every(Boolean))solucionTemporal=()=>{cerrarLector?.();forms.forEach((_,i)=>aceptar(i))};
+ if(!sellos.every(Boolean))solucionTemporal=()=>{cerrarLector?.(false);aceptar(0,1)};
  function frame(c,W,H,elapsed,clock){
    ahora=elapsed;
-   const t=motion?elapsed:elapsed+5.25;
+   const t=entrada?elapsed:elapsed+5.25;
    const paso=s=>anterior<s&&ahora>=s;
    const fade=Math.max(0,1-Math.abs(t-1.72)/.6);
    const tiempoUnion=ahora-union;
    const destello=motion&&tiempoUnion>=0?Math.max(0,1-Math.abs(tiempoUnion-3.46)/.37)*.36:0;
    luz.style.opacity=String(Math.min(1,fade*1.35+destello));
-   if(motion){
+   if(t<1.72)ui.style.setProperty('--penumbra',String(Math.min(.64,t*.6)));
+   else if(anterior<1.72)ui.style.removeProperty('--penumbra');
+   if(entrada){
      if(paso(.63))sonar([33,40,52],2,.115);
      if(paso(1.69))sonar([26,38,45,57],3.7,.18);
      if(paso(2.93))sonar([45,52,64],2.2,.11);
@@ -651,20 +779,15 @@ function vision(){
        [74,81,86,90].forEach((n,j)=>tone(n,2.7,.083,.176*j))
      }
    }else if(!motion&&paso(union+.18))chord(true);
-   if(!saliendo&&tiempoUnion>=(motion?5.08:.65)){
-     saliendo=true;
-     queueMicrotask(()=>{if(ui.isConnected)go('compra')})
-   }
+   if(tiempoUnion>=(motion?5.08:.65)&&!dialog.open)alCarro();
    anterior=ahora;
    if(t<1.72)return null;
-   if(t>=5.16&&panel.hidden){
-     panel.hidden=false;ajustar();
-     if(sellos.every(Boolean)){
-       panel.classList.add('resuelto');
-       if(union===Infinity)union=ahora;
-     }
+   if(!iniciado&&t>=5.16){iniciado=true;comenzar()}
+   if(turno){
+     turno.edad=ahora-turno.desde;
+     if(turno.breve&&turno.edad>=1.35&&!dialog.open)alCarro()
    }
-   return pintar(c,W,H,t-1.72,clock,fechas.map(x=>ahora-x),ahora-union)
+   return pintar(c,W,H,t-1.72,clock,fechas.map(x=>ahora-x),ahora-union,turno)
  }
  registerExit();
  viewport?.addEventListener('resize',ajustar);
@@ -672,7 +795,7 @@ function vision(){
  const stop=Casa.start('vision',{frame});
  Surco.play('miau',.8);
  cleanup=destino=>{
-   cerrarLector?.();
+   cerrarLector?.(false);
    viewport?.removeEventListener('resize',ajustar);
    viewport?.removeEventListener('scroll',ajustar);
    stop();if(destino!=='compra')unregisterExit()
