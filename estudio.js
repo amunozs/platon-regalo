@@ -15,7 +15,7 @@ const Ampliacion=(()=>{
    return .13+2.35/(1+1.42*((x-5.3)**2+(z-pieZ)**2+(y-1.73)**2))+
      .79/(1+3*((x-5.12)**2+(z-banquero)**2+(y-1.31)**2))
  }
- function crear({M,Model,group,scene3,block,shadow,glow,occlusion,gpu,vec,espejos,muroFachada}){
+ function crear({M,Model,tapiceria,group,scene3,block,shadow,glow,occlusion,gpu,vec,espejos,muroFachada}){
    const corredor=group(scene3),estudio=group(scene3),suelo=group(scene3),sueloSalon=group(scene3);
    const norte=group(corredor),entrada=group(corredor),sur=group(corredor),final=group(corredor),fondo=group(corredor);
    const armario=group(estudio),lateral=group(estudio),ventana=group(estudio),discos=group(estudio);
@@ -677,28 +677,18 @@ const Ampliacion=(()=>{
      if(gpu)tejido.material.map.anisotropy=min(4,gpu.capabilities.getMaxAnisotropy())
    }
    for(let x of [-1,1])for(let z of [-1,1])palo(ac,[cx+.28*x,.015,cz+.291*z],[cx+.204*x,.402,cz+.201*z],.034,tinta);
-   ac.wall(cx,.402,cz,.73,.302,.73,0xcbbb98,.122);
-   ac.wall(cx+.295,.788,cz,.176,.765,.771,0xddc9aa,.081,0,0,-.116);
-   for(let j=0;j<16;j++)for(let i=0;i<16;i++){
-     let z=cz+(i-7.5)*.043;
-     if(j<13)ac.ball(cx-.282+j*.041,.553,z,.014,.002,.014,0x42353a,6,2);
-     ac.ball(cx+.206+(j-7.5)*.0046,.527+j*.039,z,.003,.013,.013,0x443738,6,2)
-   }
    const butaca=ac.mesh(estudio);
+   tapiceria.butaca(butaca,cx,cz);
    registrar(butaca,cx+.22,cz,.37,.771,1.16);
    mueble(cx,cz,.72,.722,.551);block(cx+.304,cz,.164,.748,1.16);
    const ox=4.751,oz=ez-1.19,mostaza=0xcf8731;
    asiento.wall(ox,.256,oz,1.563,.487,.735,0xb3742b,.112);
-   asiento.wall(ox,.472,oz-.063,1.493,.158,.651,0xe29b39,.075);
-   asiento.wall(ox,.633,oz+.286,1.565,.696,.202,mostaza,.096,0,-.062);
-   for(let s of [-1,1]){
-     const x=ox+.427*s;
-     asiento.wall(ox+s*.719,.613,oz,.162,.503,.596,mostaza,.079,0,-.25);
-     asiento.wall(x,.746,oz+.068,.457,.411,.163,0xe6d7b8,.071,-s*.145,-.212,s*.09);
-     for(const [k,col] of [[-.065,0x788881],[.005,0xb76338],[.075,0xb8a186]])
-       asiento.wall(x+k,.746,oz-.009+s*.145*k,.064,.35,.017,col,.006,-s*.145,-.212,s*.09+.137)
-   }
-   registrar(asiento.mesh(estudio),ox,oz,1.605,.783,.98);mueble(ox,oz,1.547,.717,.551);block(ox,oz+.286,1.548,.211,.979);
+   asiento.wall(ox,.472,oz-.063,1.493,.158,.651,0xe29b39,.075,0,0,0,tapiceria.baseEstudio);
+   asiento.wall(ox,.633,oz+.286,1.565,.696,.202,mostaza,.096,0,-.062,0,tapiceria.respaldoEstudio);
+   for(const s of [-1,1])asiento.wall(ox+s*.719,.613,oz,.162,.503,.596,mostaza,.079,0,-.25);
+   const divan=asiento.mesh(estudio);
+   tapiceria.pareja(divan,ox,oz);
+   registrar(divan,ox,oz,1.605,.783,.98);mueble(ox,oz,1.547,.717,.551);block(ox,oz+.286,1.548,.211,.979);
    const tv=new Model(),tx=4.398,tz=-.465;
    tv.cyl(tx,.452,tz,.348,.061,tinta,42);
    tv.cyl(tx,.486,tz,.344,.009,0x77ae94,42);

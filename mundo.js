@@ -14,7 +14,7 @@ const background=0x182038;
 scene3.background=new M.Color(background);
 function software(canvas){
  const ctx=canvas?.getContext('2d',{alpha:true}),vp=new M.Matrix4(),mvp=new M.Matrix4();
- let W,H,halfX,halfY,pix,buf,depth,near=.045,textura,reflejo,screen=new Float32Array(500000);
+ let W,H,halfX,halfY,pix,buf,depth,near=.045,textura,reflejo,tela,screen=new Float32Array(500000);
  const pendientes=[],tenues=[];
  let fondo,franja,opacidad=1,exterior=1,centroX,centroY,invX,invY;
  let silueta=false;
@@ -35,6 +35,15 @@ function software(canvas){
    if(abs(det)<.001)return;
    const ud=fy/det,vd=-ey/det,uy=-fx/det,vy=ex/det;
    const du=(x0-ax)*ud+(y0-ay)*uy,dv=(x0-ax)*vd+(y0-ay)*vy;
+   let muestra,mascara;
+   if(tela){
+     // Elegir la escala de la trama según el área que ocupa el triángulo.
+     const area=abs(((br-ar)*(cg-ag)-(cr-ar)*(bg-ag))/det);
+     const nivel=min(tela.niveles.length-1,max(0,Math.floor(.5*Math.log2(area))));
+     muestra=tela.niveles[nivel];mascara=(tela.repetida?tela.w:tela.w>>nivel)-1;
+     const escala=(mascara+1)/tela.w;
+     ar*=escala;ag*=escala;br*=escala;bg*=escala;cr*=escala;cg*=escala
+   }
    if(textura){
      // La perspectiva mantiene tanto el reflejo como las láminas
      // en su sitio al mirar los marcos de lado.
@@ -52,7 +61,11 @@ function software(canvas){
        }
        if(z<depth[index])continue;
        depth[index]=z;
-       if(textura){
+       if(tela){
+         const i=Math.floor((ar+u*rr+v*sr)/z)&mascara,j=Math.floor((ag+u*rg+v*sg)/z)&mascara;
+         const pixel=muestra[j*(mascara+1)+i],luz=ab+u*rb+v*sb;
+         buf[index]=0xff000000|(((pixel>>16&255)*luz)<<16)|(((pixel>>8&255)*luz)<<8)|((pixel&255)*luz)
+       }else if(textura){
         const i=sat(Math.floor((ar+u*rr+v*sr)/z),0,textura.w-1);
         const j=sat(Math.floor((ag+u*rg+v*sg)/z),0,textura.h-1);
         const pixel=textura.buf[j*textura.w+i];
@@ -95,7 +108,8 @@ function software(canvas){
  function paint(node){
   if(!node.isMesh||!frustum.intersectsObject(node))return;
   reflejo=node.userData.espejo;
-  textura=reflejo||node.userData.lamina;
+  tela=node.geometry.userData.tela;
+  textura=reflejo||node.userData.lamina||tela;
   const geo=node.geometry,P=geo.attributes.position.array,C=geo.attributes.color?.array,I=geo.index.array;
   const uv=textura&&geo.attributes.uv.array;
   const e=mvp.multiplyMatrices(vp,node.matrixWorld).elements;
@@ -106,7 +120,7 @@ function software(canvas){
    const tx=e[0]*x+e[4]*y+e[8]*z+e[12],ty=e[1]*x+e[5]*y+e[9]*z+e[13],tz=e[3]*x+e[7]*y+e[11]*z+e[15];
    a[j]=tx;a[j+1]=ty;a[j+2]=tz;
    if(textura){
-    a[j+3]=uv[j/4]*textura.w;a[j+4]=(1-uv[j/4+1])*textura.h;a[j+5]=0
+    a[j+3]=uv[j/4]*textura.w;a[j+4]=(1-uv[j/4+1])*textura.h;a[j+5]=tela?C[i]:0
    }else{a[j+3]=C[i]*255;a[j+4]=C[i+1]*255;a[j+5]=C[i+2]*255}
    a[j+6]=halfX+halfX*tx/tz;a[j+7]=halfY-halfY*ty/tz
   }
@@ -195,12 +209,18 @@ class Model{
   this.p.push(x,y,z);const c=light(col,x,y,z,nx,ny,nz,this.bake);this.c.push(...c);return this.p.length/3-1
  }
  face(a,b,c,d){this.i.push(a,b,c);if(d!==undefined)this.i.push(a,c,d)}
- wall(x,y,z,w,h,d,col,round=0,spin=0,lean=0,tilt=0){
+ wall(x,y,z,w,h,d,col,round=0,spin=0,lean=0,tilt=0,apoyo=null){
    const sizes=[w*.5,h*.5,d*.5],pos=[x,y,z],r=min(round,...sizes);
    const rm=new M.Matrix4().makeRotationFromEuler(new M.Euler(lean,spin,tilt,'YXZ'));
    for(let axis=0;axis<3;axis++)for(const side of [-1,1]){
     let u=(axis+1)%3,v=(axis+2)%3;
-    const steps=a=>r>0?[-a,-a+r,a-r,a]:[-a,a];
+    // Sólo se subdividen las caras que reciben la sombra de los cojines.
+    const sombra=apoyo?.cara===side*(axis+1)?apoyo.sombra:null;
+    const steps=a=>{
+      if(!sombra)return r>0?[-a,-a+r,a-r,a]:[-a,a];
+      const n=Math.max(1,Math.ceil(2*(a-r)/.044));
+      return [-a,...Array.from({length:n+1},(_,i)=>(a-r)*(i*2/n-1)),a]
+    };
     let A=steps(sizes[u]),B=steps(sizes[v]),offset=this.p.length/3;
     for(let j=0;j<B.length;j++)for(let i=0;i<A.length;i++){
      let a=[0,0,0];a[axis]=sizes[axis]*side;a[u]=A[i];a[v]=B[j];
@@ -208,7 +228,11 @@ class Model{
      const n=vec(...a.map((m,l)=>m-core[l]));if(!r)n.setComponent(axis,side);n.normalize();
      const pt=vec(...core).addScaledVector(n,r).applyMatrix4(rm);
      n.transformDirection(rm);
-     this.vert(pt.x+x,pt.y+y,pt.z+z,col,n.x,n.y,n.z);
+     const ind=this.vert(pt.x+x,pt.y+y,pt.z+z,col,n.x,n.y,n.z);
+     if(sombra&&i&&j&&i<A.length-1&&j<B.length-1){
+       const luz=1-sombra(pt.x,pt.y,pt.z);
+       for(let j=0;j<3;j++)this.c[3*ind+j]*=luz
+     }
      let k=offset+j*A.length+i;if(i&&j)this.face(k-A.length-1,k-A.length,k,k-1)
     }
    }
@@ -840,7 +864,7 @@ function muroFachada(m,inicio,fin){
 let juzgon,estanteria;
 const gruposBaldas=[];
 
-function architecture(){
+function architecture(tapiceria){
  const wood=0x87513d,oak=0xc28b55,brass=0xc89551,ivory=0xfff8e6,black=0x211c28,rust=0xb34b31;
  let body=new Model(),bright=new Model(2);const back=-Z;
  const wall=(...a)=>body.wall(...a);
@@ -1172,8 +1196,8 @@ function architecture(){
  // Sofá claro, cojín geométrico y manta de punto.
  const sofa=new Model(),linen=0xe7d8bd;
  sofa.wall(-1.643,.219,.808,1.111,.373,3.065,linen,.066);
- sofa.wall(-1.992,.604,.808,.399,1.057,3.038,linen,.101);
- sofa.wall(-1.507,.441,.808,.87,.222,2.701,0xead8bf,.109);
+ sofa.wall(-1.992,.604,.808,.399,1.057,3.038,linen,.101,0,0,0,tapiceria.respaldoSalon);
+ sofa.wall(-1.507,.441,.808,.87,.222,2.701,0xead8bf,.109,0,0,0,tapiceria.baseSalon);
  for(let z of [-.599,2.215])sofa.wall(-1.655,.518,z,1.148,.594,.295,linen,.094);
  for(let i=0;i<115;i++){
   let z=-.502+i*.023;
@@ -1182,15 +1206,11 @@ function architecture(){
  }
  sofa.wall(-1.68,.843,1.756,.263,.668,.637,0xca492a,.103,.08,-.105,-.269);
  sofa.wall(-1.731,.744,.84,.184,.441,.661,0x74a7a5,.086,.14,.12,-.225);
- sofa.wall(-1.587,.81,-.222,.235,.599,.634,ivory,.106,.0,0,-.183);
- for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
-  const x=-1.458+.033*i,y=.824+.164*i,z=-.233+.18*j+(i===0?.051:-.022);
-  sofa.rod([x-.012,y,z],[x+.013,y,z],.091,.089,0xc1923f,6)
- }
  sofa.wall(-1.394,.608,.21,.56,.132,.451,ivory,.064,.18);
  for(let k=0;k<9;k++)sofa.wall(-1.157,.566,.003+k*.044,.102,.008,.015,ivory,0,0,0,-.893);
  // Nunca retirar la superficie que sostiene a Platón al tapar el respaldo la cámara.
  const tapizado=sofa.mesh();tapizado.name='sofa';
+ tapiceria.salon(tapizado);
  occlusion.push([tapizado,-1.649,.806,.551,1.55,1.13,.551]);
  block(-1.649,.806,1.102,3.064,.551);block(-1.997,.805,.403,3.037,1.132);
  for(let z of [-.599,2.215])block(-1.655,z,1.148,.286,.811);
@@ -3039,12 +3059,13 @@ function controls(){
 }
 function montarCasa(){
  espejos=Espejos.crear(M,gpu,software);
- architecture();props();
+ const tapiceria=Tapiceria.crear(M,gpu);
+ architecture(tapiceria);props();
  librosVisibles=libraryAir.concat(gruposBaldas);
  salon=new M.Group();
  for(const obj of [...scene3.children])if(obj!==ballShadow)salon.add(obj);
  scene3.add(salon);
- anexo=Ampliacion.crear({M,Model,group,scene3,block,shadow,glow,occlusion,gpu,vec,espejos,muroFachada});
+ anexo=Ampliacion.crear({M,Model,tapiceria,group,scene3,block,shadow,glow,occlusion,gpu,vec,espejos,muroFachada});
  tabiques.push(...Ampliacion.salientes);
  floor();
  espejos.preparar([salon,ceiling,fan,...walls.map(w=>w[0]),...librosVisibles.map(l=>l.pivot),

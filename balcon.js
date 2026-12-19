@@ -92,7 +92,9 @@ const Ventana=(()=>{
    // El contraplano se asoma al rincón del salón junto al sofá.
    const dentro=group(world);
    if(sofa){
-     const copia=sofa.clone();copia.geometry=sofa.geometry.clone();
+     const copia=sofa.clone();
+     // Al cerrar el balcón se liberan sólo las geometrías de esta toma.
+     copia.traverse(o=>{if(o.isMesh)o.geometry=o.geometry.clone()});
      copia.visible=true;copia.position.set(-.19,-.925,3.575);copia.rotation.y=PI;
      dentro.add(copia)
    }
