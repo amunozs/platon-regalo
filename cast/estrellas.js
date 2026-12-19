@@ -12,7 +12,7 @@
   const vistas={
     numeros:['En la tele','El cielo de los Reyes'],
     papel:['Del regalo de la Luna','Las constelaciones'],
-    receta:['Del libro de Arguiñano','Pollo al chilindrón'],
+    receta:['Del sobre de Reyes','Cartulina crema'],
     juntas:['Las dos cartulinas','El orden de las estrellas']
   };
   const sonido=new Audio('../audio/miau.wav');
@@ -98,7 +98,7 @@
     $('probar').hidden=!(luna||ambas);
     $('probar').className=superpuestas?'oro':'oscuro';
     $('receta').hidden=receta||luna&&!superpuestas;
-    $('receta').querySelector('span').textContent=f==='numeros'?'Pollo al chilindrón':'Ver receta';
+    $('receta').querySelector('span').textContent=f==='numeros'?'Sobre de Reyes':'Ver la crema';
   }
   function cambiar(f){
     fase=f;gesto=null;
@@ -205,7 +205,7 @@
   lienzo.addEventListener('pointermove',e=>{
     if(!gesto||e.pointerId!==gesto.id)return;
     if(atlas){
-      // La cartulina perforada se queda quieta, el recetario entra por la derecha.
+      // La cartulina perforada se queda quieta, la crema entra por la derecha.
       m.receta=Math.max(0,Math.min(1,gesto.base+(gesto.x-e.clientX)/escena.recorrido()));
       return;
     }
@@ -263,7 +263,7 @@
     $('f1').querySelector('form').onsubmit=e=>{
       e.preventDefault();activarAudio();
       const campo=$('codigo');
-      // La clave de ensayo procede de la posición indicada en la receta.
+      // La clave de ensayo procede de la posición indicada en la pista.
       if(campo.value!==Firmamento.visibles(1)){
         campo.setAttribute('aria-invalid','true');campo.select();
         $('error').textContent=campo.value.length===4?'El código no coincide.':'Faltan cifras.';

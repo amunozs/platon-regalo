@@ -27,7 +27,7 @@ const Cartulinas=(()=>{
   }
   function describir(fase,atlas){
     const pares=lista=>lista.map(({x,y,puesto})=>puesto+' con '+atlas.nombre(atlas.tabla[y+2][x+2])).join(', ')+'.';
-    if(fase==='receta')return 'Pollo al chilindrón. '+versos.join(' ')+' Ocho ventanas. '+pares(receta);
+    if(fase==='receta')return 'Cartulina crema del sobre de Reyes. '+versos.join(' ')+' Ocho ventanas. '+pares(receta);
     if(fase==='juntas')return 'Las dos cartulinas sobre la tele. De arriba abajo, '+pares(ventanas);
     return 'Cartulina de la Luna. De arriba abajo, '+dibujos(atlas).map(atlas.nombre).join(', ')+'.';
   }
@@ -105,15 +105,26 @@ const Cartulinas=(()=>{
     }
     c.globalAlpha=1;
     c.translate(clara?137:155,852);c.scale(.81,.81);
-    // Cola curvada, orejas, perfil y pecho blanco de Platón.
-    const pelo='#0b1121';
-    trazo('M-16 -23C-66 37 -139 -27 -102 -62C-94 -71 -79 -68 -82 -57',oro,23);
-    trazo('M-16 -23C-66 37 -139 -27 -102 -62C-94 -71 -79 -68 -82 -57',pelo,18);
+    // El mismo perfil en las dos láminas, con las manchas de Platón.
+    const pelo='#382a2d',oscuro='#241e27',blanco='#fff6e6';
+    const cola='M-16 -23C-66 37 -139 -27 -102 -62C-94 -71 -79 -68 -82 -57';
+    trazo(cola,oro,23);trazo(cola,oscuro,18);
     const gato='M-42 -7C-65 -43 -48 -81 -27 -107Q-13 -126 -18 -154Q-37 -164 -36 -195L-39 -234L-12 -214Q6 -217 19 -211L43 -228L38 -194L43 -179L52 -171Q50 -153 30 -148Q54 -124 45 -85Q40 -53 42 -20Q62 -16 53 -5Z';
-    forma(gato,pelo);trazo(gato,oro,3.8);
-    forma('M30 -148Q53 -124 42 -88Q29 -107 14 -115L1 -141L10 -131L12 -150Q21 -145 30 -148M16 -14Q32 -25 36 -6H15M41 -13Q49 -17 53 -8L41 -7', '#fff0d3');
+    forma(gato,pelo);
+    c.save();c.clip(new Path2D(gato));
+    // Antifaz, V blanca hasta la nariz, pecho y calcetines.
+    forma('M-42 -242H62V-149H-42Z',oscuro);
+    forma('M-29 -212L-34 -223L-20 -213ZM26 -209L38 -219L35 -203Z','#c28279');
+    forma('M35 -200L46 -181L57 -171L56 -148L25 -140L1 -149Q8 -160 20 -163Q35 -167 35 -200Z',blanco);
+    forma('M-21 -156Q5 -143 28 -156L61 -145L53 -10L33 -1Q30 -29 25 -57Q23 -90 -3 -108Q-16 -120 -21 -156Z',blanco);
+    forma('M-36 -100Q-26 -80 -7 -77Q-22 -71 -47 -79Z',blanco);
+    forma('M-4 -1Q-6 -19 11 -19Q19 -19 24 -14L24 -4L54 -23L59 1Z',blanco);
     trazo('M-27 -82Q9 -96 3 -57Q-1 -29 18 -13M26 -69L23 -18',oro,2.6);
-    disco(28,-183,4,'#a6d9fc');estrella(85,-298,20,oro);
+    c.restore();
+    trazo(gato,oro,3.8);
+    disco(24,-183,6.5,'#80cdf6');disco(26,-184,2.7,'#152538');
+    forma('M40 -174L53 -172L48 -164Z','#db8486');
+    estrella(85,-298,20,oro);
     c.restore();
     // Filetes y esquinas comunes. La luna es siempre el borde superior.
     c.strokeStyle=oro;c.lineWidth=3.5;c.strokeRect(22,22,956,956);
@@ -150,7 +161,7 @@ const Cartulinas=(()=>{
       }
     }
     // La Luna recorta la silueta de una insignia. Su cola deja ver la
-    // cinta numerada de la receta. El hueco interior solo descubre el cielo.
+    // cinta numerada de la pieza crema. El hueco interior solo descubre el cielo.
     // 1 unidad = 0,12 mm. Se conservan 1,44 mm de margen a cada lado
     // del octágono y la cinta termina antes del dibujo vecino de la tele.
     const ventana='M-46 -66H46L66 -46V46L46 66H-46L-66 46V-46Z';
