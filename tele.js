@@ -1,8 +1,6 @@
 'use strict';
 // Una sola sesión para toda la partida. Los cambios de escena no sustituyen al emisor.
 const Tele=(()=>{
- // Acceso temporal para probar la casa. Desactivar antes de Reyes.
- const pruebaMovil=true;
  let ctx,sesion,cargando=false,fallo=false,objetivo='wait',fase='',cara,transicion,detenerCharla;
  let espera=0,seq=0,ultima=0,ultimoEnvio=0,respuesta=0,segundos=0,ms=0,aviso='',inicio=0;
  const pendientes=new Map();
@@ -44,7 +42,10 @@ const Tele=(()=>{
    consulta.latido=setInterval(mandar,1100);
    vigilarPlano()
  }
- function abrirPlano(mapa,mostrar){abrirConsulta('map',{mapa},mostrar)}
+ function abrirPlano(mapa,mostrar){
+   if(Oriente.activo){Oriente.mapa(mapa);return}
+   abrirConsulta('map',{mapa},mostrar)
+ }
  function prepararCarta(){if(sesion&&!fase)enviar('prepareLetter')}
  function abrirCarta(mostrar){
    // La misma apertura viaja en todos los pulsos, incluso tras volver al móvil.
@@ -61,6 +62,7 @@ const Tele=(()=>{
    return !!g.mensajera&&!g.parrilla&&!T.victoria(g)
  }
  function sincronizar(){
+   if(Oriente.activo)return;
    if(fase||scene==='cover'||scene==='reyes'||test&&!ensayoCielo&&!ensayoMapa&&!ensayoCorreo)return;
    const orden=conCielo()?'sky':'wait';
    if(objetivo===orden)return;
@@ -82,7 +84,18 @@ const Tele=(()=>{
    solicitada=buscando=false;clearTimeout(plazo);recordar('');
    if(sesion)ctx.endCurrentSession(true)
  }
+ function dejarTele(){
+   solicitada=buscando=false;
+   clearTimeout(plazo);clearTimeout(ajuste);
+   recordar('');
+   const previa=sesion;
+   if(previa){
+     perder();
+     try{ctx.endCurrentSession(true)}catch{}
+   }
+ }
  function recuperar(){
+   if(Oriente.activo)return;
    if(!anterior||sesion||buscando)return;
    buscando=true;
    cargar();
@@ -95,6 +108,7 @@ const Tele=(()=>{
    },6500)
  }
  function portada(){
+   if(Oriente.activo)return;
    const b=$('#volverTV');
    if(!b)return;
    b.onclick=()=>sesion||!ctx?panel():conectar(conCielo()?'sky':'wait');
@@ -139,7 +153,7 @@ const Tele=(()=>{
    })
  }
  function unir(s){
-   if(!s||s===sesion)return;
+   if(Oriente.activo||!s||s===sesion)return;
    const id=s.getSessionId();
    if(!solicitada&&(!anterior||id!==anterior))return;
    const restaurada=!solicitada;
@@ -177,7 +191,7 @@ const Tele=(()=>{
    ocultarPlano();
    if(['envio','video','recuperando'].includes(fase))fase='sobre';
    aviso='Se ha desconectado la tele.';
-   if(!fase&&!dialog.open&&scene!=='ending')toast('Tele desconectada. Puedes conectarla desde el menú.');
+   if(!Oriente.activo&&!fase&&!dialog.open&&scene!=='ending')toast('Tele desconectada. Puedes conectarla desde el menú.');
    actualizar()
  }
  function recibir(ns,raw){
@@ -242,6 +256,7 @@ const Tele=(()=>{
  }
  function caducada(){return sesion&&performance.now()-(respuesta||inicio)>(fase?10000:26000)}
  function actualizar(){
+   if(Oriente.activo)return;
    portada();
    const estado=$('#estadoTV'),boton=$('#conectarTV'),salir=$('#salirTV');
    if(!estado||(!fase&&!dialog.open))return;
@@ -255,7 +270,8 @@ const Tele=(()=>{
      if(estado.textContent!==mensaje)estado.textContent=mensaje;
      boton.disabled=esperando;
      salir.hidden=!sesion||!problema;
-     $('#omitirTV').hidden=(!hasSave&&!pruebaMovil)||(!problema&&(!enviando||esperando));
+     const volver=$('#omitirTV');
+     if(volver)volver.hidden=!problema&&(!enviando||esperando);
      $('#errorTV').textContent=problema;
      return
    }
@@ -317,38 +333,36 @@ const Tele=(()=>{
         <h1 id="estadoTV" aria-live="polite"></h1>
         <p id="errorTV" role="status"></p>
         <button class="text" id="salirTV" hidden>Desconectar</button>
-        <button class="text" id="omitirTV" hidden>${hasSave?'Volver a la portada':'Jugar solo en el móvil'}</button>
+        ${hasSave?'<button class="text" id="omitirTV" hidden>Volver a la portada</button>':''}
       </div>
     </div>
     <div id="caraTV" hidden><div><canvas></canvas><button id="narizTV" aria-label="Tocar la nariz de Platón"></button></div></div>
    </section>`;
+   let limpiarVideo;
    if(ensayoNariz){
      fase='nariz';mostrarCara()
+   }else if(Oriente.activo){
+     $('#estadoTV').textContent='Abre el sobre para ver el mensaje de los Reyes';
+     $('#conectarTV').onclick=()=>{
+       if(fase!=='sobre')return;
+       fase='video';init();Surco.load('miau');
+       limpiarVideo=Oriente.bienvenida(()=>{fase='nariz';mostrarCara()})
+     }
    }else{
      $('#conectarTV').onclick=()=>{
        if(!ctx){
          if(!fallo){toast('Un momento… Vuelve a tocar el sobre en unos segundos.');return}
-         if(pruebaMovil&&!hasSave){
-           aviso='Cast no está disponible en este navegador.';actualizar();return
-         }
-         go(hasSave?'cover':'carta');return
+         aviso='No se ha podido conectar con la tele.';actualizar();return
        }
        const sello=$('.sobreTV .lacre').getBoundingClientRect();
        sparks(sello.left+sello.width/2,sello.top+sello.height/2,24);
        init();Surco.load('miau');conectar('film')
      };
      $('#salirTV').onclick=desconectar;
-     $('#omitirTV').onclick=()=>{
-       if(!hasSave&&!pruebaMovil)return;
-       desconectar();
-       if(hasSave){go('cover');return}
-       init();
-       destinoCarta='cover';
-       go('explore')
-     };
+     if(hasSave)$('#omitirTV').onclick=()=>{desconectar();go('cover')};
      recuperar();cargar();actualizar()
    }
-   return ()=>{clearTimeout(transicion);detenerCharla?.();detenerCharla=null;cara?.dispose();cara=null;fase='';objetivo='wait'}
+   return ()=>{limpiarVideo?.();clearTimeout(transicion);detenerCharla?.();detenerCharla=null;cara?.dispose();cara=null;fase='';objetivo='wait'}
  }
  function medida(){
    const etiqueta=$('#medidaTV');
@@ -365,6 +379,10 @@ const Tele=(()=>{
    },75);
  }
  function panel(){
+   if(Oriente.activo){
+     if(conCielo())Oriente.cielo();
+     return
+   }
    const orden=conCielo()?'sky':'wait';
    if(objetivo!==orden){objetivo=orden;if(sesion)enviar(orden)}
    modal(ensayoCielo?'Constelaciones en la tele':'La tele del salón',
@@ -394,6 +412,6 @@ const Tele=(()=>{
    if(hasSave&&!g.completed)recuperar();
    portada()
  }
- return {abrir,panel,alVolver,sincronizar,conCielo,abrirPlano,prepararCarta,abrirCarta,ocultarPlano,
-   get enMensaje(){return consulta?.accion==='letter'},get conectada(){return !!sesion},get consultando(){return !!consulta}}
+ return {abrir,panel,dejarTele,alVolver,sincronizar,conCielo,abrirPlano,prepararCarta,abrirCarta,ocultarPlano,
+   get enMensaje(){return Oriente.enMensaje||consulta?.accion==='letter'},get conectada(){return !!sesion},get consultando(){return !!consulta}}
 })();

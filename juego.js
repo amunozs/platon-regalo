@@ -205,6 +205,7 @@ function go(name,despertar=false){
  const screens={reyes:()=>{cleanup=Tele.abrir()},carta,cover,explore:()=>explore(despertar),premio,balcon,vision,mascara,compra,found,vinyl,folio,tray,globo,viaje,ending,room};
  screens[name]();
  CorreoReal.escena();
+ Oriente.escena();
 }
 
 // La carta aparece al iniciar una partida por primera vez y al empezar una
@@ -408,10 +409,10 @@ function menu(){
  if(scene==='explore')Casa.stash();
  modal(test?'Partida de ensayo':'El teorema de Platón',scene==='explore'?opcionesPaseo():'',
  btn('close','Seguir')+(solucionTemporal?textbtn('resolver','Resolver al instante'):'')+
- (test&&!ensayoCielo&&!ensayoMapa&&!ensayoCorreo?'':textbtn('tele','Tele del salón'))+textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
+ (Oriente.activo||test&&!ensayoCielo&&!ensayoMapa&&!ensayoCorreo?'':textbtn('tele','Tele del salón'))+textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
 }
 function askRestart(){modal('¿Volver al principio?','<p>Se borrará el progreso de esta partida en este dispositivo.</p>',btn('new','Empezar de nuevo')+textbtn('close','Cancelar'))}
-function restart(){Disco.reiniciar();g=fresh();destinoCarta='intro';hasSave=false;
+function restart(){Oriente.reiniciar();Disco.reiniciar();g=fresh();destinoCarta='intro';hasSave=false;
  if(!test)try{localStorage.removeItem(clave);localStorage.removeItem(claveCarta)}catch{}
  go(test?'carta':'reyes')}
 document.addEventListener('click',e=>{
@@ -480,6 +481,7 @@ function probarMapa(){
  go('explore');Tele.panel()
 }
 const ensayoCast=scenePreview&&rehearsal==='libros'&&window.frameElement?.platon;
+Oriente.iniciar();
 CorreoReal.iniciar();
 if(ensayoCast){
  const css=document.createElement('style');

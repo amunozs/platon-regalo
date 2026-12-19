@@ -3076,7 +3076,7 @@ function controls(){
    document.body.classList.toggle('conPlano',!!fase);
    for(const el of bloqueables)el.inert=!!fase;
    mapa.setAttribute('aria-pressed',String(!!fase&&fase!=='cerrando'));
-   mapa.setAttribute('aria-label',fase?'Cerrar el mapa':'Ver el mapa en la tele');
+   mapa.setAttribute('aria-label',fase?'Cerrar el mapa':Oriente.activo?'Mapa de la casa':'Ver el mapa en la tele');
    if(!fase){previous=performance.now();return}
    const texto=fase==='visible'?'Mostrando el mapa en la tele':fase==='cerrando'?'Volviendo con Platón…':'Abriendo el mapa en la tele…';
    const h=aviso.querySelector('h2');

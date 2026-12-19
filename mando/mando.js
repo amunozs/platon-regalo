@@ -14,7 +14,7 @@
  };
  const avisos={
    inicio:['En espera','Espera a que empiece la exploración.'],
-   pendiente:['Pendiente','El aviso llegará cinco segundos después de enviarlo. Si Ana está en una prueba, esperará a que vuelva a explorar.'],
+   pendiente:['Pendiente','El aviso tarda 5 s y espera a que Ana vuelva a explorar. Deja el mando abierto. A partir del minuto 15, Baltasar solo lo enviará por su cuenta si lleva un minuto sin recibir respuesta.'],
    programado:['Programado','Ya puedes guardar el móvil. El juego se encarga de entregar el mensaje.'],
    espera:['En espera','El mensaje llegará cuando Ana vuelva a explorar la casa.'],
    entregado:['Entregado','Ana ya tiene el sobre. Puede abrirlo cuando quiera.'],
@@ -22,7 +22,18 @@
    disco:['Cerrado','Ana ya encontró el disco. La pista ya no hace falta.'],
    fin:['Cerrado','La partida ha terminado.']
  };
- let ctx,sesion,turno=0,confirmado=0,ultimo=0,partida='',enviando=false;
+ let ctx,sesion,turno=0,confirmado=0,ultimo=0,partida='',enviando='';
+ // Evitar que el teléfono deje de responder por el apagado automático.
+ let pantalla;
+ function mantenerPantalla(activa){
+   if(!navigator.wakeLock)return;
+   if(activa&&!document.hidden){
+     pantalla??=navigator.wakeLock.request('screen').catch(()=>null)
+   }else if(pantalla){
+     pantalla.then(bloqueo=>bloqueo?.release()).catch(()=>{});
+     pantalla=null
+   }
+ }
  function texto(nombre,valor){
    if(id(nombre).textContent!==valor)id(nombre).textContent=valor
  }
@@ -31,7 +42,8 @@
    texto('conexion',titulo);texto('ayuda',ayuda)
  }
  function esperar(titulo,ayuda){
-   partida='';enviar.disabled=recoger.disabled=true;
+   mantenerPantalla(false);
+   partida='';enviando='';enviar.disabled=recoger.disabled=true;
    texto('avisoNota','Esperando la partida…');
    texto('recoger','Nota recogida');
    for(const campo of ['estado','tiempo','disco'])texto(campo,'—');
@@ -45,7 +57,14 @@
      esperar('Tele conectada','Abre la partida en el otro móvil y conéctalo a esta tele.');return
    }
    if(m?.correo!=='estado'||!Number.isInteger(m.turno)||m.turno<=confirmado||m.turno>turno||!Object.hasOwn(avisos,m.estado))return;
-   ultimo=Date.now();confirmado=m.turno;partida=m.partida;
+   ultimo=Date.now();confirmado=m.turno;
+   if(m.sincronizado===false){
+     esperar('Sincronizando…','Comprobando la comunicación con el móvil de Ana.');
+     partida=m.partida;
+     return
+   }
+   partida=m.partida;
+   mantenerPantalla(m.estado==='pendiente');
    const [estado,ayuda]=avisos[m.estado];
    situacion(m.ensayo?'Ensayo conectado':'Partida conectada',ayuda,true);
    const segundos=m.segundos;
@@ -60,7 +79,7 @@
    enviar.disabled=m.estado!=='pendiente';
    texto('enviar',({pendiente:'Enviar mensaje de Baltasar',programado:'Envío en '+m.faltan+' s',
       inicio:'Esperando a Ana…',fin:'Partida terminada',disco:'Disco encontrado',espera:'Envío en espera'})[m.estado]||'Mensaje entregado');
-   enviando=false
+   enviando=''
  }
  function consultar(orden='consultar'){
    if(!sesion||document.hidden)return;
@@ -81,14 +100,14 @@
  }
  function desconectar(){
    sesion?.removeMessageListener(canal,recibir);
-   sesion=null;enviando=false;enviar.hidden=salir.hidden=id('balcon').hidden=true;
+   sesion=null;enviar.hidden=salir.hidden=id('balcon').hidden=true;
    conectar.hidden=conectar.disabled=false;
    esperar('Sin conexión','Cuando el juego ya se vea en la tele, elige el mismo Chromecast.')
  }
  function pedir(boton,orden,espera){
    if(!partida||boton.disabled||enviando||!sesion)return;
    // Descartar respuestas pendientes de consultas anteriores al toque.
-   confirmado=turno;enviando=enviar.disabled=recoger.disabled=true;
+   confirmado=turno;enviando=orden;enviar.disabled=recoger.disabled=true;
    texto(boton.id,espera);
    consultar(orden)
  }
@@ -105,10 +124,12 @@
  function pulso(){
    if(!sesion||document.hidden)return;
    if(Date.now()-ultimo>6500)esperar('La partida no responde','Comprueba la conexión del otro móvil. Si la tele sigue sin responder, vuelve a conectar el juego y después el mando.');
-   consultar()
+   // Reintentar una orden perdida hasta la confirmación o la pérdida del enlace.
+   // Las dos órdenes son idempotentes en el móvil de juego.
+   consultar(enviando||'consultar')
  }
  setInterval(pulso,1500);
- document.addEventListener('visibilitychange',pulso);
+ document.addEventListener('visibilitychange',()=>document.hidden?mantenerPantalla(false):pulso());
  window.addEventListener('pageshow',pulso);
  window.__onGCastApiAvailable=ok=>{
    if(ctx)return;

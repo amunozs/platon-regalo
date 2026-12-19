@@ -6,32 +6,51 @@ const CorreoReal=(()=>{
  const jugando=()=>!['cover','reyes','carta','room','ending','viaje'].includes(scene)&&!g.completed;
  const disco=()=>T.resuelto(g,'vinyl');
  const buzon=()=>g.correo??={ms:0};
- let partida,clavePartida,preaviso,anterior=performance.now();
- function estado(m){
+ const RESPALDO=15*60*1000, MARGEN=60*1000;
+ const nuevaClave=()=>crypto.getRandomValues(new Uint32Array(3)).join('-');
+ let partida,clavePartida,claveAnterior,ultimaConfirmacion,preaviso,anterior=performance.now();
+ function iniciarEnlace(b){
    if(partida!==g){
      partida=g;
-     clavePartida=crypto.getRandomValues(new Uint32Array(3)).join('-')
+     clavePartida=nuevaClave();
+     claveAnterior='';
+     // Al continuar, dar tiempo a los dos móviles para volver a la sesión.
+     ultimaConfirmacion=b.ms
    }
+ }
+ function programar(){
    const b=buzon();
-   // Conservar la elección manual al dormir el mando o recargar el juego.
-   if(!b.manual&&!disco()&&!g.completed){
-     b.manual=true;
-     if(jugando())save()
+   if(!habilitado()||!jugando()||disco()||b.entrega||b.recibido)return false;
+   b.manual=true;
+   b.entrega=Date.now()+5000;
+   save();return true
+ }
+ function recoger(){
+   if(!jugando()||!g.mensajera||g.notaRecogida)return;
+   g.notaRecogida=true;
+   if(g.page==='balcon')g.page='explore';
+   save()
+ }
+ function estado(m){
+   const b=buzon();
+   iniciarEnlace(b);
+   // El mando devuelve la clave recibida en el último estado. Solo un viaje
+   // completo renueva el plazo. Repetir una consulta antigua no lo alarga.
+   const eco=m.partida===clavePartida;
+   // Una orden puede cruzarse con la respuesta de la consulta periódica.
+   const valida=eco||!!claveAnterior&&m.partida===claveAnterior;
+   if(eco){
+     claveAnterior=clavePartida;
+     clavePartida=nuevaClave();
+     // El eco puede llegar entre dos pulsos. Contar el minuto desde el eco.
+     ultimaConfirmacion=b.ms+Math.min(performance.now()-anterior,1500)
    }
-   if(m.partida===clavePartida&&jugando()){
-     if(m.orden==='enviar'&&!disco()&&!b.entrega){
-       b.entrega=Date.now()+5000;
-       save()
-     }
-     // El hallazgo real es opcional e independiente del disco y del paso al pasillo.
-     if(m.orden==='recoger'&&g.mensajera&&!g.notaRecogida){
-       g.notaRecogida=true;
-       if(g.page==='balcon')g.page='explore';
-       save()
-     }
+   if(valida&&jugando()){
+     if(m.orden==='enviar')programar();
+     if(m.orden==='recoger')recoger()
    }
    const faltan=Math.max(0,Math.ceil((b.entrega-Date.now())/1000)||0);
-   return {partida:clavePartida,segundos:Math.floor(b.ms/1000),faltan,ensayo:test,
+   return {partida:clavePartida,sincronizado:valida,segundos:Math.floor(b.ms/1000),faltan,ensayo:test,
      nota:!m.balcon?undefined:g.notaRecogida?'recogida':!jugando()?'pausa':g.mensajera?'disponible':'pendiente',
      estado:disco()?'disco':g.completed?'fin':!jugando()?'inicio':
        b.visto?'visto':b.recibido?'entregado':faltan?'programado':b.entrega?'espera':'pendiente'}
@@ -54,12 +73,18 @@ const CorreoReal=(()=>{
    b.abierto=true;
    desplegado=0;
    save();pintar();
+   const boton=Oriente.activo?ico('play')+(b.visto?'Volver a ver':'Ver mensaje'):
+     tele+(b.visto?'Volver a ver en la tele':'Ver mensaje en la tele');
    modal(remitente,`<div class="cuerpoReal"><h3>${asunto}</h3>
      <p>Ana, llevo todo el camino con la sensación de que se me olvidaba algo.</p>
      <p>Acabo de caer.</p></div>`,
-     `<button type="button" id="verMensaje">${tele}${b.visto?'Volver a ver en la tele':'Ver mensaje en la tele'}</button>`+
+     `<button type="button" id="verMensaje">${boton}</button>`+
      btn('close','Ahora no','text'));
    $('#verMensaje').onclick=()=>{
+     if(Oriente.activo){
+       Oriente.mensaje(()=>{b.visto=true;save();pintar()});
+       return
+     }
      if(!Tele.conectada){Tele.panel();return}
      modal(remitente,`<div class="emisionReal">${tele}<p id="lecturaTV" role="status">Abriendo el mensaje…</p></div>`,btn('close','Volver a Platón'));
      const texto=$('#lecturaTV');
@@ -118,10 +143,9 @@ const CorreoReal=(()=>{
    anterior=ahora;
    if(!jugando()||document.hidden||dialog.open||Tele.consultando||advancing)return;
    const b=buzon();
+   iniciarEnlace(b);
    if(!document.body.classList.contains('despertando'))b.ms+=dt;
    if(disco())return;
-   // El respaldo solo actúa en partidas que nunca han tenido mando.
-   if(!b.manual&&!b.entrega&&b.ms>=600000)b.entrega=Date.now();
    if(scene!=='explore'||!Casa.paseando||$('.aparteGato')||$('#live.show'))return;
    // Contar sólo el tiempo visible, y no retirar la tarjeta bajo el dedo.
    if(b.recibido){
@@ -131,11 +155,13 @@ const CorreoReal=(()=>{
      }
      return
    }
-   const faltan=b.entrega?b.entrega-Date.now():b.manual?Infinity:600000-b.ms;
+   // El respaldo no queda en cola. Comprobar de nuevo al volver de una prueba
+   // para que una reconexión a tiempo conserve el control manual.
+   const faltan=b.entrega?b.entrega-Date.now():Math.max(RESPALDO,ultimaConfirmacion+MARGEN)-b.ms;
    if(faltan<=2200){
      fotoContacto??=Object.assign(new Image(),{src:perfil});
      if(preaviso!==b&&Tele.conectada){preaviso=b;Tele.prepararCarta()}
-   }
+   }else if(preaviso===b)preaviso=null;
    if(faltan<=0)entregar(b)
  }
  function escena(){
@@ -156,8 +182,11 @@ const CorreoReal=(()=>{
  }
  function iniciar(){
    if(!habilitado())return;
+   // Una partida antigua puede tener el aviso automático pendiente en un puzle.
+   const b=g.correo;
+   if(b?.entrega&&!b.recibido&&!b.manual)delete b.entrega;
    document.addEventListener('visibilitychange',pausa);
    setInterval(pulso,400)
  }
- return {habilitado,estado,escena,iniciar}
+ return {habilitado,estado,escena,iniciar,programar,recoger}
 })();

@@ -536,6 +536,7 @@ function balcon(){
      g.mensajera=true;g.palomar={numero,indice};save()
    }
    if(fase==='suelo'){
+     Oriente.balcon();
      mando('Ver la caída','play',()=>pasar('caida'));
      mando('Volver a jugar','reset',()=>{
        numero=1;indice=2;fila=null;

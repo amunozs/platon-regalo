@@ -1,7 +1,7 @@
 'use strict';
 // Plano cenital en las coordenadas del juego. El receptor sólo recibe una
 // instantánea, sin respuestas, textos del jugador ni imágenes del móvil.
-function crearPlanoTV(){
+function crearPlanoTV(contenedor=document.body){
   const capa=document.createElement('div');
   capa.id='cartaCasa';capa.hidden=true;
   const puntos={
@@ -131,7 +131,7 @@ function crearPlanoTV(){
      </g>
    </g>
   </svg>`;
-  document.body.append(capa);
+  contenedor.append(capa);
   function dibujar(mapa){
     const {x,z,estados}=mapa;
     const px=458+100*x,py=480+84*z;
@@ -195,7 +195,8 @@ function crearPlanoTV(){
     if(ultimo!==clave){dibujar(m);ultimo=clave}
     capa.hidden=false;
     clearTimeout(limite);
-    limite=setTimeout(ocultar,3100)
+    // Solo la tele necesita caducar el plano si desaparece el emisor.
+    if(contenedor===document.body)limite=setTimeout(ocultar,3100)
   }
   return {mostrar,ocultar,get visible(){return !capa.hidden}}
 }
