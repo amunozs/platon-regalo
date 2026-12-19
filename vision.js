@@ -389,6 +389,7 @@ const Aparicion=(()=>{
    const rayos=Array.from({length:76},()=>[azar(),azar(),azar()]);
    const colores=['#ffbe61','#6de9e6'],claros=['#ffefbb','#c1fff4'];
    let fondo,ancho,alto,miradaGato=0,ultimo=0;
+   const focoDeVoz=[0,0];
    function cielo(W,H){
      if(fondo&&ancho===W&&alto===H)return fondo;
      ancho=W;alto=H;
@@ -419,7 +420,8 @@ const Aparicion=(()=>{
      const postura=motion?ease(.64,2.22,union)-ease(3.21,4.36,union):0;
      const rostros=[];
      const {quien,gesto,edad}=turno??{};
-     const enfasis=turno?(motion?ease(0,.34,edad):1):0;
+     // El foco solo cambia al cambiar de personaje, incluso entre frases seguidas.
+     const relevo=motion?1-Math.exp(-16*(t-ultimo)):1;
      c.save();c.globalAlpha=1;c.globalCompositeOperation='source-over';c.drawImage(cielo(W,H),0,0,W,H);
      const {grad}=pincel(c);
      // Los haces salen del mismo punto de fuga que el reflejo del suelo.
@@ -436,8 +438,9 @@ const Aparicion=(()=>{
        const y=centro-h*.5;
        const foco=y+h*(i?.247:.188);
        rostros.push([x,foco]);
-       const voz=quien===i?enfasis:0;
-       c.save();c.globalAlpha=(.16+.84*u)*(1-.32*(enfasis-voz));
+       const voz=turno?mix(focoDeVoz[i],quien===i?1:0,relevo):0;
+       focoDeVoz[i]=voz;
+       c.save();c.globalAlpha=.16+.84*u;
        luz(c,x,foco,R*2.15,i?'#007780':'#e0641f',.76);
        c.globalCompositeOperation='lighter';
        c.save();c.translate(x,foco);
@@ -530,13 +533,25 @@ const Aparicion=(()=>{
      conjuncion(c,W,H,rostros,colores,claros,motas,union,ritmo);
      c.restore();c.restore();
      derivadas(c,...rostros[0],R,abiertos[0]);
+     // Velar la figura que escucha junto con sus rayos y su sello de acierto.
+     if(turno){
+       c.save();
+       for(const [i,voz] of focoDeVoz.entries()){
+         if(voz<.01)continue;
+         const lado=(i?-1:1)*.15*L;
+         c.globalAlpha=voz;
+         c.fillStyle=grad(cx-lado,0,cx+lado,0,'#05092000','#050920af');
+         c.fillRect(0,0,W,H)
+       }
+       c.restore()
+     }
      // Platón está de espaldas. Compensar el giro del cuerpo al cambiar de voz.
      const turn=(-.36+.11*sin(ritmo*.9))*(1-converger)+.1*converger;
      const mirarA=turno?(quien?-.60:.60)-turn:(.61*sin(t*1.18-.55)+.18)*(1-converger);
      miradaGato=mix(miradaGato,mirarA,1-Math.exp(-7*(t-ultimo)));
      ultimo=t;
      return {height:alturaGato,feet:pies,reach:postura*.87,
-       pitch:.67-.173*apertura-.126*levantar,turn,gaze:motion?miradaGato:0}
+       pitch:.67-.173*apertura-.126*levantar,turn,gaze:motion?miradaGato:turno?mirarA:0}
    }
    return pintar
  }
@@ -569,9 +584,9 @@ function vision(){
  const flecha='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
  play.innerHTML=`<section class="scene fill vision">
    <div id="immersive"></div><div class="resplandor"></div>${exitNav()}
-   <button class="vozCuadros" type="button" hidden>
+   <button class="vozCuadros" type="button" aria-live="polite" aria-atomic="true" hidden>
      <span class="firmaCuadros kicker"></span>
-     <span class="fraseCuadros" aria-live="polite" aria-atomic="true"></span>
+     <span class="fraseCuadros"></span>
      <span class="seguirCuadros" aria-hidden="true">${ico('seguir')}</span>
    </button>
    <div class="sellos" hidden>${nombres.map((name,i)=>`<form autocomplete="off">
