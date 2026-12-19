@@ -6,7 +6,7 @@ const Parrilla=(()=>{
  // Orden de salida. La presentación recorre estos cajones desde el Renault hasta la pole.
  const pilotos=[
    {sigla:'BOR',casco:0x69eb87,nombre:'Gabriel',apellido:'Bortoleto',equipo:'Audi',pais:'Brasil',bandera:'br',color:0xc2c8ce,franja:0xf53823},
-   {sigla:'COL',casco:0x78dcff,nombre:'Franco',apellido:'Colapinto',equipo:'Alpine',pais:'Argentina',bandera:'ar',color:0x1688dd,franja:0xff87c5},
+   {sigla:'ANT',casco:0xffed36,nombre:'Kimi',apellido:'Antonelli',equipo:'Mercedes',pais:'Italia',bandera:'it',color:0x89959f,franja:0x00e2c4,acento:0x00e2c4},
    {sigla:'VER',casco:0xf8eadd,nombre:'Max',apellido:'Verstappen',equipo:'Red Bull',pais:'Países Bajos',bandera:'nl',color:0x243b80,franja:0xffcc30},
    {sigla:'HAM',casco:0xffe43f,nombre:'Lewis',apellido:'Hamilton',equipo:'Ferrari',pais:'Reino Unido',bandera:'gb',color:0xe72740,franja:0xffedcd},
    {sigla:'NOR',casco:0xccfe17,nombre:'Lando',apellido:'Norris',equipo:'McLaren',pais:'Reino Unido',bandera:'gb',color:0xff8818,franja:0x222940},

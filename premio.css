@@ -156,11 +156,10 @@ body:has(.gp[data-fase=parrilla]) #dust{visibility:hidden}
 .gpPos:after{height:7px;width:32px;margin:0;background-size:8px 8px;opacity:.72}
 .gpPais{display:inline-grid;width:1.55em;height:1em;place-items:center;overflow:hidden;border-radius:1px;box-shadow:0 0 0 .6px #ffffff42;flex:none}
 .gpPais.br{background:#00984c}
-.gpPais.br:before,.gpPais.br:after,.gpPais.ar:before{content:'';grid-area:1/1}
+.gpPais.br:before,.gpPais.br:after{content:'';grid-area:1/1}
 .gpPais.br:before{background:#ffdf21;width:90%;height:88%;clip-path:polygon(0 50%,50% 0,100% 50%,50% 100%)}
-.gpPais.br:after,.gpPais.ar:before{background:#1b3c98;width:.49em;height:.49em;border-radius:50%}
-.gpPais.ar{background:linear-gradient(#75bafa 33%,white 33% 67%,#75bafa 67%)}
-.gpPais.ar:before{background:#f8ad18;width:.25em;height:.25em}
+.gpPais.br:after{background:#1b3c98;width:.49em;height:.49em;border-radius:50%}
+.gpPais.it{background:linear-gradient(90deg,#009246 33%,white 33% 67%,#ce2b37 67%)}
 .gpPais.nl{background:linear-gradient(#c12d3b 33%,white 33% 67%,#2352ad 67%)}
 .gpPais.gb{background:linear-gradient(90deg,transparent 42%,#de203b 42% 58%,transparent 58%),linear-gradient(transparent 40%,#de203b 40% 60%,transparent 60%),linear-gradient(90deg,transparent 37%,#fff 37% 63%,transparent 63%),linear-gradient(transparent 30%,white 30% 70%,transparent 70%),linear-gradient(32deg,transparent 42%,white 42% 47%,#de203b 47% 53%,white 53% 58%,transparent 58%),linear-gradient(-32deg,#153376 42%,white 42% 47%,#de203b 47% 53%,white 53% 58%,#153376 58%)}
 .gpPais.es{background:linear-gradient(#d01f32 25%,#ffd034 25% 75%,#d01f32 75%)}
@@ -231,7 +230,29 @@ body:has(.gp[data-fase=parrilla]) #dust{visibility:hidden}
  border:0;border-left:5px solid var(--equipo);border-bottom:2px solid #e5251e;
  border-radius:3px 14px 3px 3px;box-shadow:0 12px 32px #0008;
 }
-.gpFicha.pole{--brillo:#ffd66b;border-bottom-color:#ffd66b;box-shadow:0 0 22px #ffc3424a,0 12px 32px #0008}
+.gpFicha.pole{
+ --brillo:#ffd66b;border-left:0;border-bottom-color:#ffd66b;
+ background:linear-gradient(108deg,#332816,#17171c 68%);box-shadow:0 0 22px #ffc3424a,0 12px 32px #0008
+}
+.gpFicha.pole .gpPos{color:#19171b;background:linear-gradient(152deg,#fff1ad,#f7b833 70%,#ffe191);border-right:2px solid #fff3bd}
+.gpFicha.pole .gpPos:after{background:currentColor}
+.gpFicha.pole strong{font-size:clamp(23px,8.35vw,44px)}
+#gpRadio{
+ margin-top:7px;padding:10px 14px 12px;background:linear-gradient(105deg,#25262c,#101116f7);
+ border-left:4px solid #ffd66b;border-radius:2px 6px 6px 2px;box-shadow:0 6px 14px #0004;
+ font:700 clamp(13px,3.8vw,19px)/1.3 Nun,system-ui,sans-serif
+}
+#gpRadio b{display:flex;align-items:center;gap:8px;margin-bottom:4px;color:#ffd66b;font-size:.73em;letter-spacing:.13em;text-transform:uppercase}
+#gpRadio svg{width:2em}
+#gpRadio strong{color:#ffd66b;font-weight:900}
+@media(prefers-reduced-motion:no-preference){
+ .gpFicha.pole{animation:gpPole .27s cubic-bezier(.16,.84,.32,1) both}
+ .gpFicha.pole:after{content:'';position:absolute;inset:0;background:linear-gradient(112deg,transparent 34%,#ffea9c40 47%,#fff5cd70 50%,transparent 62%);animation:gpDestello .63s .13s both}
+ #gpRadio{animation:gpEntrada .19s both}
+ #gpRadio strong{display:inline-block;animation:gpPole .16s both}
+}
+@keyframes gpPole{from{opacity:0;transform:scale(1.13)}to{opacity:1;transform:scale(1)}}
+@keyframes gpDestello{from{transform:translateX(-85%)}to{transform:translateX(85%)}}
 .gpFicha.plata{--brillo:#d8e3f0;border-bottom-color:#d8e3f0;box-shadow:0 0 18px #b4c9e042,0 12px 32px #0008}
 .gpPos{align-content:center;color:var(--brillo);font:italic 950 clamp(34px,10.5vw,53px)/1 Arial,sans-serif;letter-spacing:-.06em;gap:3px}
 .gpPos span{font:800 11px/1 Nun,system-ui,sans-serif;letter-spacing:.13em}
@@ -264,6 +285,8 @@ body:has(.gp[data-fase=parrilla]) #dust{visibility:hidden}
 
 @media(orientation:landscape){
  #gpPiloto{top:57%;left:auto;right:4%;translate:none;width:min(42vw,520px)}
+ .gpFicha.pole strong{font-size:clamp(19px,3.9vw,49px)}
+ #gpRadio{position:absolute;right:calc(100% + 4vw);bottom:0;width:100%;margin:0;font-size:clamp(13px,1.9vw,20px)}
  .gpFicha strong{font-size:clamp(19px,3.25vw,52px)}
  .gpFicha small{font-size:clamp(11px,1.15vw,17px)}
  .gpPos{font-size:clamp(30px,5vw,66px)}
@@ -271,6 +294,18 @@ body:has(.gp[data-fase=parrilla]) #dust{visibility:hidden}
  .gpIdentidad{padding:clamp(8px,1.7dvh,17px) clamp(8px,1.5vw,23px)}
  .gpEquipo{font-size:clamp(10px,1vw,14px)}
  #gpOrden li{font-size:clamp(11px,1.25vw,18px);min-height:clamp(20px,3.45dvh,35px)}
+}
+@media(orientation:portrait) and (max-height:660px){
+ #gpRadio{padding:7px 10px;margin-top:5px;font-size:13px}
+}
+@media(orientation:portrait) and (max-height:520px){
+ #gpPiloto:has(.pole){top:58%}
+ .gpFicha.pole .gpIdentidad{padding-block:7px}
+}
+@media(orientation:landscape) and (max-height:350px){
+ #gpPiloto:has(.pole){top:auto;bottom:5dvh}
+ #gpRadio{padding:6px 8px;font-size:12px}
+ .gpFicha.pole strong{font-size:clamp(16px,3.9vw,38px)}
 }
 @media(min-width:1000px) and (orientation:landscape){
  #gpMarca{height:clamp(44px,6dvh,68px);width:clamp(132px,12vw,200px)}

@@ -265,7 +265,20 @@ const Circuito=(()=>{
    for(let x of [-1.71,-2.047])for(let z of [-.58,2.15])balda.cyl(x,.083,z,.055,.166,0x61352c,9);
    balda.mesh(via).scale.setScalar(K);
    const coches=[Parrilla.alonso,...Parrilla.pilotos.slice(0,-1)].map(({color,franja,casco},i)=>{
-     const obj=coche(Model,color,franja,!i,casco).mesh(raiz);
+     const modelo=coche(Model,color,franja,!i,casco);
+     if(i===1||i===2){
+       // Visera curva con borde y reflejo nítidos en el primer plano de la primera fila.
+       const vidrio=(a,y)=>modelo.vert(.173*sin(a),.652+y,.181*cos(a),
+         y>.048?0x0c1323:y>.039?0xa9d6ff:y>.012?0x335077:0x0c142a);
+       let anterior;
+       for(let j=-8;j<=8;j++){
+         const borde=[.063,.049,.043,.039,.014,-.023].map(y=>vidrio(j*.15,y));
+         if(anterior)for(let k=1;k<borde.length;k++)
+           modelo.face(anterior[k-1],anterior[k],borde[k],borde[k-1]);
+         anterior=borde
+       }
+     }
+     const obj=modelo.mesh(raiz);
      const sombra=new Model(2);
      sombra.ball(0,.039,0,1.19,.012,2.34,0x24243a,16,4);
      sombra.mesh(obj);
@@ -344,15 +357,17 @@ const Circuito=(()=>{
        const barrido=4*paso*(1-paso);
        // Rodear el Audi por el lado libre y volver hasta el Renault.
        const giro=ease(15.4,16.9,presentacion),abrir=ease(16.22,18,presentacion);
-       const angulo=coche.a+PI*giro+.084*cos(tiempo*PI/2)*(1-giro);
+       const zoom=plano.zoom??0;
+       const angulo=coche.a+PI*giro+.084*cos(tiempo*PI/2)*(1-giro)*(1-zoom);
        const distancia=5.62-.48*acercar+1.15*barrido+2.6*giro+2.45*vertical*sin(PI*giro);
        const altoCam=1.12-.32*acercar+2.1*barrido+3.1*giro;
        const origen=vec(coche.x+distancia*sin(angulo),coche.y+altoCam,coche.z+distancia*cos(angulo));
-       const blanco=vec(coche.x,coche.y+.28+.18*vertical,coche.z);
+       const blanco=vec(coche.x,coche.y+mix(.28+.18*vertical,.62,zoom),coche.z);
        ojo.lerp(origen,1-abrir);
        ojo.y+=3.8*sin(PI*abrir);
        mirar.lerp(blanco,1-abrir*abrir);
-       const frontal=360/PI*Math.atan(max(1.09,1.14/a)/3.45);
+       // Teleobjetivo sobre la maqueta sin desplazarla de su cajón.
+       const frontal=360/PI*Math.atan(max(1.09,1.14/a)/(3.45*(1+(1.45+1.05*vertical)*zoom)));
        fov=mix(frontal,fov,giro);
      }else if(parrilla>0){
        const k=ease(0,1,parrilla),cerca=sat(parrilla-1);
