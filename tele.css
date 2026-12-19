@@ -90,10 +90,8 @@
  position:absolute;inset:2px;display:grid;place-items:center;overflow:hidden;border-radius:50%;
  background:#273657;color:#ffe1a3;font:1.55rem Fra,Georgia,serif
 }
-/* El mismo fotograma completo se ve al abrir el vídeo adjunto. */
 .fotoReal:after{
- content:'';position:absolute;inset:0;background:url(baltasar.webp) 31% 12% / 265% auto no-repeat;
- filter:brightness(1.2) saturate(1.08)
+ content:'';position:absolute;inset:0;background:var(--perfil) center/cover no-repeat
 }
 .insigniaReal,.miniSobre{
  position:absolute;right:-2px;bottom:-1px;display:grid;place-items:center;
