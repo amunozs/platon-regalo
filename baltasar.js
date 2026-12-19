@@ -36,7 +36,7 @@ const CorreoReal=(()=>{
      estado:disco()?'disco':g.completed?'fin':!jugando()?'inicio':
        b.visto?'visto':b.recibido?'entregado':faltan?'programado':b.entrega?'espera':'pendiente'}
  }
- const perfil='baltasar-perfil.webp',fotograma='baltasar.webp',asunto='Se me olvidaba una cosa…';
+ const perfil='baltasar-perfil.webp?v=d8a720b6658f',fotograma='baltasar.webp',asunto='Se me olvidaba una cosa…';
  const sobre=`<svg viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
    <rect x="1.5" y="2.5" width="21" height="15" rx="3"/><path d="m2 5 9 6.2q1 .7 2 0L22 5"/></svg>`;
  const retrato=`<span class="retratoReal" aria-hidden="true"><span class="fotoReal" style="--perfil:url(${perfil})">B</span>
