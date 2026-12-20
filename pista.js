@@ -306,9 +306,39 @@ const Circuito=(()=>{
      cam.updateProjectionMatrix();cam.updateMatrixWorld();
      return {mundo,cam}
    }
+   // Las estelas comparten la profundidad de la pista. Los dos primeros
+   // cohetes enmarcan el zoom y la segunda salva se abre con el plano.
+   const bengalas=new M.Group();
+   mundo.add(bengalas);
+   let pintarFuegos,salvas,aspecto;
+   const frontal=(a,v,zoom)=>max(1.09,1.14/a)/(3.45*(1+(1.45+1.05*v)*zoom));
+   function prepararSalvas(a){
+     const v=sat((1.36-a)/.76),primero=Parrilla.cajones[0];
+     const fondo=2.46,distancia=5.14+fondo;
+     function disparo(inicio,x,y,r,color,cerca=false){
+       const alto=distancia*frontal(a,v,cerca?.70:0),ancho=alto*a;
+       const pos=punto(primero.d-fondo,primero.l+x*ancho);
+       const centro=cerca?.54:.04+.27*v;
+       return [inicio,pos.x/K,(pos.y+centro+y*alto)/K,pos.z/K,
+         r*min(ancho,alto)/K,color,pos.y/K]
+     }
+     return [
+       disparo(1.04,-.60,.45,.43,0,true),disparo(1.17,.59,.53,.46,3,true),
+       disparo(2.06,.64,.40,.42,3),disparo(2.21,-.59,.48,.46,0),
+       disparo(2.44,.05,.49+.13*v,.49,0),
+       disparo(2.61,-.77,.27,.31,1),disparo(2.69,.75,.30,.34,1)
+     ]
+   }
+   function fuegosPole(t,c,w,h){
+     if(!pintarFuegos)pintarFuegos=Fiesta.fuegos({Model,vec,sat},bengalas);
+     if(aspecto!==w/h){aspecto=w/h;salvas=prepararSalvas(aspecto)}
+     bengalas.visible=true;
+     pintarFuegos(cam,t,salvas,c,w,h)
+   }
    function vista(p,w,h,freno,reloj,parrilla=0,final=0,plano=null){
      const a=w/h,vertical=sat((1.36-a)/.76);
      const post=final>1.17;
+     bengalas.visible=false;
      via.visible=!post;
      if(post)return jugando(p,w,h,final-1.17,vertical);
      const arrastre=12*(1-Math.exp(-4.3*final));
@@ -349,15 +379,14 @@ const Circuito=(()=>{
      cam.far=14;
      if(plano){
        const i=plano.indice,r=Parrilla.cajones[i],s=Parrilla.cajones[max(0,i-1)];
-       const paso=ease(.63,1,plano.avance),tramo=mix(r.d,s.d,paso);
+       const {paso,giro,zoom}=plano,tramo=mix(r.d,s.d,paso);
        const coche=punto(tramo,mix(r.l,s.l,paso));
        // A la altura del casco, con el alerón delantero en primer plano.
        const tiempo=presentacion-4;
        const acercar=ease(0,1.3,i===0?presentacion-14:tiempo%2)*(1-paso);
        const barrido=4*paso*(1-paso);
        // Rodear el Audi por el lado libre y volver hasta el Renault.
-       const giro=ease(15.4,16.9,presentacion),abrir=ease(16.22,18,presentacion);
-       const zoom=plano.zoom??0;
+       const abrir=ease(16.22,18,presentacion);
        const angulo=coche.a+PI*giro+.084*cos(tiempo*PI/2)*(1-giro)*(1-zoom);
        const distancia=5.62-.48*acercar+1.15*barrido+2.6*giro+2.45*vertical*sin(PI*giro);
        const altoCam=1.12-.32*acercar+2.1*barrido+3.1*giro;
@@ -367,8 +396,7 @@ const Circuito=(()=>{
        ojo.y+=3.8*sin(PI*abrir);
        mirar.lerp(blanco,1-abrir*abrir);
        // Teleobjetivo sobre la maqueta sin desplazarla de su cajón.
-       const frontal=360/PI*Math.atan(max(1.09,1.14/a)/(3.45*(1+(1.45+1.05*vertical)*zoom)));
-       fov=mix(frontal,fov,giro);
+       fov=mix(360/PI*Math.atan(frontal(a,vertical,zoom)),fov,giro);
      }else if(parrilla>0){
        const k=ease(0,1,parrilla),cerca=sat(parrilla-1);
        ojo.lerp(vec(salida.x-8.8+3.9*cerca,salida.y+5.68-4.19*cerca,salida.z+6.85-4.17*cerca),k);
@@ -407,8 +435,9 @@ const Circuito=(()=>{
      centro.lerp(vec((4.324+.055*vertical)*K,.17*K,(-1.323+.068*vertical)*K),abrir);
      return enfocar(w,h,mix(48,44+14*vertical,abrir),desde,centro)
    }
-   return {vista,dispose(){
-     mundo.remove(raiz);
+   return {vista,fuegosPole,dispose(){
+     mundo.remove(raiz,bengalas);
+     bengalas.traverse(o=>o.geometry?.dispose());
      raiz.traverse(o=>o.geometry?.dispose());
      restaurar()
    }}

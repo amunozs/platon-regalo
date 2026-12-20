@@ -43,10 +43,7 @@ function premio(){
      <div class="gpTitulo"><small>Circuito de casa</small><h2>Gran Premio<br>de Vallecas</h2><b>1 vuelta</b></div>
      <div id="gpPiloto">
        <div id="gpNombre" aria-live="polite"></div>
-       <div id="gpRadio" role="status" hidden>
-         <b><svg aria-hidden="true" viewBox="0 0 28 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M2 7v2m4-5v8m4-10v12m4-8v4m4-7v10m4-8v6m4-4v2"/></svg>Dirección de carrera</b>
-         Hemos revisado el crono. <strong hidden>Funciona.</strong>
-       </div>
+       <div id="gpMejor" hidden>El mejor</div>
      </div>
    </section>
    <ol id="gpOrden" aria-label="Clasificación" hidden></ol>
@@ -260,7 +257,7 @@ function premio(){
  if(tema){tema.loop=true;tema.preload='auto'}
  let presentacion=0,anunciado=-1,orden='',directa=false;
  const emision=$('#gpEmision'),nombre=$('#gpNombre'),tabla=$('#gpOrden');
- const radio=$('#gpRadio'),respuesta=radio.querySelector('strong');
+ const rotulo=$('#gpPiloto'),mejor=$('#gpMejor');
  const color=piloto=>'#'+(piloto.acento??piloto.color).toString(16).padStart(6,'0');
  const bandera=piloto=>`<i class="gpPais ${piloto.bandera}" role="img" aria-label="${piloto.pais}"></i>`;
  const filas=Parrilla.pilotos.map((piloto,i)=>{
@@ -289,8 +286,7 @@ function premio(){
  function mostrarFila(i){
    if(i===anunciado)return;
    anunciado=i;
-   tabla.hidden=i<0;
-   if(i<0){nombre.replaceChildren();return}
+   tabla.hidden=false;
    const piloto=Parrilla.pilotos[i];
    filas.forEach((f,j)=>{
      f.hidden=motion&&j<i;f.classList.toggle('actual',j===i);
@@ -310,41 +306,29 @@ function premio(){
      tone(43,.48,.19,0,'triangle');tone(67,.42,.09)
    }else tone(55+(filas.length-1-i)*2,.24,.055)
  }
- // Una pausa antes de dar el nombre y un segundo zoom para cerciorarse.
- // Sonido, rótulos y cámara se detienen juntos si se abre el menú.
- const inicioPole=4+2*(filas.length-1),pausaPole=2.6;
- function direccionCarrera(u){
-   if(tema&&u<4.6){
-     const bajar=ease(-.52,.04,u)-ease(3.55,4.35,u);
-     nivelTema(previo*(1-.89*bajar))
-   }
-   if(u>=1.47&&radio.hidden){
-     radio.hidden=false;
-     tone(82,.095,.105);tone(87,.105,.09,.085)
-   }
-   if(u>=2.55&&respuesta.hidden){
-     respuesta.hidden=false;
-     Surco.play('miau',.94)
-   }
- }
+ const inicioPole=4+2*(filas.length-1),pausaPole=2.2;
  function presentar(dt,w,h,c){
    presentacion+=dt;
-   // Mantener el plano frontal durante la radio y retomar el giro original.
-   // Con movimiento reducido, un plano fijo de la pole y la tabla completa.
-   const pole=motion?presentacion-inicioPole:presentacion+.95;
+   // El reloj del plano se detiene durante los fuegos. La música sigue a su nivel.
+   const pole=presentacion-inicioPole;
    const t=motion?presentacion-min(pausaPole,max(0,pole-1.3)):inicioPole+1.3;
-   // La ficha y la cámara comparten el mismo cajón, desde el sexto hasta el primero.
    const turno=min(filas.length-1,max(0,(t-4)/2));
-   const indice=filas.length-1-Math.floor(turno);
-   const espera=motion&&pole>=-.34&&pole<.52;
-   nombre.hidden=espera;
-   if(espera)filas[1].classList.remove('actual');
-   else mostrarFila(t<4?-1:indice);
-   if(pole>=-.52)direccionCarrera(pole);
+   const indice=filas.length-1-Math.floor(turno),avance=turno%1;
+   // La cámara y el rótulo comparten el inicio de cada desplazamiento,
+   // incluido el último giro que devuelve la vista al Renault.
+   const paso=ease(.63,1,avance),giro=ease(15.4,16.9,t);
+   const mostrando=t>=4&&!paso&&!giro&&(indice!==0||!motion||pole>=.46);
+   rotulo.hidden=!mostrando;
+   if(mostrando){
+     mostrarFila(indice);
+     rotulo.style.opacity=1-(indice?ease(.54,.63,avance):ease(3.35,3.6,pole));
+     mejor.hidden=indice!==0||(motion&&pole<1.04)
+   }else if(anunciado>=0)filas[anunciado].classList.remove('actual');
    emision.classList.toggle('aerea',t<4);
-   emision.style.opacity=tabla.style.opacity=motion?1-ease(16.2,17.4,t):1;
-   const zoom=motion?(.31*ease(.48,.71,pole)+.69*ease(1.13,1.36,pole))*(1-ease(3.48,3.98,pole)):0;
-   const toma=circuito.vista(p,w,h,false,tiempo,0,0,{t,indice,avance:turno%1,zoom});
+   tabla.style.opacity=motion?1-ease(.48,.92,pole):1;
+   const zoom=motion?(.22*ease(.42,.64,pole)+.48*ease(.88,1.09,pole))*(1-ease(1.63,2.3,pole)):0;
+   const toma=circuito.vista(p,w,h,false,tiempo,0,0,{t,indice,paso,giro,zoom});
+   if(motion&&pole>0&&pole<4)circuito.fuegosPole(pole,c,w,h);
    if(t<4){
      // La línea crece sobre la misma curva tridimensional de la carrera.
      const v=new motor.M.Vector3(),limite=Math.floor(ease(.22,3.55,t)*(pista.eje.length-1));
@@ -380,7 +364,7 @@ function premio(){
    directa=fase==='fin';
    p=Parrilla.salida();celebracion=0;cuenta=0;luces=0;resto=0;ultimo=0;
    presentacion=0;orden='';anunciado=-1;
-   radio.hidden=respuesta.hidden=true;
+   rotulo.hidden=mejor.hidden=true;
    nombre.replaceChildren();
    panel.replaceChildren();
    if(directa){
@@ -389,7 +373,6 @@ function premio(){
    }
    else{
      tabla.hidden=true;emision.classList.toggle('aerea',motion);
-     emision.style.opacity=1;
      faseNueva('parrilla')
    }
    prepararMotor();sonidoGP()
