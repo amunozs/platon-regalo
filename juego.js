@@ -165,10 +165,28 @@ async function vigilarPantalla(){
 document.addEventListener('visibilitychange',vigilarPantalla);
 window.addEventListener('pagehide',()=>{if(scene==='explore')Casa.stash();paginaActiva=false;vigilarPantalla()});
 window.addEventListener('pageshow',()=>{paginaActiva=true;vigilarPantalla()});
+// Respetar una salida elegida en el menú durante el resto de esta visita.
+let pantallaAutomatica=true,cambiandoPantalla=false;
+const admitePantallaCompleta=()=>!!document.documentElement.requestFullscreen&&document.fullscreenEnabled!==false;
+const textoPantalla=()=>document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa';
+async function pantallaCompleta(manual=false){
+ const salir=!!document.fullscreenElement;
+ if(cambiandoPantalla||!admitePantallaCompleta())return;
+ if(!manual&&(salir||!pantallaAutomatica||navigator.userActivation?.isActive===false))return;
+ cambiandoPantalla=true;
+ try{
+   if(salir)await document.exitFullscreen();
+   else await document.documentElement.requestFullscreen({navigationUI:'hide'});
+   if(manual)pantallaAutomatica=!salir
+ }catch{
+   // La bienvenida y la partida siguen aunque Chrome rechace el cambio.
+   if(manual)toast('La pantalla completa no está disponible en este navegador.')
+ }finally{cambiandoPantalla=false}
+}
 function toolBar(){
  if(scene==='reyes'){tools.innerHTML='';return}
  if(scene==='explore'){tools.innerHTML=circle('menu','menu','Menú de la partida');return}
- tools.innerHTML=circle('audio',sound?'sound':'mute',sound?'Silenciar':'Activar sonido')+(scene==='cover'&&document.documentElement.requestFullscreen?circle('full','full',document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'):scene!=='cover'&&scene!=='room'&&scene!=='carta'&&scene!=='viaje'?circle('menu','menu','Menú de la partida'):'')
+ tools.innerHTML=circle('audio',sound?'sound':'mute',sound?'Silenciar':'Activar sonido')+(scene==='cover'&&admitePantallaCompleta()?circle('full','full',textoPantalla()):scene!=='cover'&&scene!=='room'&&scene!=='carta'&&scene!=='viaje'?circle('menu','menu','Menú de la partida'):'')
 }
 function go(name,despertar=false){
  if(name==='balcon'&&g.notaRecogida)name='explore';
@@ -399,15 +417,17 @@ function ending(){
  <div class="actions">${btn('repetirVuelo','Repetir vuelo','mini','play')}${btn('home','Portada','text')}</div></article></section>`;
  for(let i=0;i<5;i++)setTimeout(()=>{if(scene==='ending')sparks(w*(.12+Math.random()*.76),h*(.15+Math.random()*.54),32)},i*380)
 }
-function opcionesPaseo(){
- return '<div class="opcionesPaseo">'+
+function opcionesPartida(){
+ const paseo=scene==='explore'?
    btn('vistaAlta',Casa.cenital?'Volver a Platón':'Ver desde arriba','mini','eye')+
    btn('modoCamara',Casa.automatica?'Usar cámara libre':'Usar cámara automática','mini','reset')+
-   btn('audio',sound?'Silenciar':'Activar sonido','mini',sound?'sound':'mute')+'</div>'
+   btn('audio',sound?'Silenciar':'Activar sonido','mini',sound?'sound':'mute'):'';
+ const pantalla=admitePantallaCompleta()?btn('full',textoPantalla(),'mini','full'):'';
+ return paseo||pantalla?'<div class="opcionesPaseo">'+paseo+pantalla+'</div>':''
 }
 function menu(){
  if(scene==='explore')Casa.stash();
- modal(test?'Partida de ensayo':'El teorema de Platón',scene==='explore'?opcionesPaseo():'',
+ modal(test?'Partida de ensayo':'El teorema de Platón',opcionesPartida(),
  btn('close','Seguir')+(solucionTemporal?textbtn('resolver','Resolver al instante'):'')+
  (Oriente.activo||test&&!ensayoCielo&&!ensayoMapa&&!ensayoCorreo?'':textbtn('tele','Tele del salón'))+textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
 }
@@ -433,7 +453,7 @@ document.addEventListener('click',e=>{
      b.innerHTML=ico(sound?'sound':'mute')+(sound?'Silenciar':'Activar sonido')
    }
   },
-  full(){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('La pantalla completa no está disponible en este navegador.'))},
+  full(){pantallaCompleta(true)},
   start(){if(scenePreview&&!ensayoCarta){
     if(rehearsal==='florencia'){go('viaje');return}
     Disco.reiniciar();g=fresh();T.prepare(g);
@@ -450,7 +470,12 @@ document.addEventListener('click',e=>{
     if(rehearsal==='mirada'){
       g.avatar={...Palomar.punto};g.mensajera=true;go('balcon');return
     }
-    g.avatar={...ensayos[rehearsal]};go('explore')}else go(hasSave?g.page:'intro')},
+    g.avatar={...ensayos[rehearsal]};go('explore')
+   }else{
+    pantallaCompleta();
+    go(hasSave?g.page:'intro')
+   }
+  },
   pet(){Casa.caress();sparks(e.clientX,e.clientY);toast('Platón ronronea. El universo sigue en orden.')},
   menu,close:()=>dialog.close(),home:()=>go('cover'),restart:askRestart,new:restart,
   book:()=>go('tray'),
@@ -459,7 +484,11 @@ document.addEventListener('click',e=>{
  };
  actions[a]?.()
 });
-document.addEventListener('fullscreenchange',toolBar);
+document.addEventListener('fullscreenchange',()=>{
+ if(scene==='cover')toolBar();
+ const boton=dialog.querySelector('[data-a="full"]');
+ if(boton)boton.innerHTML=ico('full')+textoPantalla()
+});
 const ensayoAviso=ensayoCorreo&&new URLSearchParams(location.search).has('aviso');
 function probarCorreo(){
  // Ver la llegada en el móvil sin mando ni tele. El toque inicial habilita el sonido.

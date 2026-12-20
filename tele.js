@@ -308,6 +308,7 @@ const Tele=(()=>{
    $('#narizTV').onclick=()=>{
      if(fase!=='nariz')return;
      fase='salto';init();cara?.tap();enviar('tap');Surco.play('miau',.9);
+     pantallaCompleta();
      $('#narizTV').hidden=true;
      transicion=setTimeout(()=>{
        fase='charla';enviar('phone');
@@ -346,7 +347,8 @@ const Tele=(()=>{
      $('#conectarTV').onclick=()=>{
        if(fase!=='sobre')return;
        fase='video';init();Surco.load('miau');
-       limpiarVideo=Oriente.bienvenida(()=>{fase='nariz';mostrarCara()})
+       limpiarVideo=Oriente.bienvenida(()=>{fase='nariz';mostrarCara()});
+       pantallaCompleta()
      }
    }else{
      $('#conectarTV').onclick=()=>{
@@ -356,7 +358,11 @@ const Tele=(()=>{
        }
        const sello=$('.sobreTV .lacre').getBoundingClientRect();
        sparks(sello.left+sello.width/2,sello.top+sello.height/2,24);
-       init();Surco.load('miau');conectar('film')
+       init();Surco.load('miau');
+       // El selector tiene prioridad. Si el gesto caduca, queda el toque en la nariz.
+       conectar('film').then(()=>{
+         if(sesion&&(fase==='envio'||fase==='video'))pantallaCompleta()
+       })
      };
      $('#salirTV').onclick=desconectar;
      if(hasSave)$('#omitirTV').onclick=()=>{desconectar();go('cover')};
