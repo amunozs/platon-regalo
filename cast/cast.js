@@ -3,7 +3,7 @@
 // Esta página nunca inicia el juego ni abre su partida.
 const $ = id => document.getElementById(id);
 const clips = [
-  { title: 'Los Reyes', src: 'reyes.mp4?v=a4836f7f3f01', duration: 66 },
+  { title: 'Los Reyes', src: 'reyes.mp4?v=c7cf2383728b', duration: 78.5 },
   { title: 'Amanecer', src: 'amanecer.mp4', duration: 10 }
 ];
 const loopClip = {title:'Platón', src:'espera.mp4', duration:24};

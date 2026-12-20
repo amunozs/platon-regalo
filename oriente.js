@@ -130,7 +130,7 @@ const Oriente=(()=>{
    }
    function cargar(){
      carta.hidden=true;video.hidden=espera.hidden=false;
-     ultimo=0;video.src=correo?'cast/baltasar.mp4?v=b86b17eb3c98':'cast/reyes.mp4?v=a4836f7f3f01';
+     ultimo=0;video.src=correo?'cast/baltasar.mp4?v=b86b17eb3c98':'cast/reyes.mp4?v=c7cf2383728b';
      continuar()
    }
    function visibilidad(){if(document.hidden){video.pause();pausar()}}
