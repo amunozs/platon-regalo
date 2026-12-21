@@ -24,7 +24,7 @@ Para reimprimir una pieza, usa el archivo de la fila correspondiente.
 | Folio 1 | [Carta de Reyes](Carta-de-Reyes.pdf) con el QR del [juego](https://amunozs.github.io/platon-regalo/) |
 | Folios 2 y 3 | [Los Gatarrakos](Los-Gatarrakos.pdf) con las carátulas en la primera página y el disco en la segunda |
 | Folio 4 | [Informe pericial de Melchor](Tarjeta-de-la-biblioteca.pdf) |
-| Folio 5 | [La mensajera y los recortables](La_mensajera.pdf) con la etiqueta del sobre, la nota, el QR de repuesto, la tira, el marcapáginas y la etiqueta de 11 mm del coche |
+| Folio 5 | [La mensajera y los recortables](La_mensajera.pdf) con la etiqueta del sobre, las dos notas, el QR de repuesto, la tira, el marcapáginas y la etiqueta de 11 mm del coche |
 | Cartulina | [Las constelaciones](Cartulinas-de-Platon.pdf) con dos tarjetas de 12 × 12 cm |
 
 En las constelaciones, vacía solo el blanco de las cuatro insignias azules y los ocho octágonos de la crema. Conserva las cintas numeradas.
