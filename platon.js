@@ -2,14 +2,11 @@
 // El primer toque es la nariz. El resto de la conversación lo marca Ana.
 const Platon=(()=>{
  const frases=[
-   ['¿En serio me acabas de tocar la nariz?', 'duda'],
+   ['¡Eh, no me toques la nariz!', 'duda'],
    ['En fin… Buenos días, Ana.', 'saludo'],
    ['Los Reyes me han pedido que te ayude a encontrar tu regalo.', 'atento'],
    ['He aceptado a cambio de una cantidad razonable de Dreamies.', 'premio'],
-   ['Pero tenemos un pequeño problema.', 'duda'],
-   ['Para resolver algunas de las pruebas, vas a tener que ver el mundo como lo veo yo.', 'cerca'],
-   ['Y tú eres demasiado alta.', 'alto'],
-   ['Así que… bienvenida a mi mundo.', 'bienvenida']
+   ['Venga, vamos con ello, que tengo cosas que hacer.', 'bienvenida']
  ];
  function charla(zona,cara,fin){
    const bocadillo=document.createElement('button');
