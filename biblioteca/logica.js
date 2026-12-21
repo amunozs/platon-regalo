@@ -22,7 +22,7 @@ const Biblioteca=(()=>{
       line:'Eran las tres y cuarto cuando oí caer el libro. Yo le perdono.',
       test:(_,time)=>hours[time]==='03:15'},
      {name:'Mask of Fear',short:'Mask of Fear',icon:'ghost',
-      line:'¿Me prometes que no vas a decirle que he hablado? Vi el lomo al caer. Era blanco. Lo juro.',
+      line:'Vi el lomo al caer. Era blanco. Lo juro.',
       test:book=>colors[book]==='marfil'},
      {name:'La paloma del balcón',short:'Paloma',icon:'dove',
       line:'Desde la balda de abajo me miró y se relamió. El libro cayó después, en otro salto.',

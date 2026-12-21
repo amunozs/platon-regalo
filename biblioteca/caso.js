@@ -65,12 +65,13 @@ function abrirCaso(root,host,partida){
   save();
  }
  function rules(start=false){
-  const intro=`<p>Ana, todavía te queda el regalo más importante. Para encontrarlo, necesitamos que nos ayudes a resolver un misterio.</p>
-  <p>Esta madrugada, Platón tiró un libro de la estantería. Cuando volvimos al salón, los nueve estaban en su sitio.</p>
-  <p>Melchor ha tomado declaración a tres cuadros${hard?' y a una paloma':''}. Encontrarás su informe en el carro. Platón ha añadido una nota.</p>
+  const intro=`<p>Ana, ¿me echas una mano? Esta madrugada Platón tiró un libro de la estantería. Gaspar, por encubrir al gato, volvió a dejarlo en su sitio.</p>
+  <p>¿Y sabes qué me ha contestado cuando le he preguntado cuál era? «¿Qué libro?»</p>
+  <p>Tenemos que averiguarlo, Ana. En ese libro está la pista para encontrar tu regalo más importante.</p>
+  <p>Te he dejado mi informe en el carro. Platón ha querido añadir una nota.</p>
   <blockquote>«Técnicamente, lo tiró la gravedad.${hard?' Y esa paloma me tiene manía.':''}»</blockquote>
-  <div class="tip">Solo uno de los testigos miente. ¿Quién es? ¿Qué libro cayó y a qué hora?</div>`;
-  drawDialog(title,intro+btn('begin',start?'Investigar':'Continuar','primary wide'),'Un encargo de los Reyes')
+  <div class="tip">De los ${hard?'cuatro':'tres'} testigos, solo uno miente. ¿Quién es? ¿Qué libro cayó y a qué hora?</div>`;
+  drawDialog(title,intro+btn('begin',start?'Investigar':'Continuar','primary wide'),'Un mensaje de Melchor')
  }
  const hints=hard?[
   'Las dos huellas solo te permiten ordenar dos saltos. El de abajo podría ir antes de los dos, entre ellos o después. Prueba a escribir los tres órdenes posibles.',
@@ -145,12 +146,12 @@ function abrirCaso(root,host,partida){
   <div class="hours">${Hours.map(h=>`<b>${h}</b>`).join('')}</div>
   </article>
   <article class="sheet prints milk"><h3>${paw}La pata de leche</h3>
-  <p>Platón metió la pata en el cuenco de leche de los camellos. Con cada salto dejó menos leche.${hard?' Un coletazo borró la huella de abajo.':''}</p>
+  <p>Platón metió la pata en la leche de los camellos y dejó una huella en cada balda de la estantería. Con cada salto dejó menos leche.</p>
   <div class="stamps">
-   <span class="stamp">${paw}Arriba<small>Más leche</small></span>
-   <span class="stamp">${paw}Centro<small>Menos leche</small></span>
-   ${hard?`<span class="stamp swept"><svg class="paw" viewBox="0 0 52 50" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path stroke-width="4" d="M7 18Q24 19 39 10M5 26Q25 25 46 17M10 31Q25 29 40 24M16 37L34 32"/><path stroke-width="2" d="M7 12L25 9M6 38l4-1M29 40l13-4"/></svg>Abajo<small>Borrada</small></span>`:`<span class="stamp">${paw}Abajo<small>Intermedia</small></span>`}
-  </div>${hard?'<p class="comparison">Solo se pueden comparar las huellas de arriba y del centro.</p>':''}</article>
+   <span class="stamp">${paw}Balda de arriba<small>Más leche</small></span>
+   <span class="stamp">${paw}Balda del medio<small>Menos leche</small></span>
+   ${hard?`<span class="stamp swept"><svg class="paw" viewBox="0 0 52 50" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path stroke-width="4" d="M7 18Q24 19 39 10M5 26Q25 25 46 17M10 31Q25 29 40 24M16 37L34 32"/><path stroke-width="2" d="M7 12L25 9M6 38l4-1M29 40l13-4"/></svg>Balda de abajo<small>Huella borrada</small></span>`:`<span class="stamp">${paw}Balda de abajo<small>Cantidad intermedia</small></span>`}
+  </div>${hard?'<p class="comparison">Un coletazo borró la huella de abajo. Solo se pueden comparar las otras dos.</p>':''}</article>
   ${btn('report',`<span class="reportHead">${insurer}</span><span class="reportName">Informe pericial</span><span class="reportLink">Leer informe <span aria-hidden="true">→</span></span>`,'reportCard')}</div>`;
  }
  const claimData={

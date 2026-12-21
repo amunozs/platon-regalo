@@ -89,11 +89,18 @@ blockquote{font:700 1.48rem/1.09 Note,cursive;color:#823d28;transform:rotate(-1d
 .sheet{padding:15px 19px 16px}.sheet h3,.voice h3{display:flex;gap:9px;align-items:center;font-size:1.5rem}
 .sheet h3{color:#62351e}.sheet h3 .icon,.sheet h3 .paw{width:21px;height:21px}
 .sheet p{font-size:1rem;line-height:1.31;margin-top:6px}
-.hours,.stamps{display:flex;align-items:center;justify-content:space-evenly;gap:9px;margin:9px 0 3px}
+.hours{display:flex;align-items:center;justify-content:space-evenly;gap:9px;margin:9px 0 3px}
 .hours b{color:#613220;background:#ae6d2d1f;font:700 1.125rem monospace;padding:3px 10px;border-radius:5px}
-.stamp{display:grid;justify-items:center;flex:1;font-weight:700;font-size:.925rem}
-.stamp small{font-weight:400;font-size:.8125rem}
-.stamp .paw{height:42px;width:42px;color:#0b1c34;margin-bottom:3px;transform:rotate(-13deg)}
+/* Las tres huellas se leen de arriba abajo, igual que las baldas de la foto. */
+.stamps{margin-top:9px}
+.stamp{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;min-height:42px;font-weight:700;font-size:.95rem;line-height:1.15}
+.stamp+.stamp{border-top:1px solid #86512738}
+.stamp small{font-weight:400;font-size:.875rem;text-align:right;color:#5a341e}
+.stamp .paw{height:33px;width:33px;transform:rotate(-13deg)}
+@media(max-width:390px){
+ .stamp{grid-template-columns:31px 1fr minmax(0,39%);gap:6px;font-size:.9rem}
+ .stamp .paw{height:30px;width:30px}
+}
 .stamp:nth-child(2) .paw{opacity:.22;transform:rotate(15deg)}.stamp:nth-child(3) .paw{opacity:.56;transform:rotate(35deg)}
 .testimony>p{text-align:center;text-wrap:balance;padding:0 12px;font-size:1rem}
 .testimony>p b{color:var(--gold)}
@@ -257,15 +264,29 @@ fieldset{border:0;margin:13px 0 0;padding:0}legend{font-weight:700;font-size:1re
 }
 /* Un borde de sombra distingue las huellas de leche del papel crema. */
 .milk h3 .paw{color:#75472c;transform:rotate(-12deg)}
-.milk .stamps{gap:0;padding-top:3px}
 .balcony .prints.milk .stamp .paw{
- margin-bottom:7px;color:#fffef9;
+ color:#fffef9;
  filter:drop-shadow(0 1px 1px #425773b8);
 }
 .milk .stamp:not(.swept) .paw{stroke:#74879d;stroke-width:1.55;paint-order:stroke fill}
 .balcony .prints.milk .stamp.swept .paw{color:#6b7e90;filter:none}
-.milk .stamp small{white-space:nowrap}
 
 .balcony.easy .prints .stamp:nth-child(2) .paw{opacity:.3}
 .balcony.easy .prints .stamp:nth-child(3) .paw{opacity:.65}
-.balcony .stamp small{font-size:clamp(.73rem,3.55vw,.84rem)}
+@media(max-height:865px){
+ .investigation .stamp{min-height:38px}
+ .investigation .stamp .paw{width:30px;height:30px}
+ .investigation .evidence{gap:8px}
+ .investigation .sheet{padding:12px 15px}
+ .investigation .reportCard{padding-block:10px;row-gap:7px}
+}
+@media(max-height:800px){
+ .investigation .stamp{min-height:35px}
+ .investigation .stamp .paw{width:28px;height:28px}
+ .investigation .sheet{padding:10px 14px}
+ .investigation .sheet p{margin-top:4px;line-height:1.24}
+ .investigation .stamps,.investigation .hours{margin-top:5px}
+ .investigation .reportCard{padding-block:8px;row-gap:5px}
+ .investigation .reportHead{padding-bottom:4px}
+ .investigation .reportHead svg{width:31px;height:31px}
+}
