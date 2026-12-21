@@ -1551,7 +1551,7 @@ const escalaPlaton=.85, radioPaso=.114*escalaPlaton;
 let avisoSalida=null,retenido=false;
 function detenerSalida(){
  const s=state;
- s.vx=s.vz=0;focus=intentoSalto=null;
+ s.vx=s.vz=0;focus=null;
  if(retenido)return;
  retenido=true;
  if(avisoSalida)return;
@@ -1635,12 +1635,10 @@ function walk(dx,dz){
  if(borde>.18||abs(centro)<.04||centro*resto<0||abs(resto)>=frente*.61)return;
  avanzarEje(eje,Math.sign(centro)*(frente*.61-abs(resto))*ease(.18,.06,borde))
 }
-let intentoSalto=null,fallosSalto=0,ultimoFallo=-Infinity;
 function jump(){
  if(retenido||!enabled||mode!=='play'||dialog.open||guiding||advancing)return;
  const s=state;
  if(!s.ground&&!(roaming&&s.vy<.8&&s.y<1.38))return;
- if(s.ground)intentoSalto={x:s.x,y:s.y,z:s.z};
  if(!despertar){estanteria?.salto(s);anexo.coleccion.salto(s)}
  s.vy=4.47;s.ground=false;landing=0;tone(71,.245,.09);tone(78,.28,.05,.079);
  const choose=anchors.map(id=>sites[id]).filter(([x,y,z])=>y>s.y+.08&&hypot(x-s.x,z-s.z)<1.29).sort(([x,y,z],[a,b,c])=>hypot(x-s.x,z-s.z)-hypot(a-s.x,c-s.z))[0];
@@ -1720,15 +1718,6 @@ function movement(dt){
  let ground=floorAt(s.x,max(last,s.y),s.z,.064);
  if(s.vy<=0&&s.y<=ground){
   if(!s.ground&&s.vy< -1.5){landing=1;tone(42,.16,.122);tone(52,.09,.078,.042)}
-  if(intentoSalto&&!s.ground){
-    const desde=intentoSalto;
-    if(ground<=desde.y+.06&&(focus||hypot(s.x-desde.x,s.z-desde.z)<.64)){
-      fallosSalto=clock-ultimoFallo<9?fallosSalto+1:1;
-      ultimoFallo=clock;
-      if(fallosSalto===3)Platon.comentar('salto')
-    }else fallosSalto=0;
-    intentoSalto=null
-  }
   s.y=ground;s.vy=0;s.ground=true;focus=null
  }else s.ground=false;
  if(s.y>2.32){s.y=2.32;s.vy=min(0,s.vy)}
@@ -3184,7 +3173,6 @@ function start(kind,num=0,desdeArriba=false){
    focoDisco=Noche.station(state.x,state.z)==='vinyl'&&roaming?ease(.54,.91,cos(state.yaw))*ease(4.79,4.35,state.x):0;
    focoArte=Noche.station(state.x,state.z)==='vision'&&roaming?ease(.6,.95,-sin(state.yaw)):0;
    despertar=num==='despertar'||num==='sofa';tiempoOjos=0;
-   intentoSalto=null;fallosSalto=0;
    chaseY=state.y;if(!tele&&!despertar)controls();
 
  }

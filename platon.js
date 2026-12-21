@@ -55,7 +55,6 @@ const Platon=(()=>{
 
  // Apartes breves, una sola vez por partida. Nunca interceptan el mando.
  const comentarios={
-   salto:'Normalmente esto me sale a la primera.',
    palomas:'Silencio. Estoy trabajando.',
    victoria:'Enhorabuena. Supongo.',
    disco:'Por fin algo de cultura en esta casa.'
