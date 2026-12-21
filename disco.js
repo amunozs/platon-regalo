@@ -9,40 +9,49 @@ const CaraA={
     {title:'Arañazos en el sofá',recordings:[{src:'audio/gatarrakos/gomaespuma_en_el_sal_n.mp3'}]}
   ]
 };
+// Para versiones anteriores se conserva audio/maullidos.mp3, recortado, filtrado
+// y normalizado a partir de Felis silvestris catus meows, de Tobias Puderer.
+// https://commons.wikimedia.org/wiki/File:Felis_silvestris_catus_meows.ogg
+// Esa adaptación mantiene su licencia CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/
 const Surco=(()=>{
- // Felis silvestris catus meows, Tobias Puderer. Recortes, filtro y normalización.
- // https://commons.wikimedia.org/wiki/File:Felis_silvestris_catus_meows.ogg
- // Audio adaptado bajo CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/
- const voces='audio/maullidos.mp3';
- let anterior=-1,vozActiva=null;
+ // Una toma de Platón por archivo. Cada ronda usa todas las que hayan cargado.
+ const voces=['audio/platon-1.mp3','audio/platon-2.mp3','audio/platon-3.mp3'];
+ const buffers=new Map(),pending=new Map(),sources=new Set();
  const turnos=[];
+ let anterior,vozActiva=null,generation=0;
  function siguienteVoz(){
   if(!turnos.length){
-   turnos.push(0,1,2,3,4);
-   for(let i=4;i>0;i--){
+   turnos.push(...voces.filter(ruta=>buffers.has(ruta)));
+   const ultimo=turnos.length-1;
+   for(let i=ultimo;i>0;i--){
     const j=Math.floor(Math.random()*(i+1));
     [turnos[i],turnos[j]]=[turnos[j],turnos[i]];
    }
-   if(turnos[4]===anterior)[turnos[4],turnos[0]]=[turnos[0],turnos[4]];
+   if(ultimo>0&&turnos[ultimo]===anterior)[turnos[ultimo],turnos[0]]=[turnos[0],turnos[ultimo]];
   }
   anterior=turnos.pop();
-  return anterior;
+  return buffers.get(anterior)
  }
- const buffers=new Map(),pending=new Map(),sources=new Set();
- const names=['miau','cascabeles'];
- let generation=0;
+ function cargar(ruta){
+  if(buffers.has(ruta))return Promise.resolve(buffers.get(ruta));
+  if(!pending.has(ruta)){
+   const task=fetch(ruta).then(res=>{if(!res.ok)throw Error(ruta);return res.arrayBuffer()})
+    .then(data=>audio.decodeAudioData(data)).then(value=>{buffers.set(ruta,value);return value})
+    .finally(()=>pending.delete(ruta));
+   pending.set(ruta,task)
+  }
+  return pending.get(ruta)
+ }
  function load(id){
   if(!audio)return Promise.resolve(null);
-  if(buffers.has(id))return Promise.resolve(buffers.get(id));
-  if(!pending.has(id)){
-   const task=fetch(id==='miau'?voces:'audio/'+id+'.wav').then(res=>{if(!res.ok)throw Error(id);return res.arrayBuffer()})
-    .then(data=>audio.decodeAudioData(data)).then(value=>{buffers.set(id,value);return value})
-    .catch(()=>null).finally(()=>pending.delete(id));
-   pending.set(id,task)
-  }
-  return pending.get(id)
+  // El primer toque no tiene que esperar a la descarga de todas las tomas.
+  if(id==='miau')return Promise.any(voces.map(cargar)).catch(()=>null);
+  return cargar('audio/'+id+'.wav').catch(()=>null)
  }
- function warm(){if(audio)names.forEach(load)}
+ function ready(id){
+  return id==='miau'?voces.some(ruta=>buffers.has(ruta)):buffers.has('audio/'+id+'.wav')
+ }
+ function warm(){if(audio){load('miau');load('cascabeles')}}
  function stop(){vozActiva=null;generation++;for(let node of sources){try{node.stop()}catch{}}sources.clear()}
  function play(id,level=1,timeout=0){
   if(!audio||!sound)return;
@@ -50,7 +59,8 @@ const Surco=(()=>{
   const use=buffer=>{
    if(!buffer||generation!==gen||!sound)return;
    const node=audio.createBufferSource(),gain=audio.createGain();
-   node.buffer=buffer;gain.gain.value=level;node.connect(gain);gain.connect(master);
+   node.buffer=id==='miau'?siguienteVoz():buffer;
+   gain.gain.value=level;node.connect(gain);gain.connect(master);
    sources.add(node);node.onended=()=>{sources.delete(node);node.disconnect();gain.disconnect()};
    const inicio=audio.currentTime+timeout;
    if(id==='miau'){
@@ -58,13 +68,13 @@ const Surco=(()=>{
      vozActiva.gain.gain.setTargetAtTime(0,inicio,.006);
      vozActiva.node.stop(inicio+.03);
     }
-    vozActiva={node,gain,fin:inicio+1.45};
-    node.start(inicio,siguienteVoz()*1.5,1.45);
-   }else node.start(inicio)
+    vozActiva={node,gain,fin:inicio+node.buffer.duration};
+   }
+   node.start(inicio)
   };
-  if(buffers.has(id))use(buffers.get(id));else load(id).then(use)
+  load(id).then(use)
  }
- return {load,warm,stop,play,ready:id=>buffers.has(id)}
+ return {load,warm,stop,play,ready}
 })();
 
 

@@ -15,7 +15,7 @@
     receta:['Del sobre de Reyes','Cartulina crema'],
     juntas:['Las dos cartulinas','El orden de las estrellas']
   };
-  const sonido=new Audio('../audio/miau.wav');
+  const sonido=new Audio('../audio/platon-2.mp3');
   let audio,bus,silencio=false;
 
   function activarAudio(){

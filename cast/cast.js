@@ -100,13 +100,11 @@ function updateClock() {
 setInterval(updateClock, 500);
 
 // Desbloquear el audio con el mismo toque que abre Cast, sin retrasar el selector.
-// Primera muestra de ../audio/maullidos.mp3, Tobias Puderer, CC BY-SA 3.0.
-// Origen y modificaciones en ../disco.js.
 function prepareAudio() {
   try {
     if (!audio) audio = new AudioContext();
     audio.resume().catch(()=>log('Audio del móvil bloqueado'));
-    if (!meow) meow = fetch('../audio/maullidos.mp3').then(r=>r.arrayBuffer())
+    if (!meow) meow = fetch('../audio/platon-1.mp3').then(r=>r.arrayBuffer())
       .then(data=>audio.decodeAudioData(data)).catch(()=>{ log('Maullido no disponible'); return null; });
   } catch { log('Sin audio en el móvil'); }
 }
@@ -117,7 +115,7 @@ async function greet() {
   const source = audio.createBufferSource();
   source.buffer = buffer;
   source.connect(audio.destination);
-  source.start(0,0,1.45);
+  source.start();
 }
 async function keepAwake() {
   if (document.hidden || !session || wake) return;
