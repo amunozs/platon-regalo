@@ -7,6 +7,17 @@ const cielo=document.getElementById('noche');
 const postal=document.getElementById('postal');
 let tapiz,ambiente,planoCasa;
 const arranque=performance.now();
+// Preparar la casa y sus fuentes en un rato libre. Si llega antes la
+// primera orden, se utiliza la misma ruta sin esperar al temporizador.
+function prepararPlano(){
+  if(planoCasa||typeof crearPlanoTV!=='function')return;
+  planoCasa=crearPlanoTV();
+  const capa=document.getElementById('cartaCasa');
+  const izquierda=document.createElement('div'),derecha=document.createElement('div');
+  derecha.append(capa.firstElementChild);
+  izquierda.append(derecha);
+  capa.append(izquierda)
+}
 function reply(id,seq){
   if(!receiver)return;
   const now=performance.now();
@@ -55,7 +66,7 @@ function receive(event){
     if(m.action==='map')CorreoTV.ocultar();
     if(m.action==='map'&&!cielo.hidden&&typeof crearPlanoTV==='function'){
       try{
-        if(!planoCasa)planoCasa=crearPlanoTV();
+        prepararPlano();
         planoCasa.mostrar(m.mapa)
       }catch{planoCasa?.ocultar()}
     }else planoCasa?.ocultar();
@@ -98,7 +109,7 @@ function receive(event){
     }
     // El receptor y el puzle funcionan aunque no se cargue la animación.
     if(postal.hidden){
-      if(!ambiente&&typeof crearAmbienteTV==='function')ambiente=crearAmbienteTV();
+      if(!ambiente&&typeof crearAmbienteTV==='function')ambiente=crearAmbienteTV(()=>planoCasa?.visible);
       ambiente?.mostrar(tapiz?.activo?tapiz.lado:0)
     }
     if(m.action==='star'){
@@ -140,4 +151,6 @@ try{
   options.disableIdleTimeout=true;
   options.customNamespaces={[channel]:cast.framework.system.MessageType.JSON};
   receiver.start(options);
+  if(window.requestIdleCallback)requestIdleCallback(prepararPlano,{timeout:2500});
+  else setTimeout(prepararPlano,600);
 }catch(e){info.textContent='Error de Cast · '+e.message}

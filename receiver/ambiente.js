@@ -1,12 +1,12 @@
 'use strict';
 // El cielo y el paisaje comparten un reloj. El puzle conserva su propio lienzo.
-function crearAmbienteTV(){
+function crearAmbienteTV(cubierto=()=>false){
   const cielo=document.getElementById('estelas'),arena=document.getElementById('viento');
   const c=cielo.getContext('2d'),d=arena.getContext('2d');
   if(!c||!d)return {mostrar(){},ocultar(){},telefono(){}};
   const {min,max,sin,PI}=Math,quieto=matchMedia('(prefers-reduced-motion: reduce)');
   let encendido=false,raf=0,previo=-Infinity,alto=0,lado=0;
-  let ultimoCielo=-Infinity;
+  let ultimoCielo=-Infinity,pausa=null,desfase=0;
   const limitar=n=>min(1,max(0,n));
   let semilla=531;
   const azar=()=>((semilla=Math.imul(1664525,semilla)+1013904223>>>0)/4294967296);
@@ -94,10 +94,10 @@ function crearAmbienteTV(){
     }
     if(quieto.matches&&encendido)pintar(0)
   }
-  function caravana(t){
+  function caravana(t,reloj){
     if(!viaje)return;
     d.clearRect(0,0,440,150);
-    const gesto=quieto.matches?0:limitar(min(t-desde,hasta-t)/.95);
+    const gesto=quieto.matches?0:limitar(min(reloj-desde,hasta-reloj)/.95);
     viaje.pintar(t,gesto*gesto*(3-2*gesto));
     if(!fondo.hidden)fondo.hidden=true;
     // Una ráfaga de arena dorada recorre la cresta de la duna.
@@ -110,7 +110,8 @@ function crearAmbienteTV(){
     }
     d.globalAlpha=1
   }
-  function pintar(t,forzar=false){
+  function pintar(reloj,forzar=false){
+    const t=quieto.matches?0:(pausa??reloj)-desfase;
     const r=lado/2000+.022,h=247.5;
     // El brillo varía lentamente. Durante el paso de la estrella fugaz
     // el cielo recupera la frecuencia de la caravana, incluida la salida.
@@ -119,15 +120,22 @@ function crearAmbienteTV(){
       firmamento(t,r);
       if(lado)c.clearRect(cielo.width/2-alto*r,alto*(.36-r),2*r*alto,2*r*alto)
     }
-    caravana(t);
+    caravana(t,reloj);
     // Dejar libres el cuadrado de las cartulinas y las marcas de ajuste.
     if(lado)d.clearRect(220-h*r,150-h*(.65+r),2*r*h,2*r*h)
   }
   function paso(ahora){
+    raf=requestAnimationFrame(paso);
+    // Bajo el mapa se conserva el último fotograma. Reanudar en la
+    // misma duna incluso si el plano caduca al perder el móvil.
+    if(cubierto()){
+      if(pausa===null)pausa=previo/1000;
+      return
+    }
+    if(pausa!==null){desfase+=ahora/1000-pausa;pausa=null}
     // A 30 Hz un umbral de 48 ms descartaba uno de cada dos fotogramas.
     // Tolerar pequeñas variaciones del refresco sin doblar el trabajo a 60 Hz.
     if(ahora-previo>=1000/30-5){previo=ahora;pintar(ahora/1000)}
-    raf=requestAnimationFrame(paso)
   }
   function reiniciar(){
     cancelAnimationFrame(raf);
@@ -146,6 +154,6 @@ function crearAmbienteTV(){
       if(!encendido){encendido=true;reiniciar()}
       else if(anterior!==lado)pintar(quieto.matches?0:performance.now()/1000,true)
     },
-    ocultar(){encendido=false;cancelAnimationFrame(raf)}
+    ocultar(){encendido=false;pausa=null;cancelAnimationFrame(raf)}
   }
 }
