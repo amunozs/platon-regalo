@@ -154,22 +154,23 @@ function mascara(){
   Surco.play('miau',.8);
   const musica=Disco.sonando||g.pistaHuidizo,libre=T.libre(g);
   const recuerdo=g.pistaHuidizo&&!libre;
-  const frases=recuerdo?['Los Arcanos conocen el Juicio.']:libre?[musica?'¡Ahora sí! ¡Sube el volumen!':'¡Por fin puedo bailar tranquilo!']:musica
-    ? ['¡Muy bien! No sé de dónde has sacado este ruido infernal, pero puede que así no nos escuche.',
-       'No estoy a salvo.', 'Él lo juzga todo.', 'Los Arcanos conocen el Juicio.']
+  const pista=['Solo hay una cosa que le interesa. El Juicio.', 'Los Arcanos conocen lo que busca.'];
+  const frases=recuerdo?pista
+    : libre?[musica?'¡Ahora sí! ¡Sube el volumen!':'¡Por fin puedo bailar tranquilo!']
+    : musica?['¡Perfecto! Con este escándalo es imposible que nos escuche.', ...pista]
     : ['No podemos hablar aquí.', 'Él nos está escuchando.', 'Haz algo de ruido y vuelve.'];
   play.innerHTML=`<section class="scene fill miedo">${exitNav()}
     <div class="encuentro">
       <div class="aparicion">
         <canvas width="760" height="880" role="img" aria-label="${libre?'El Huidizo baila':'Mask of Fear mira de un lado a otro'}"></canvas>
       </div>
-      <div class="confesion"><div class="frases">${frases.map((f,i)=>`<p${musica&&i===0?' class="preludio"':''}>${f}</p>`).join('')}</div></div>
+      <div class="confesion"><div class="frases">${frases.map((f,i)=>`<p${musica&&!recuerdo&&i===0?' class="preludio"':''}>${f}</p>`).join('')}</div></div>
     </div>
   </section>`;
   const lineas=document.querySelectorAll('.miedo .frases p');
   const pintar=retratoMiedoso($('.miedo canvas'));
-  const tiempos=musica?[.42,4.7,6.1,7.7]:[.42,1.95,3.55];
-  const notas=musica?[65,62,59,54]:[62,59,54];
+  const tiempos=recuerdo?[.42,1.95]:musica?[.42,3.8,6.55]:[.42,1.95,3.55];
+  const notas=recuerdo?[59,54]:musica?[65,59,54]:[62,59,54];
   let frame,anterior=performance.now(),t=0,frase=0,pisada=-1;
   function animar(ahora){
     frame=requestAnimationFrame(animar);
