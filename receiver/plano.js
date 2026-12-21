@@ -5,14 +5,14 @@ function crearPlanoTV(contenedor=document.body){
   const capa=document.createElement('div');
   capa.id='cartaCasa';capa.hidden=true;
   const puntos={
-    mascara:[157,154,'pasillo','Mask of Fear'],
-    found:[514,268,'salon','Estantería'],
-    cristo:[651,465,'salon','Cristo'],
-    robot:[651,556,'salon','Robot'],
-    balcon:[443,711,'salon','Balcón'],
-    vinyl:[865,266,'estudio','Tocadiscos'],
-    globo:[962,448,'estudio','Bola del mundo'],
-    premio:[969,615,'estudio','Coches de F1']
+    mascara:[151,154,'pasillo','Mask of Fear'],
+    found:[557,235,'salon','Estantería'],
+    cristo:[651,477,'salon','Cristo'],
+    robot:[651,560,'salon','Robot'],
+    balcon:[459,713,'salon','Balcón'],
+    vinyl:[862,267,'estudio','Tocadiscos'],
+    globo:[976,448,'estudio','Bola del mundo'],
+    premio:[980,628,'estudio','Coches de F1']
   };
   // Símbolos de los objetos descubiertos, dibujados en una caja de 48 unidades.
   const objetos={
@@ -38,16 +38,46 @@ function crearPlanoTV(contenedor=document.body){
       <g color="${n===3?'#392515':'#fff'}" stroke="currentColor" stroke-width="2.5" fill="none">${simbolos[n]}</g></g>`
   }
   function repetir(n,fn){return Array.from({length:n},(_,i)=>fn(i)).join('')}
-  const casa='M106 102H840V204H810V238H1018V722H686V238H718V204H403V238H678V722H238V238H282V204H106Z';
+  // La proyección de la casa usa 100 puntos por metro en X y 84 en Z.
+  // El salón se abre al recibidor y la librería ocupa el fondo del tabique.
+  const casa='M106 100H845V204H816V238H1020V722H686V238H713V204H428V238H458V210H678V722H238V238H268V204H106Z';
+  function asiento(x,y,a,color){
+    return `<g transform="translate(${x} ${y}) rotate(${a})">
+      <rect x="-25" y="-19" width="50" height="44" rx="8" fill="#613522" opacity=".32" stroke="none"/>
+      <rect x="-25" y="-20" width="50" height="40" rx="8" fill="${color}"/>
+      <path d="M-19 9V-10H16" stroke="#ffdcaa" opacity=".52" fill="none"/>
+      <rect x="-25" y="-23" width="50" height="10" rx="5" fill="${color}"/>
+    </g>`
+  }
+  // Mismo módulo de 22 cm que en mundo.js. Las cuatro ternas rodean
+  // un taco oscuro de 3/13 del ancho. En el estudio el centro es de madera.
+  function parquet(estudio){
+    const u=estudio?8:13, largo=estudio?5:8, ancho=(u-largo)/3;
+    const tonos=['#d39b6c','#c78d60','#d7a274','#cc9165','#daa475','#c99268','#d19a6c'];
+    return `<pattern id="${estudio?'tarima':'parque'}" x="458" y="${estudio?239.76:480}" width="44" height="36.96" patternUnits="userSpaceOnUse" viewBox="0 0 ${2*u} ${2*u}" preserveAspectRatio="none">
+      <rect width="${2*u}" height="${2*u}" fill="#b47b53"/>
+      ${repetir(4,i=>`<g transform="translate(${u*(i%2+.5)} ${u*(Math.floor(i/2)+.5)})">
+        ${repetir(4,j=>`<g transform="rotate(${j*90}) translate(${u/2-largo} ${-u/2})">
+          ${repetir(3,k=>`<rect y="${k*ancho}" width="${largo}" height="${ancho}" fill="${tonos[(i*3+j*2+k*5)%7]}"/>`)}
+        </g>`)}
+        ${estudio?'<path d="M-1-1H1V1H-1Z" fill="#cf996e"/><path d="M0-1V1" stroke="#bb8156" stroke-width=".2"/>':'<rect x="-1.5" y="-1.5" width="3" height="3" fill="#704336"/>'}
+      </g>`)}
+    </pattern>`
+  }
+  function regalos(){
+    // Posiciones de reposo de los paquetes que levanta el maullido.
+    const cajas=[[-.41,2.497,.33,0,.24],[-.929,2.5,.378,2,-.18],[-.69,2.26,.24,1,.04],[-1.53,-1.96,.28,3,1],
+      [.82,1.93,.36,0,-.34],[.54,2.39,.27,1,.15],[1.028,2.38,.327,4,.83],[-.12,-2.36,.231,0,.4]];
+    return cajas.map(([x,z,r,i,a])=>`<g transform="translate(${458+x*100} ${480+z*84}) rotate(${-a*180/Math.PI}) scale(${r/.33})">
+      <rect x="-16" y="-9" width="34" height="27" rx="3" fill="#69381d" opacity=".33" stroke="none"/>
+      <rect x="-17" y="-13" width="34" height="26" rx="2" fill="${['#bd4140','#36786a','#495786','#c27337','#933454'][i]}" stroke-width="1.7"/>
+      <path d="M-16 0H16M0-12V12" stroke="#ffcf71" stroke-width="5"/>
+      <path d="M0 0Q-11-9-9-1Q-8 3 0 0Q12-8 9-1Q7 3 0 0" fill="#ffe4a0" stroke="#bd7733" stroke-width="1.4"/>
+    </g>`).join('')
+  }
   const estrella='<path d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10Z"/>';
   const flor='<path d="M0 0Q7-15 23 0Q7 15 0 0M0 0Q16 3 16 16Q3 16 0 0M0 0Q-15 7 0 23Q15 7 0 0" fill="#91522b"/>';
   const adorno=`<path d="M-146 0h120m52 0h120M-22 0l11-5 11 5 11-5 11 5-11 5L0 0l-11 5Z" fill="none" stroke="#985525" stroke-width="1.6"/>${estrella}`;
-  function asiento(x,y,a,color){
-    return `<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-21" y="-20" width="42" height="40" rx="8" fill="${color}"/><rect x="-22" y="-23" width="44" height="10" rx="4" fill="#985335"/></g>`
-  }
-  function planta(x,y,r){
-    return `<g transform="translate(${x} ${y}) scale(${r/27})" stroke="#454a32"><circle r="17" fill="#8f512e"/>${repetir(8,i=>`<path transform="rotate(${i*45})" d="M0 0Q-15-14 0-27Q14-14 0 0" fill="${i%2?'#789065':'#4c7458'}"/>`)}<circle r="6" fill="#b5b563"/></g>`
-  }
   function gato(x,y,s){
     return `<g transform="translate(${x} ${y}) scale(${s})" stroke-linejoin="round">
       <circle r="34" cy="3" fill="#592907" opacity=".39"/><circle r="34" fill="#fffae7" stroke="#7d462b" stroke-width="2"/>
@@ -61,8 +91,13 @@ function crearPlanoTV(contenedor=document.body){
    <defs>
     <radialGradient id="papel"><stop stop-color="#fff5d5"/><stop offset=".76" stop-color="#f8dfa9"/><stop offset="1" stop-color="#e4b774"/></radialGradient>
     <linearGradient id="rollo"><stop stop-color="#874725"/><stop offset=".12" stop-color="#d89a50"/><stop offset=".42" stop-color="#fff1bc"/><stop offset=".73" stop-color="#e9b367"/><stop offset="1" stop-color="#955126"/></linearGradient>
-    <pattern id="parque" width="92" height="30" patternUnits="userSpaceOnUse"><rect width="92" height="30" fill="#e5b47a"/><path fill="#edc48b" d="M0 0h92v15H0Z"/><path d="M0 0H92M0 15H92M23 0V15M72 15V30" stroke="#9e6843" opacity=".42"/></pattern>
-    <pattern id="madera" width="12" height="50" patternUnits="userSpaceOnUse"><rect width="12" height="50" fill="#bd7745"/><path d="M0 0V50" stroke="#704627"/></pattern>
+    ${parquet(false)}${parquet(true)}
+    <linearGradient id="linoPlano" x2="1" y2=".28"><stop stop-color="#e1c49f"/><stop offset=".38" stop-color="#f8e6cc"/><stop offset=".95" stop-color="#fff3de"/><stop offset="1" stop-color="#e8cba9"/></linearGradient>
+    <linearGradient id="bordePlano" x2="0" y2="1"><stop stop-color="#522811" stop-opacity=".25"/><stop offset=".26" stop-color="#522811" stop-opacity="0"/><stop offset=".76" stop-color="#ffce87" stop-opacity="0"/><stop offset="1" stop-color="#ffce87" stop-opacity=".23"/></linearGradient>
+    <pattern id="mostazaPlano" width="18" height="10" patternUnits="userSpaceOnUse"><rect width="18" height="10" fill="#d89c45"/><path d="M-1 8L4 2h3l5 6h3l5-6" fill="none" stroke="#fff1d2" stroke-width="3.2"/></pattern>
+    <pattern id="lunaresPlano" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" fill="#3b3541"/><rect x=".6" y=".6" width="7.8" height="7.8" rx="2.7" fill="#fff3da"/><circle cx="4.5" cy="4.5" r="1.65" fill="#342e39"/></pattern>
+    <pattern id="tejidoPlano" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#7e8267"/><path d="M0 8L8 0l8 8-8 8Z M5 8l3-3 3 3-3 3Z" stroke="#e6dab9" stroke-width="1.9" fill="none"/></pattern>
+    <pattern id="retalesPlano" width="42" height="32" patternUnits="userSpaceOnUse"><rect width="42" height="32" fill="#ffead2"/><path d="M0 0H25L15 17 0 11M0 16l25 3-4 13H0" fill="#92918a"/><circle cx="42" cy="18" r="16" fill="#9dc6b4"/><path d="M25 0h6l-3 31h-5Z" fill="#c57252"/></pattern>
     <pattern id="grano" width="127" height="131" patternUnits="userSpaceOnUse">${repetir(100,i=>`<ellipse cx="${i*347%127}" cy="${(i*i*127+i*5)%131}" rx="${.6+i%3*.55}" ry=".64" fill="#9e562b" opacity=".12"/>`)}</pattern>
     <pattern id="librosPlano" width="52" height="23" patternUnits="userSpaceOnUse">${['#954431','#dd9237','#885334','#506b5c','#5d3b34','#964434'].map((c,i)=>`<rect x="${8.6*i}" y="0" width="7.5" height="23" fill="${c}"/>`).join('')}</pattern>
    </defs>
@@ -77,43 +112,145 @@ function crearPlanoTV(contenedor=document.body){
      <g transform="translate(101 93) scale(.8)">${flor}</g><g transform="translate(101 807) scale(.8 -.8)">${flor}</g>
    </g>`).join('')}
    <path d="${casa}" transform="translate(0 7)" fill="#67391c" stroke="#67391c" stroke-width="10"/>
-   <path d="${casa}" stroke="#472c23" stroke-width="12" fill="url(#parque)" stroke-linejoin="round"/>
+   <rect x="427" y="204" width="286" height="34" fill="#9d6841"/>
+   <path d="${casa}" fill="url(#parque)"/>
+   <path d="M686 238H1020V722H686Z M713 238V204H816V238Z" fill="url(#tarima)"/>
+   <path d="${casa}" fill="url(#bordePlano)" stroke="#472c23" stroke-width="12" stroke-linejoin="round"/>
    <path d="${casa}" stroke="#986337" stroke-width="4" fill="none"/>
-   <g stroke="#663924" stroke-width="2" stroke-linejoin="round">
-     <!-- Pasillo y los dos pasos a las habitaciones -->
-     <rect x="174" y="122" width="606" height="62" rx="8" fill="#ba6950"/><rect x="181" y="128" width="592" height="50" rx="5" fill="none" stroke="#efbb77" stroke-dasharray="6 4"/>
-     <path d="M320 102h86m52 0h81M156 204h90M840 118v68" stroke-width="7" stroke="#dfae69"/>
-     <path d="M284 240q105 0 105 85m335-86q0 80 78 80" fill="none" stroke="#ad8053" stroke-dasharray="6 4"/>
-     <path d="M284 240v85m520-80v74" stroke-width="7"/>
-     <!-- Salón -->
-     <rect x="311" y="438" width="264" height="214" rx="7" fill="#b96b4a"/><rect x="321" y="448" width="244" height="194" rx="3" fill="#ce8764" stroke="#ffd28c" stroke-width="3"/>
-     <path d="M335 462h216v166H335Z M335 545l108-83 108 83-108 83Z" stroke="#ffe0a6" opacity=".66" fill="none"/>
-     <rect x="248" y="417" width="103" height="255" rx="16" fill="#bd885c"/>
-     <rect x="249" y="414" width="100" height="253" rx="15" fill="#ffedc5"/>
-     ${repetir(3,i=>`<rect x="269" y="${437+i*69}" width="80" height="68" rx="10" fill="#f5d9a8"/>`)}
-     <rect x="247" y="419" width="27" height="244" rx="12" fill="#f8e6bf"/>
-     <rect x="272" y="448" width="39" height="42" rx="7" transform="rotate(13 292 469)" fill="#58877c"/>
-     <rect x="269" y="589" width="40" height="44" rx="7" transform="rotate(-13 289 611)" fill="#b44e37"/>
-     <rect x="377" y="464" width="77" height="130" rx="8" fill="url(#madera)"/><rect x="382" y="465" width="67" height="121" rx="5" fill="#fff2d6"/>
-     <rect x="421" y="533" width="10" height="32" rx="3" transform="rotate(13 426 549)" fill="#453e40"/>
-     <rect x="465" y="248" width="202" height="31" rx="4" fill="#663823"/><path d="M470 252h192v21H470Z" fill="url(#librosPlano)" stroke="none"/>
-     ${asiento(598,293,0,'#e7b13e')}${asiento(539,368,-107,'#b95735')}${asiento(618,414,164,'#b95735')}
-     <circle cx="596" cy="355" r="54" fill="url(#madera)"/><circle cx="596" cy="352" r="49" fill="#f6ddb3"/>
-     ${planta(596,351,22)}${planta(283,376,25)}
-     <rect x="626" y="427" width="38" height="172" rx="4" fill="#865737"/><rect x="637" y="447" width="15" height="130" rx="4" fill="#283439"/>
-     ${asiento(624,659,90,'#c94435')}
-     <path d="M347 722H549M814 722H986" stroke-width="9" stroke="#a3d8d0"/><path d="M347 722H549v23H347Z" fill="#dbb279"/><path d="M350 732H546" stroke-width="6" stroke-dasharray="3 9"/>
-     <!-- Estudio -->
-     <rect x="698" y="350" width="56" height="358" fill="url(#madera)"/>
-     ${repetir(6,i=>`<rect x="700" y="${351+i*59}" width="52" height="58" fill="#e6c594"/><circle cx="743" cy="${379+i*59}" r="2"/>`)}
-     <path d="M832 249h174v46H832Z" fill="url(#madera)"/>
-     <rect x="846" y="344" width="157" height="213" fill="#788661"/><path d="M855 353h139v195H855Z" fill="none" stroke="#e1ce8b" stroke-width="3" stroke-dasharray="7 3"/>
-     <rect x="937" y="324" width="66" height="69" rx="14" fill="#b6734a"/><rect x="939" y="339" width="52" height="40" rx="7" fill="#e9aa67"/>
-     <circle cx="964" cy="448" r="34" fill="#97603d"/><circle cx="897" cy="440" r="26" fill="#79a196"/>
-     <rect x="855" y="473" width="146" height="59" rx="10" fill="#d5a036"/><path d="M868 478h120v36H868Z" fill="#edc165"/>
-     <rect x="924" y="559" width="81" height="134" rx="3" fill="#fff0d1"/>
-     <path d="M980 567l9 49m0 9-9 58" stroke="#3b3d3c" stroke-width="8"/><rect x="941" y="591" width="14" height="46" fill="#775747"/>
-     ${asiento(873,625,-90,'#4d5261')}${planta(791,683,24)}
+   <g stroke="#633921" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+     <!-- Recibidor, entrada y espejo frente al paso abierto del salón. -->
+     <path d="M139 100H231M439 100H531M137 204H233M845 113V190" stroke-width="9" stroke="#eba963"/>
+     <path d="M142 102H228M442 102H528M140 202H230M843 116V187" stroke="#f8d9a1" stroke-width="3"/>
+     <path d="M109 124V185" stroke="#432e31" stroke-width="7"/>
+     <rect x="332" y="106" width="60" height="16" rx="4" fill="#534137"/>
+     <rect x="319" y="104" width="86" height="8" rx="4" fill="#b9ddda" stroke="#995b34"/>
+     <path d="M268 202V239M428 202V239M713 202V239M816 202V239" stroke-width="7" stroke="#8c5231"/>
+     <path d="M513 198H553M593 198H634" stroke="#543326" stroke-width="5"/>
+     <!-- Librería blanca encastrada en el muro. -->
+     <rect x="460" y="211" width="214" height="32" rx="3" fill="#fff3d4"/>
+     <rect x="466" y="215" width="202" height="23" fill="url(#librosPlano)" stroke="#97613a" stroke-width="1.5"/>
+     <path d="M469 221H665M469 233H665" stroke="#ffe0a2" stroke-width="1" opacity=".8"/>
+     <path d="M469 240H665" stroke="#fffae9" stroke-width="3"/>
+     <!-- Comedor de nogal con bandeja, jarrón y tres sillas. -->
+     ${asiento(605,266,0,'#a74632')}${asiento(525,325,-86,'#b9573c')}${asiento(617,390,165,'#d4a036')}
+     <ellipse cx="606" cy="331" rx="65" ry="55" fill="#613522" stroke="none" opacity=".31"/>
+     <ellipse cx="606" cy="323" rx="64" ry="54" fill="#8d4e34"/>
+     <ellipse cx="606" cy="322" rx="59" ry="49" fill="#80432e" stroke="#b1744a"/>
+     <ellipse cx="606" cy="322" rx="38" ry="32" fill="#ffedc9"/>
+     <ellipse cx="606" cy="322" rx="32" ry="27" fill="none" stroke="#bc8243" stroke-dasharray="1 5"/>
+     <ellipse cx="606" cy="322" rx="9" ry="8" fill="#832e3b" stroke="#541e2d"/>
+     <circle cx="606" cy="322" r="3" fill="#451727" stroke="#bd695f" stroke-width="1.5"/>
+     <!-- Rascador de cuerda y pelota colgante junto al brazo del sofá. -->
+     <rect x="245" y="343" width="44" height="48" rx="4" fill="#b78958"/>
+     <ellipse cx="267" cy="368" rx="20" ry="17" fill="#f3d9ae"/>
+     <ellipse cx="278" cy="369" rx="8" ry="10" fill="#493437"/>
+     <circle cx="261" cy="358" r="8" fill="#ffe0a4"/>
+     <path d="M255 358h11m-9-4h8m-8 8h7M287 360q15 5 12 20" fill="none" stroke="#a06c43" stroke-width="1.6"/>
+     <circle cx="299" cy="382" r="6" fill="#c75338"/>
+     <!-- Sofá de lino, cojines del salón y manta doblada con flecos. -->
+     <rect x="247" y="423" width="111" height="260" rx="16" fill="#512816" opacity=".31" stroke="none"/>
+     <rect x="244" y="418" width="108" height="260" rx="13" fill="#c9a175"/>
+     <rect x="269" y="435" width="83" height="225" rx="11" fill="url(#linoPlano)"/>
+     <path d="M345 451V643" fill="none" stroke="#d8b792" stroke-dasharray="2 5"/>
+     <rect x="247" y="418" width="105" height="24" rx="9" fill="#fff1d7"/>
+     <rect x="247" y="654" width="105" height="23" rx="9" fill="#f4ddbc"/>
+     <rect x="244" y="418" width="32" height="259" rx="11" fill="url(#linoPlano)"/>
+     <path d="M251 430V662" stroke="#fff9e5" stroke-width="3"/>
+     <g transform="translate(318 499) rotate(-10)">
+       <path d="M17-15h9m-9 5h9m-9 5h9M17 0h9m-9 5h9m-9 5h9m-9 5h9" stroke="#ba9064"/>
+       <rect x="-26" y="-19" width="47" height="38" rx="5" fill="#fffbec" stroke="#aa805a"/>
+       <path d="M-19-17v34m6-34v34m6-34v34m6-34v34m6-34v34m6-34v34m4-34v34" stroke="#e5d7bd" stroke-width="1.5"/>
+     </g>
+     <g transform="translate(295 466) rotate(7)"><rect x="-17" y="-24" width="34" height="48" rx="8" fill="url(#mostazaPlano)"/></g>
+     <rect x="277" y="526" width="29" height="50" rx="8" transform="rotate(-8 291 551)" fill="#6ba6a2"/>
+     <rect x="279" y="602" width="37" height="52" rx="9" transform="rotate(7 297 628)" fill="#c95231"/>
+     <!-- Mesa baja de mármol con borde dorado y mando. -->
+     <rect x="369" y="480" width="81" height="133" rx="6" fill="#542c1b" stroke="none" opacity=".29"/>
+     <rect x="367" y="474" width="78" height="132" rx="4" fill="#e2b065"/>
+     <rect x="371" y="477" width="70" height="125" rx="2" fill="#fff9ed" stroke="#ba8954" stroke-width="1.1"/>
+     <path d="M431 478l-8 9 2 6-7 11 3 6m5-25-7 3M379 601l10-17-1-9 5-6" fill="none" stroke="#cbc5b7" stroke-width="1.5"/>
+     <g transform="translate(386 586) rotate(9)">
+       <rect x="-5" y="-12" width="10" height="24" rx="2" fill="#2c2931" stroke="#3b2a25"/>
+       <circle cx="-2" cy="-8" r="1.4" fill="#ef6256" stroke="none"/>
+       <path d="M-2-3V8M2-3V8" stroke="#d2c8bc" stroke-dasharray="1 3" stroke-width="1.4"/>
+     </g>
+     <!-- Mueble de la tele, silla de director y lámpara junto al estor. -->
+     <circle cx="649" cy="433" r="15" fill="#524847"/>
+     <rect x="625" y="448" width="47" height="150" rx="4" fill="#bd8352"/>
+     <rect x="628" y="451" width="41" height="143" rx="3" fill="#d39a61" stroke="#ffd99b" stroke-width="1.5"/>
+     <path d="M634 484l22 10m-22 70 22-10" fill="none" stroke="#75543c" stroke-width="4"/>
+     <rect x="650" y="460" width="10" height="126" rx="3" fill="#242333" stroke="#332534"/>
+     <path d="M659 464V581" stroke="#fff6e2" stroke-width="3"/>
+     <rect x="616" y="622" width="53" height="49" rx="3" fill="#70371d" stroke="none" opacity=".4"/>
+     <rect x="616" y="620" width="52" height="48" fill="#bf3536"/>
+     <path d="M622 624v39" stroke="#f08c63" stroke-dasharray="3 4"/>
+     <rect x="662" y="620" width="8" height="48" rx="3" fill="#d54941"/>
+     <path d="M614 620h58M614 669h58" stroke-width="5"/>
+     <rect x="555" y="705" width="87" height="10" rx="2" fill="#ffeccc"/>
+     <path d="${repetir(12,i=>'M'+(560+7*i)+' 707v6')}" stroke="#c29771"/>
+     <ellipse cx="611" cy="685" rx="20" ry="16" fill="#302b36"/>
+     <path d="M590 683h43" stroke="#e6bb75" stroke-width="5"/>
+     <circle cx="591" cy="682" r="11" fill="#fff0bd"/><circle cx="633" cy="682" r="11" fill="#fff0bd"/>
+     <rect x="246" y="693" width="116" height="22" rx="6" fill="#fff0d6"/>
+     <path d="M255 707H352" stroke="#665142" stroke-width="4"/>
+     <path d="M377 722H550" stroke-width="10" stroke="#a3d8d0"/>
+     <path d="M377 723H550V744H377Z" fill="#d5aa76"/>
+     <path d="M380 733H547" stroke-width="7" stroke-dasharray="2 9"/>
+     <path d="M378 714H549" stroke-width="6" stroke="#f4dfb8"/>
+     ${regalos()}
+     <!-- Estudio. Hoja abierta a la izquierda y diez puertas de armario. -->
+     <path d="M809 241q0 79-94 79" fill="none" stroke="#99643d" stroke-dasharray="5 6"/>
+     <path d="M714 241v79" stroke-width="8" stroke="#754126"/>
+     <path d="M716 243v75" stroke-width="4" stroke="#dd9c55"/>
+     <circle cx="723" cy="307" r="3" fill="#ffdb7c"/>
+     <rect x="693" y="350" width="52" height="366" fill="#a6643c"/>
+     ${repetir(10,i=>`<g transform="translate(695 ${352+i*36.2})">
+       <rect width="47" height="36" rx="1.5" fill="${i%2?'#cf8e54':'#d99c60'}" stroke-width="1.6"/>
+       <path d="M5 31V5H42" fill="none" stroke="#efb87a" stroke-width="1.4"/>
+       <circle cx="40" cy="${i%2?5:31}" r="2.5" fill="#724327" stroke-width="1"/>
+     </g>`)}
+     <!-- Equipo de música y mesa de marquetería. -->
+     <rect x="830" y="245" width="66" height="50" rx="3" fill="#774129"/>
+     <rect x="836" y="249" width="54" height="40" rx="2" fill="#b8794e"/>
+     <ellipse cx="857" cy="269" rx="17" ry="15" fill="#42383c"/>
+     <circle cx="857" cy="269" r="3.5" fill="#d3ba88"/>
+     <path d="M881 257v14l-7 9" stroke="#e9c590" fill="none" stroke-width="3"/>
+     <rect x="902" y="245" width="110" height="50" rx="2" fill="#864531"/>
+     <rect x="908" y="250" width="98" height="40" fill="#9d593c" stroke="#d89c65"/>
+     ${repetir(4,i=>`<path d="M${909+24*i} 270l12-18 12 18-12 18Z" stroke="#d09764" stroke-width="1.5" fill="none"/>`)}
+     <ellipse cx="817" cy="277" rx="10" ry="9" fill="#37313b"/>
+     <ellipse cx="809" cy="300" rx="9" ry="8" fill="#709eac"/>
+     <ellipse cx="830" cy="300" rx="9" ry="8" fill="#91522e"/>
+     <!-- Rincón de lectura con alfombra, butaca, mesita, globo y diván. -->
+     <path d="M857 320H1011V535H857Z" fill="#77785b"/>
+     <rect x="860" y="326" width="148" height="203" fill="url(#tejidoPlano)" stroke="#eee0bf"/>
+     <path d="M870 338H998V516H870Z" stroke="#77785b" stroke-width="5" fill="none"/>
+     <rect x="935" y="328" width="70" height="61" rx="11" fill="url(#lunaresPlano)"/>
+     <rect x="989" y="326" width="16" height="64" rx="6" fill="url(#lunaresPlano)"/>
+     <ellipse cx="898" cy="441" rx="34" ry="29" fill="#82ac94"/>
+     <ellipse cx="898" cy="441" rx="29" ry="24" fill="none" stroke="#c5dac0" stroke-width="3" stroke-dasharray="1 6"/>
+     <ellipse cx="977" cy="448" rx="40" ry="35" fill="#8f4a31"/>
+     <circle cx="977" cy="448" r="30" fill="#d79c58"/>
+     <path d="M950 435q27 10 54 0M948 452q30 10 58 0M977 418q-23 32 0 60m0-60q23 32 0 60" fill="none" stroke-width="1.6" stroke="#ab663d"/>
+     <path d="M946 466l62-36" stroke="#7d412e" stroke-width="4"/>
+     <circle cx="996" cy="464" r="16" fill="#ffdf91" stroke="#b57b3d"/>
+     <rect x="855" y="512" width="157" height="63" rx="12" fill="#ae6324"/>
+     <rect x="864" y="511" width="139" height="53" rx="8" fill="#edaa49"/>
+     <rect x="859" y="559" width="149" height="17" rx="7" fill="#d99138"/>
+     ${[856,995].map(x=>`<rect x="${x}" y="513" width="15" height="50" rx="6" fill="#e69a36"/>`).join('')}
+     ${[896,971].map((x,i)=>`<g transform="translate(${x} 546) rotate(${i?170:9})"><rect x="-21" y="-15" width="42" height="30" rx="8" fill="url(#retalesPlano)"/></g>`).join('')}
+     <!-- Escritorio, lámpara verde y silla de cuero. -->
+     <rect x="925" y="578" width="88" height="125" rx="3" fill="#fff3dc"/>
+     <path d="M983 588l9 48m-1 7-19 42" stroke="#35323b" stroke-width="7"/>
+     <rect x="943" y="615" width="15" height="36" rx="2" fill="#51434a"/>
+     <path d="M947 620v26m6-26v26" stroke="#e8c588" stroke-width="3" stroke-dasharray="1 4"/>
+     <ellipse cx="950" cy="666" rx="5" ry="6" fill="#42373a"/>
+     <rect x="947" y="584" width="17" height="25" rx="7" fill="#226858"/>
+     <rect x="833" y="612" width="66" height="59" rx="12" fill="#843d30"/>
+     <rect x="831" y="610" width="17" height="63" rx="7" fill="#723428"/>
+     <path d="M855 611h34m-34 60h34" stroke="#392b31" stroke-width="6"/>
+     <path d="M820 722H1010" stroke-width="8" stroke="#a3d8d0"/>
+     <path d="M818 712H1010" stroke-width="6" stroke="#ffe8be" stroke-dasharray="3 5"/>
    </g>
    <g id="lugaresPlano"></g>
    <g text-anchor="middle" transform="translate(1285 0)">
@@ -132,6 +269,11 @@ function crearPlanoTV(contenedor=document.body){
    </g>
   </svg>`;
   contenedor.append(capa);
+  // El emblema se aparta dentro de su propia estancia. En el extremo
+  // del pasillo sólo se puede desplazar a la derecha del gato.
+  const limites={pasillo:[142,804,138,169],salon:[278,644,275,687],estudio:[724,982,275,687]};
+  const sitios=[[0,-88],[-88,0],[0,88],[88,0],[-71,-71],[-71,71],[71,-71],[71,71],
+    [-100,-32],[100,-32],[-100,48],[100,48],[-162,0],[162,0],[0,-162],[0,162]];
   function dibujar(mapa){
     const {x,z,estados}=mapa;
     const px=458+100*x,py=480+84*z;
@@ -145,8 +287,8 @@ function crearPlanoTV(contenedor=document.body){
       // Separar las insignias del gato y unirlas al punto real con un trazo.
       let a=u,b=v;
       if(Math.hypot(u-px,v-py)<77){
-        const sitios=[[0,-88],[-88,0],[0,88],[88,0],[-71,-71],[-71,71],[71,-71],[71,71]];
-        const libre=sitios.find(([dx,dy])=>u+dx>=142&&u+dx<=982&&v+dy>=232&&v+dy<=692&&
+        const [x0,x1,y0,y1]=limites[zona];
+        const libre=sitios.find(([dx,dy])=>u+dx>=x0&&u+dx<=x1&&v+dy>=y0&&v+dy<=y1&&
           ocupados.every(([x,y])=>Math.hypot(x-u-dx,y-v-dy)>80)&&
           Object.values(puntos).every(([x,y])=>Math.hypot(x-u-dx,y-v-dy)>79));
         if(libre){
