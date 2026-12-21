@@ -6,6 +6,7 @@ function crearAmbienteTV(){
   if(!c||!d)return {mostrar(){},ocultar(){},telefono(){}};
   const {min,max,sin,PI}=Math,quieto=matchMedia('(prefers-reduced-motion: reduce)');
   let encendido=false,raf=0,previo=-Infinity,alto=0,lado=0;
+  let ultimoCielo=-Infinity;
   const limitar=n=>min(1,max(0,n));
   let semilla=531;
   const azar=()=>((semilla=Math.imul(1664525,semilla)+1013904223>>>0)/4294967296);
@@ -30,7 +31,11 @@ function crearAmbienteTV(){
     alto=cielo.width*innerHeight/innerWidth;
     cielo.height=Math.round(alto*.72);
     const k=min(3,Math.max(1,Math.round(innerWidth/440)));
-    arena.width=440*k;arena.height=150*k;d.setTransform(k,0,0,k,0,0);
+    // Las primeras 32 unidades del desierto siempre son transparentes.
+    const recorte=32;
+    arena.width=440*k;arena.height=(150-recorte)*k;
+    arena.style.height=(150-recorte)/247.5*100+'vh';
+    d.setTransform(k,0,0,k,0,-recorte*k);
   }
   function lucero(x,y,r,fria,intensidad){
     c.globalAlpha=intensidad*.49;
@@ -105,24 +110,30 @@ function crearAmbienteTV(){
     }
     d.globalAlpha=1
   }
-  function pintar(t){
+  function pintar(t,forzar=false){
     const r=lado/2000+.022,h=247.5;
-    firmamento(t,r);caravana(t);
-    if(!lado)return;
-    // Ambas capas quedan transparentes en la zona de lectura, incluidas
-    // las marcas externas de calibración. El tapiz conserva su resolución.
-    c.clearRect(cielo.width/2-alto*r,alto*(.36-r),2*r*alto,2*r*alto);
-    d.clearRect(220-h*r,150-h*(.65+r),2*r*h,2*r*h);
+    // El brillo varía lentamente. Durante el paso de la estrella fugaz
+    // el cielo recupera la frecuencia de la caravana, incluida la salida.
+    if(forzar||t-ultimoCielo>=.095||(t+9)%14<1.95){
+      ultimoCielo=t;
+      firmamento(t,r);
+      if(lado)c.clearRect(cielo.width/2-alto*r,alto*(.36-r),2*r*alto,2*r*alto)
+    }
+    caravana(t);
+    // Dejar libres el cuadrado de las cartulinas y las marcas de ajuste.
+    if(lado)d.clearRect(220-h*r,150-h*(.65+r),2*r*h,2*r*h)
   }
   function paso(ahora){
-    if(ahora-previo>=48){previo=ahora;pintar(ahora/1000)}
+    // A 30 Hz un umbral de 48 ms descartaba uno de cada dos fotogramas.
+    // Tolerar pequeñas variaciones del refresco sin doblar el trabajo a 60 Hz.
+    if(ahora-previo>=1000/30-5){previo=ahora;pintar(ahora/1000)}
     raf=requestAnimationFrame(paso)
   }
   function reiniciar(){
     cancelAnimationFrame(raf);
     if(!encendido||document.hidden)return;
     medir();previo=performance.now();
-    pintar(quieto.matches?0:previo/1000);
+    pintar(quieto.matches?0:previo/1000,true);
     if(!quieto.matches)raf=requestAnimationFrame(paso)
   }
   window.addEventListener('resize',reiniciar);
@@ -133,7 +144,7 @@ function crearAmbienteTV(){
     mostrar(tamano){
       const anterior=lado;lado=tamano;
       if(!encendido){encendido=true;reiniciar()}
-      else if(anterior!==lado)pintar(quieto.matches?0:performance.now()/1000)
+      else if(anterior!==lado)pintar(quieto.matches?0:performance.now()/1000,true)
     },
     ocultar(){encendido=false;cancelAnimationFrame(raf)}
   }

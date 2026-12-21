@@ -42,15 +42,17 @@ function crearCaravanaTV(d){
   const dunas=luz(66,39,'#59456b','#38345a');
   const ladera=luz(85,35,'#292946','#59405c');
   const arena=luz(105,37,'#1b192d','#0b1023');
-  function duna(f,z,color,borde){
-    d.beginPath();d.moveTo(-2,151);
+  // Cada duna termina dos unidades por debajo del punto más bajo de la
+  // siguiente. Así evitamos rellenar los píxeles que esta va a tapar.
+  function duna(f,z,color,borde,limite=151){
+    d.beginPath();d.moveTo(-2,limite);
     for(let x=-2;x<=442;x+=4)d.lineTo(x,f(x+z));
-    d.lineTo(442,151);d.closePath();d.fillStyle=color;d.fill();
+    d.lineTo(442,limite);d.closePath();d.fillStyle=color;d.fill();
     if(borde)linea(borde,.68)
   }
   function horizonte(z){
-    duna(lejano,z*.12,fondo,'#af7784');
-    duna(medio,z*.32,dunas);
+    duna(lejano,z*.12,fondo,'#af7784',94);
+    duna(medio,z*.32,dunas,null,106);
     // Palmeras a media distancia, arraigadas en la misma cresta.
     for(let i=0;i<3;i++){
       const x=ciclo((386+i*239-z*.55)/717)*717-18;
@@ -61,7 +63,7 @@ function crearCaravanaTV(d){
         d.rotate(j?.23:-.12);llenar(palma,'#2c2947');d.restore()
       }
     }
-    duna(cercano,z*.55,ladera);
+    duna(cercano,z*.55,ladera,null,122);
     duna(perfil,z,arena,'#e5a667');
     // Trazos en la arena que se desplazan a la velocidad del suelo.
     for(let i=0;i<12;i++){
