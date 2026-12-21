@@ -56,7 +56,7 @@ function measureFlight(){
  flightWindow={x:usableW*.5,y:(usableH+pad)*.5,diameter:Math.max(108,Math.min(usableW*.834,(usableH-pad)*.843))}
 }
 const exitNav=()=>`<nav class="goSalon">${btn('discWalk','Atrás','mini','back')}</nav>`;
-const esperaLibros='Los libros esperan a que los dos cuadros se pongan de acuerdo.';
+const esperaLibros='Esta madrugada, uno de estos libros cayó al suelo.<br>Alguien lo ha devuelto a su sitio.';
 function found(){
  filmDone=false;shortFilm=!motion;returnAt=null;lastFrame=0;afterFlight='';swat=-10;
  play.innerHTML=`<section class="scene fill descent"><div id="immersive"></div>
@@ -109,7 +109,12 @@ function interludeStep(t,u){
 function mostrarEspera(){
  const reel=$('#reel');
  reel.className='reading';
- reel.innerHTML=`<div id="authorForm"><p id="bookPrompt" role="status">${esperaLibros}</p>
+ reel.innerHTML=`<div id="authorForm">
+   <div id="bookPrompt" role="status">
+    <p>${esperaLibros}</p>
+    <p class="asombro">Platón también está muy sorprendido.</p>
+    <p>Averigua cuál fue y vuelve aquí para abrirlo.</p>
+   </div>
    ${btn('discWalk','Volver al salón','primary','back')}</div>`
 }
 function folio(){

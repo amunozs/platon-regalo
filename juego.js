@@ -469,7 +469,7 @@ document.addEventListener('click',e=>{
       g.dificil=new URLSearchParams(location.search).has('dificil');
       go('compra');return
     }
-    if(rehearsal==='libros')g.carroVisto=true;
+    if(rehearsal==='libros'&&!new URLSearchParams(location.search).has('antes'))g.carroVisto=true;
     if(rehearsal==='globo'){g.chosen=true;g.coordenadas=true}
     if(rehearsal==='cascabeles'){g.chosen=true;g.avatar={...ensayos.libros};go('tray');return}
     if(rehearsal==='balcon')try{g.mensajera=localStorage.getItem(claveBalcon)==='1'}catch{}

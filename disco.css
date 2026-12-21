@@ -18,15 +18,16 @@
 @keyframes openDeck{from{opacity:0}to{opacity:1}}
 .descent.landing #reel,.descent.landing .goSalon{animation:none;opacity:0;pointer-events:none}
 #authorForm{position:relative;width:min(90vw,408px);margin:auto;padding:14px 0 var(--bot);display:grid;justify-items:center;gap:clamp(10px,1.8dvh,18px)}
-#authorForm label,#authorForm #bookPrompt:first-child{font:clamp(1.55rem,3.8dvh,2rem)/1.08 Fra,Georgia,serif;letter-spacing:-.03em;color:#ffdc95;text-wrap:balance}
+#bookPrompt p:first-child{font:clamp(1.1rem,min(5.5vw,2.7dvh),1.4rem)/1.2 Fra,Georgia,serif;letter-spacing:-.02em;color:#ffdc95}
+#bookPrompt .asombro{font:clamp(1.08rem,2.5dvh,1.32rem)/1.2 Ital,Georgia,serif}
 .inkLine{position:relative;width:min(96%,352px);border:1px solid #ddbd836e;border-radius:13px;background:#060f20bb;box-shadow:inset 0 2px 6px #0003;transition:border-color .2s,box-shadow .2s}
 .inkLine svg{position:absolute;left:15px;width:22px;top:50%;transform:translateY(-50%);color:var(--gold);pointer-events:none}
 .inkLine:focus-within{border-color:#ffdc95;box-shadow:0 0 15px #f4c65520}
 #authorName{display:block;width:100%;height:54px;padding:0 42px;appearance:none;border:0;border-radius:inherit;background:transparent;outline:0;font:1.28rem/1.2 Fra,Georgia,serif;text-align:center;user-select:text;-webkit-user-select:text;caret-color:#ffdc95}
 #authorName::placeholder{font:1rem Nun,sans-serif;color:#c5c6ce}
 #authorName[aria-invalid=true]{box-shadow:0 0 0 1px #ffae83}
-#bookPrompt{font-size:1rem;text-align:center;text-wrap:balance;line-height:1.2;color:#ffcfab}
-#bookPrompt:empty{display:none}
+#bookPrompt{display:grid;gap:clamp(8px,1.6dvh,16px);font-size:1rem;text-align:center;line-height:1.3}
+#bookPrompt p{text-wrap:balance}
 .pickActions{display:flex;gap:12px;align-items:center;margin-top:3px}
 .pickActions .primary{padding:10px 24px;min-height:49px}
 .pickActions .mini{font-size:1rem}
@@ -63,7 +64,6 @@
  #volumeFoot .actions{margin:0}
 }
 #authorForm.compact{gap:7px;padding-bottom:7px}
-#authorForm.compact label,#authorForm.compact #bookPrompt:first-child{font-size:1.34rem}
 #authorForm.compact #authorName{height:42px}
 @media(max-aspect-ratio:11/10){
  #authorForm.compact{padding-top:6px}
