@@ -163,11 +163,10 @@ function abrirCaso(root,host,partida){
    ["Datos del siniestro",[
     ["Fecha del siniestro","6 de enero de 2027"],
     ["Localización","Salón de la vivienda"],
-    ["Objeto afectado","Libro de tapa dura"],
+    ["Objeto afectado","Libro"],
     ["Naturaleza del siniestro","Caída en altura"]
    ]],
-   ["Inspección y daños",[
-    ["Daños materiales","Abolladura en la esquina inferior del ejemplar."],
+   ["Inspección ocular",[
     ["Estado de la estantería","Los dos ejemplares restantes de la balda conservaban su posición original, sin que se apreciase hueco alguno entre ambos."]
    ]],
    ["Responsabilidad y cobertura",[
