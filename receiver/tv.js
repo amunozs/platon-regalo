@@ -4,6 +4,7 @@ const film=document.querySelector('main video');
 let screenCat=document.querySelector('canvas'),cuadro;
 let house,cat,receiver,esperaDesde,issue='';
 const cielo=document.getElementById('noche');
+const postal=document.getElementById('postal');
 let tapiz,ambiente,planoCasa;
 const arranque=performance.now();
 function reply(id,seq){
@@ -13,7 +14,7 @@ function reply(id,seq){
     seq,issue,letterActive:CorreoTV.visible,letterState:CorreoTV.estado,mapActive:!!planoCasa?.visible,phone:document.body.classList.contains('miraMovil'),uptime:Math.floor((now-arranque)/1000),
     waitSeconds:cielo.hidden?null:Math.floor((now-esperaDesde)/1000),
     skySize:tapiz&&tapiz.activo?tapiz.lado:null,
-    scene:tapiz&&tapiz.activo?'sky':!cielo.hidden?'wait':cuadro?cuadro.nombre:house?'house':film.hidden?'cat':'film',
+    scene:!postal.hidden?'postcard':tapiz&&tapiz.activo?'sky':!cielo.hidden?'wait':cuadro?cuadro.nombre:house?'house':film.hidden?'cat':'film',
     stats:cuadro?cuadro.stats:house?house.platon.stats:cat?cat.stats:null
   });
 }
@@ -35,6 +36,10 @@ function receive(event){
   if(m?.correo){CorreoTV.recibir(event.senderId,m);return}
   if(!m || typeof m.seq!=='number')return;
   if(m.buzon===true)CorreoTV.registrar(event.senderId);
+  // Ignorar consultas retrasadas del paseo mientras se ve el destino.
+  if(!postal.hidden&&['map','prepareLetter','letter'].includes(m.action)){
+    reply(event.senderId,m.seq);return
+  }
   if(m.action==='prepareLetter'){
     if(!cielo.hidden&&!planoCasa?.visible)CorreoTV.preparar();
     reply(event.senderId,m.seq);return
@@ -60,7 +65,7 @@ function receive(event){
     if(house)house.platon.pose(m.p);
     return;
   }
-  const cambio=['wait','sky','star','robot','mask','cat','house','film'].includes(m.action);
+  const cambio=['wait','sky','star','robot','mask','cat','house','film','postcard'].includes(m.action);
   if(m.action==='phone'&&!document.body.classList.contains('miraMovil')&&cat&&film.hidden&&cielo.hidden&&!cuadro&&!house){
     document.body.classList.add('miraMovil');
     cat.gesto('abajo')
@@ -73,12 +78,14 @@ function receive(event){
       cat.gesto('')
     }
     const mapa=m.action==='sky';
-    const espera=mapa||m.action==='wait'||m.action==='star';
+    // Conservar el último fotograma de la caravana debajo del fundido.
+    postal.hidden=m.action!=='postcard';
+    const espera=!postal.hidden||mapa||m.action==='wait'||m.action==='star';
     if(!mapa&&tapiz)tapiz.ocultar();
     cielo.classList.toggle('cartaCeleste',mapa);
     if(espera&&cielo.hidden)esperaDesde=performance.now();
     cielo.hidden=!espera;
-    if(!espera)ambiente?.ocultar();
+    if(!espera||!postal.hidden)ambiente?.ocultar();
   }
   if(!cielo.hidden&&cambio){
     film.hidden=screenCat.hidden=true;film.pause();
@@ -90,8 +97,10 @@ function receive(event){
       }catch(e){issue='No se pudo dibujar el cielo. Desconecta y vuelve a elegir la tele.'}
     }
     // El receptor y el puzle funcionan aunque no se cargue la animación.
-    if(!ambiente&&typeof crearAmbienteTV==='function')ambiente=crearAmbienteTV();
-    ambiente?.mostrar(tapiz?.activo?tapiz.lado:0);
+    if(postal.hidden){
+      if(!ambiente&&typeof crearAmbienteTV==='function')ambiente=crearAmbienteTV();
+      ambiente?.mostrar(tapiz?.activo?tapiz.lado:0)
+    }
     if(m.action==='star'){
       const luz=document.createElement('i');
       luz.style.animation='fugaz 2.4s ease-in-out both';

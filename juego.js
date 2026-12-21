@@ -22,6 +22,7 @@ const ensayoCielo=test&&rehearsal==='estrellas';
 const ensayoCorreo=test&&['baltasar','gaspar'].includes(rehearsal);
 const ensayoCarro=test&&rehearsal==='compra';
 const ensayoMapa=test&&rehearsal==='mapa';
+const ensayoPostal=test&&rehearsal==='globo'&&new URLSearchParams(location.search).has('tele');
 const ensayoCarta=test&&rehearsal==='carta';
 const ensayoNariz=test&&rehearsal==='platon';
 const scenePreview=test&&(ensayoNariz||ensayoCarta||rehearsal==='mirada'||rehearsal==='florencia'||Object.prototype.hasOwnProperty.call(ensayos,rehearsal));
@@ -416,7 +417,9 @@ function viaje(){
  <div class="destinoVuelo" style="visibility:hidden"><div class="kicker">Nos vamos a</div><h1>Florencia</h1></div>
  </section>`;
  const titulo=$('.destinoVuelo');
- cleanup=Casa.start('viaje',{titulo,fin:()=>{if(scene==='viaje')go('ending')}})
+ cleanup=Casa.start('viaje',{titulo,
+   sobreElArno:()=>{if(scene==='viaje')Tele.sincronizar(true)},
+   fin:()=>{if(scene==='viaje')go('ending')}})
 }
 function ending(){
  chord(true);
@@ -439,7 +442,7 @@ function opcionesPartida(){
    </div><small>Desde arriba, la cámara sigue a Platón sin girar.</small></section>`:'';
  const sonido=scene==='explore'||scene==='misterio'?btn('audio',sound?'Silenciar':'Activar sonido','mini',sound?'sound':'mute'):'';
  const pantalla=admitePantallaCompleta()?btn('full',textoPantalla(),'mini','full'):'';
- const tele=Oriente.activo||test&&!ensayoCielo&&!ensayoMapa&&!ensayoCorreo&&!ensayoCarro?'':btn('tele','Tele del salón','mini','tv');
+ const tele=Oriente.activo||test&&!ensayoCielo&&!ensayoMapa&&!ensayoCorreo&&!ensayoCarro&&!ensayoPostal?'':btn('tele','Tele del salón','mini','tv');
  return vistas+'<div class="opcionesPaseo">'+sonido+pantalla+tele+'</div>'
 }
 // La partida del QR nunca ofrece atajos. Los ensayos conservan sus controles.
@@ -491,7 +494,14 @@ document.addEventListener('click',e=>{
       go('compra');return
     }
     if(rehearsal==='libros'&&!new URLSearchParams(location.search).has('antes'))g.carroVisto=true;
-    if(rehearsal==='globo'){g.chosen=true;g.coordenadas=true}
+    if(rehearsal==='globo'){
+      g.chosen=true;g.coordenadas=true;
+      if(ensayoPostal){
+        // Dejar un solo minuto de longitud para ensayar el desenlace en la tele.
+        g.atlas=[43*60+46,11*60+14];
+        go('globo');Tele.panel();return
+      }
+    }
     if(rehearsal==='cascabeles'){g.chosen=true;g.avatar={...ensayos.libros};go('tray');return}
     if(rehearsal==='balcon')try{g.mensajera=localStorage.getItem(claveBalcon)==='1'}catch{}
     if(rehearsal==='mirada'){

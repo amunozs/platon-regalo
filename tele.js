@@ -61,14 +61,18 @@ const Tele=(()=>{
  function conCielo(){
    return (!Libre.activo||scene==='premio')&&!!g.mensajera&&!g.parrilla&&!T.victoria(g)
  }
- function sincronizar(){
+ function sincronizar(vueloRevelado=false){
    if(Oriente.activo)return;
-   if(fase||scene==='cover'||scene==='reyes'||test&&!ensayoCielo&&!ensayoMapa&&!ensayoCorreo&&!ensayoCarro)return;
-   const orden=conCielo()?'sky':'wait';
+   if(fase||scene==='reyes'||(scene==='cover'&&objetivo!=='postcard'))return;
+   if(test&&!ensayoCielo&&!ensayoMapa&&!ensayoCorreo&&!ensayoCarro&&!ensayoPostal)return;
+   // Una repetición desde la tarjeta final conserva el paisaje de la tele.
+   const postal=scene==='ending'||(scene==='viaje'&&(vueloRevelado||objetivo==='postcard'));
+   const orden=postal?'postcard':conCielo()?'sky':'wait';
    if(objetivo===orden)return;
+   const saliaDelCielo=objetivo==='sky';
    objetivo=orden;
    clearTimeout(ajuste);
-   if(sesion)enviar(orden==='wait'?'star':orden);
+   if(sesion)enviar(orden==='wait'&&saliaDelCielo?'star':orden);
    actualizar()
  }
  // La partida y la preferencia de Cast tienen ciclos de vida independientes.
@@ -103,7 +107,7 @@ const Tele=(()=>{
      buscando=false;
      if(!sesion&&anterior){
        actualizar();
-       if(!fase&&scene!=='cover')toast('Para recuperar la tele, abre Menú → Tele del salón.')
+       if(!fase&&!['cover','viaje','ending'].includes(scene))toast('Para recuperar la tele, abre Menú → Tele del salón.')
      }
    },6500)
  }
@@ -146,7 +150,7 @@ const Tele=(()=>{
    if(!sesion)return;
    const n=++seq;
    ultimoEnvio=performance.now();
-   pendientes.set(n,{action,t:ultimoEnvio,revision});
+   pendientes.set(n,{action,t:ultimoEnvio,revision,objetivo});
    if(pendientes.size>12)pendientes.delete(pendientes.keys().next().value);
    sesion.sendMessage(channel,{seq:n,action,buzon:CorreoReal.habilitado(),...datos}).catch(()=>{
      if(pendientes.has(n)){aviso='No ha llegado la orden. Comprueba la conexión.';actualizar()}
@@ -191,7 +195,7 @@ const Tele=(()=>{
    ocultarPlano();
    if(['envio','video','recuperando'].includes(fase))fase='sobre';
    aviso='Se ha desconectado la tele.';
-   if(!Oriente.activo&&!fase&&!dialog.open&&scene!=='ending')toast('Tele desconectada. Puedes conectarla desde el menú.');
+   if(!Oriente.activo&&!fase&&!dialog.open&&!['viaje','ending'].includes(scene))toast('Tele desconectada. Puedes conectarla desde el menú.');
    actualizar()
  }
  function recibir(ns,raw){
@@ -250,8 +254,8 @@ const Tele=(()=>{
    // Si se perdió el aviso, repetirlo sin volver a activar el gesto de la nariz.
    if(fase==='charla'&&p.action==='ping'&&m.scene==='cat'&&m.phone===false)enviar('phone');
    // Tras una reconexión se restaura el progreso sin reiniciar una animación en curso.
-   if(!fase&&p.action==='ping'&&!document.hidden&&scene!=='cover'&&
-       (objetivo==='wait'||objetivo==='sky')&&m.scene!==objetivo&&!receptorAntiguo)enviar(objetivo);
+   if(!fase&&p.action==='ping'&&p.objetivo===objetivo&&!document.hidden&&scene!=='cover'&&
+       (objetivo==='wait'||objetivo==='sky'||objetivo==='postcard')&&m.scene!==objetivo&&!receptorAntiguo)enviar(objetivo);
    actualizar()
  }
  function caducada(){return sesion&&performance.now()-(respuesta||inicio)>(fase?10000:26000)}
