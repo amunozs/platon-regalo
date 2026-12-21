@@ -4,7 +4,7 @@
 function crearCieloTV(canvas){
   const clave='platon-lado-cielo-v1';
   const validar=n=>Math.min(450,Math.max(80,Math.round(n)));
-  let lado=175,activo=false,raf=0,inicio=0;
+  let lado=Constelaciones.ladoTVInicial,activo=false,raf=0,inicio=0;
   try{
     const guardado=Number(localStorage.getItem(clave));
     if(guardado)lado=validar(guardado);

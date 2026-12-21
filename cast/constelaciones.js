@@ -15,6 +15,8 @@ const Constelaciones=(()=>{
   const orden='bstlncrv';
   const tabla=['ntvbc', 'rsnvb', 'crlns', 'svctl', 'tcblr'];
   const bajo='l';
+  // Lado del cuadrado en milésimas de la altura de la tele, calibrado con las dos cartulinas.
+  const ladoTVInicial=225;
   // La dibujamos en una textura transparente para reutilizarla sin gastar 25 filtros por fotograma.
   const recursos={};
   for(const [id,[nombre,caminos]] of Object.entries(trazos)){
@@ -74,5 +76,5 @@ const Constelaciones=(()=>{
     }
     c.restore()
   }
-  return {orden,tabla,bajo,paso:.182,dibujar,dibujarTV,nombre:id=>recursos[id].nombre,icono:id=>recursos[id].uri};
+  return {orden,tabla,bajo,ladoTVInicial,paso:.182,dibujar,dibujarTV,nombre:id=>recursos[id].nombre,icono:id=>recursos[id].uri};
 })();

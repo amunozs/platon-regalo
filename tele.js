@@ -401,7 +401,7 @@ const Tele=(()=>{
       <section id="escalaTV" hidden>
        <label for="tamanoTV">Lado del cuadrado <output id="medidaTV"></output></label>
        <div><button class="circle" id="menosTV" aria-label="Reducir cuadrado">−</button>
-       <input id="tamanoTV" type="range" min="80" max="450" step="1" value="${tamano||175}">
+       <input id="tamanoTV" type="range" min="80" max="450" step="1" value="${tamano??Constelaciones.ladoTVInicial}">
        <button class="circle" id="masTV" aria-label="Ampliar cuadrado">+</button></div>
        <p>Haz coincidir las cuatro esquinas con las de la cartulina.</p>
       </section>`,
