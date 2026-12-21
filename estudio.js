@@ -400,7 +400,7 @@ const Ampliacion=(()=>{
    dintel.wall(-1.11,2.867,-3.11,1.688,.511,.32,yeso);
    dintel.wall(-1.11,2.554,-3.184,1.686,.08,.25,miel);
    dintel.wall(-1.11,2.852,-3.261,1.686,.536,.053,yeso);
-   dintel.mesh(corredor);
+   const dintelSalon=dintel.mesh(corredor);
    // Desde el estudio hacia Klee se pasa primero junto a la boda. Ambos
    // bordes superiores quedan a 2,14 m, algo por debajo del dintel del salón.
    colgar(otras,sur,.62,1.81,-3.293,PI,.75,.66,Laminas.papiro,'cristal');
@@ -447,22 +447,23 @@ const Ampliacion=(()=>{
    tabique.mesh(paredTV);
    pared(der,5.62,centroZ,fondoSala,-PI/2);
    muroFachada(lienzo,2.2,5.62);
-   const portal=new Model(),izquierda=new Model();
+   const portal=new Model(),marcoAlto=new Model(),izquierda=new Model();
    pared(portal,4.59,-2.888,2.06,0);
    pared(izquierda,2.43,-2.888,.30,0);
    pared(izquierda,2.407,-3.293,.318,PI);
    izquierda.wall(2.397,1.56,-3.095,.308,3.12,.382,yeso);
-   portal.wall(3.072,2.86,-2.91,1.026,.564,.09,yeso);
+   marcoAlto.wall(3.072,2.86,-2.91,1.026,.564,.09,yeso);
    for(const x of [marcoX,3.584]){
      const marco=x<3?izquierda:portal;
      marco.wall(x,1.279,-3.085,.06,2.558,.45,miel);
      for(const z of [-3.32,-2.84])marco.wall(x,1.274,z,.089,2.55,.059,miel,.007)
    }
-   portal.wall(3.065,2.568,-3.083,1.112,.082,.55,miel);
-   portal.wall(3.065,2.865,-3.083,1.112,.515,.44,yeso);
+   marcoAlto.wall(3.065,2.568,-3.083,1.112,.082,.55,miel);
+   marcoAlto.wall(3.065,2.865,-3.083,1.112,.515,.44,yeso);
    portal.wall(3.737,1.563,-3.293,.285,3.126,.05,yeso);
    portal.wall(3.748,.06,-3.335,.244,.12,.034,miel);
    portal.wall(3.735,1.56,-3.087,.28,3.12,.357,yeso);
+   const dintelEstudio=marcoAlto.mesh(paso);
    portal.mesh(paso);izquierda.mesh(jamba);
    // Hoja abierta contra la pared, con casetones y picaporte.
    puerta(acceso,marcoX-.011,-2.445,1,PI/2,false);
@@ -1171,6 +1172,8 @@ const Ampliacion=(()=>{
      // Durante el viaje al carro, Klee queda fuera de plano. Preparar su
      // lienzo aquí detendría la cámara justo al pasar ante el espejo.
      if(animarKlee&&corredor.visible&&fondo.visible&&(mapa||s.z< -1.65||p.z< -2.75))actualizarKlee(tiempo);
+     // En la vista alta los dos pasos quedan abiertos de lado a lado.
+     dintelSalon.visible=dintelEstudio.visible=!mapa;
      techo.visible=p.y<3.07;
      ventilador.visible=p.y<2.53;ventilador.rotation.y=tiempo*.14;
      const verSalon=!trasMuro&&!(enPaso&&p.x<marcoX+.027)&&!trasPuerta&&!(dentro&&s.x>2.28&&(p.x>2.28||autoEstudio));

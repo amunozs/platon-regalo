@@ -152,8 +152,9 @@ function retratoMiedoso(canvas){
 function mascara(){
   registerExit();
   Surco.play('miau',.8);
-  const musica=Disco.sonando,libre=T.libre(g);
-  const frases=libre?[musica?'¡Ahora sí! ¡Sube el volumen!':'¡Por fin puedo bailar tranquilo!']:musica
+  const musica=Disco.sonando||g.pistaHuidizo,libre=T.libre(g);
+  const recuerdo=g.pistaHuidizo&&!libre;
+  const frases=recuerdo?['Los Arcanos conocen el Juicio.']:libre?[musica?'¡Ahora sí! ¡Sube el volumen!':'¡Por fin puedo bailar tranquilo!']:musica
     ? ['¡Muy bien! No sé de dónde has sacado este ruido infernal, pero puede que así no nos escuche.',
        'No estoy a salvo.', 'Él lo juzga todo.', 'Los Arcanos conocen el Juicio.']
     : ['No podemos hablar aquí.', 'Él nos está escuchando.', 'Haz algo de ruido y vuelve.'];

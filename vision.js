@@ -650,7 +650,12 @@ function vision(){
  function alCarro(){
    if(saliendo)return;
    saliendo=true;
-   queueMicrotask(()=>{if(ui.isConnected)go(g.misterio&&!g.chosen?'misterio':'compra')})
+   queueMicrotask(()=>{
+     if(!ui.isConnected)return;
+     // Tras el caso cerrado basta con el saludo, sin volver al carro.
+     if(regreso&&(g.misterio?.won||g.chosen||g.coordenadas))leavePuzzle();
+     else go(g.misterio?'misterio':'compra')
+   })
  }
  function pruebas(){
    panel.hidden=false;ajustar()

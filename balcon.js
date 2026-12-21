@@ -533,10 +533,12 @@ function balcon(){
    }
    if(fase==='acierto'||fase==='caida')chime(1);
    if(fase==='caida'){
-     g.mensajera=true;g.palomar={numero,indice};save()
+     g.mensajera=true;g.palomar={numero,indice};g.caidaPendiente=true;save()
    }
    if(fase==='suelo'){
+     if(g.caidaPendiente){delete g.caidaPendiente;save()}
      Oriente.balcon();
+     if(!Libre.activo&&!test){mandos(true);return}
      mando('Ver la caída','play',()=>pasar('caida'));
      mando('Volver a jugar','reset',()=>{
        numero=1;indice=2;fila=null;
@@ -584,7 +586,7 @@ function balcon(){
    }
    // Si Ana recoge la nota con la escena aún abierta, dejar acabar el plano
    // y mantener la salida a la vista sin volver a ofrecer la repetición.
-   if(fase==='suelo'&&g.notaRecogida&&acciones.childElementCount){
+   if(fase==='suelo'&&g.notaRecogida&&document.body.classList.contains('mirada')){
      acciones.replaceChildren();
      estrellas.setAttribute('aria-label','El balcón está vacío');
      mandos(false);
@@ -593,7 +595,8 @@ function balcon(){
    const etapa=fase==='vuelo'?paso():null;
    return {fase,t,p:etapa?t/etapa.segundos:0,etapa,indice,numero,elegida,fila}
  }
- pasar(g.mensajera?'caida':'llegada');
+ // Volver al rincón enseña la nota. Si se interrumpió la caída, terminarla.
+ pasar(!g.mensajera?'llegada':g.caidaPendiente||test?'caida':'suelo');
  registerExit();
  const stop=Casa.start('balcon',{avanzar,botones});
  if(!g.mensajera&&numero===1)Platon.comentar('palomas');

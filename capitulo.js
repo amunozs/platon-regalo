@@ -27,6 +27,7 @@ function approachStation(next){
 function callStation(next){
  if(scene!=='explore'||g.stage!=='found'||advancing||Tele.consultando)return;
  Casa.stash();
+ if(Libre.activo){Libre.maullar(next);return}
  if(next==='balcon'&&g.notaRecogida){Platon.balconVacio();return}
  // Resolver el caso descubre el ejemplar. Solo el maullido ante la estantería lo abre.
  if(next==='found'&&g.misterio?.won&&!g.chosen){g.chosen=true;purr()}
@@ -58,11 +59,11 @@ function measureFlight(){
 const exitNav=()=>`<nav class="goSalon">${btn('discWalk','Atrás','mini','back')}</nav>`;
 const preguntaLibro='¿Qué libro buscas?';
 function found(){
- filmDone=false;shortFilm=!motion;returnAt=null;lastFrame=0;afterFlight='';swat=-10;
+ filmDone=false;shortFilm=!motion||!!g.libroAnticipado;returnAt=null;lastFrame=0;afterFlight='';swat=-10;
  play.innerHTML=`<section class="scene fill descent"><div id="immersive"></div>
  ${exitNav()}
  <div id="reel"><div class="foot landingCopy"><p>${preguntaLibro}</p>
- ${textbtn('skipFilm','Saltar escena')}</div></div></section>`;
+ ${!shortFilm&&(Libre.activo||test)?textbtn('skipFilm','Saltar escena'):''}</div></div></section>`;
  registerExit();
  const stop=Casa.start('found');
  Surco.play('miau',.8);
@@ -119,6 +120,18 @@ function askAuthor(){
  <div class="pickActions"><button type="submit" class="primary">${ico('paw')}Responder</button></div></form>`;
  const form=$('#authorForm'),input=$('#authorName'),feedback=$('#bookPrompt');
  input.oninput=()=>{input.removeAttribute('aria-invalid');feedback.textContent='';measureFlight()};
+ function anticipado(){
+   input.blur();
+   form.replaceChildren(feedback);
+   feedback.innerHTML=`<p>Vale, Ana, voy a serte sincero.</p>
+     <p class="acierto">Has acertado… pero antes de tiempo.</p>
+     <p>Sigue jugando. Sabrás cuándo volver aquí.</p>`;
+   form.insertAdjacentHTML('beforeend',btn('discWalk','Volver al salón','primary','back'));
+   solucionTemporal=null;
+   measureFlight()
+ }
+ if(g.libroAnticipado){anticipado();return}
+ if(Libre.activo)solucionTemporal=anticipado;
  form.onsubmit=e=>{
    e.preventDefault();
    if(scene!=='found'||dialog.open||advancing||returnAt!==null)return;
@@ -131,21 +144,15 @@ function askAuthor(){
      input.focus({preventScroll:true});input.select();measureFlight();return
    }
 
-   // El acierto anticipado se reconoce sin resolver el caso ni abrir el libro.
-   input.blur();
-   form.replaceChildren(feedback);
-   feedback.innerHTML=`<p>Vale, Ana, voy a serte sincero.</p>
-     <p class="acierto">Has acertado… pero antes de tiempo.</p>
-     <p>Sigue jugando. Sabrás cuándo volver aquí.</p>`;
-   form.insertAdjacentHTML('beforeend',btn('discWalk','Volver al salón','primary','back'));
-   measureFlight()
+   // No volver a preguntar lo mismo. La investigación sigue pendiente.
+   g.libroAnticipado=true;save();anticipado()
  }
 }
 function folio(){
  fastBook=!motion||!!g.coordenadas;
  play.innerHTML=`<section class="scene fill readingBook"><div id="immersive"></div>${exitNav()}
- <div id="volumeFoot" class="foot">${textbtn('skipBook','Saltar escena')}</div></section>`;
- if(!g.coordenadas)solucionTemporal=()=>go('tray');
+ <div id="volumeFoot" class="foot">${!fastBook&&(Libre.activo||test)?textbtn('skipBook','Saltar escena'):''}</div></section>`;
+
  registerExit();const stop=Casa.start('folio');
  cleanup=target=>{stop();if(target!=='tray')unregisterExit()}
 }

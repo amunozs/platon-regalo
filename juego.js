@@ -13,7 +13,7 @@ const ensayos={
  entrada:{x:3.16,y:0,z:-2.42,yaw:3.26,angle:.118,pitch:.18},
  puerta:{x:2.44,y:0,z:-3.84,yaw:-Math.PI/2,angle:Math.PI/2,pitch:.155},
  libros:{x:.24,y:0,z:-1.19,yaw:-.31,angle:2.86,pitch:.42},
- compra:true,cuadros:{x:.85,y:0,z:-.12,yaw:-1.38,angle:1.75,pitch:.16},
+ libre:true,compra:true,cuadros:{x:.85,y:0,z:-.12,yaw:-1.38,angle:1.75,pitch:.16},
  balcon:Palomar.punto,disco:T.disco,estudio:T.estudio,pasillo:T.pasillo,
  espejos:{x:1.08,y:.905,z:-2.18,yaw:-1.19,angle:1.51,pitch:.47},
  redondo:{x:-.924,y:0,z:-3.32,yaw:.053,angle:Math.PI,pitch:.166}
@@ -43,12 +43,16 @@ if(!scenePreview)try{
    // La antigua búsqueda del sobre ya no limita el movimiento ni el miau.
    if(g.page==='explore'&&!g.avatar&&g.returnSpot)g.avatar=g.returnSpot;
    delete g.returnSpot;
+   // En versiones anteriores se podía retirar un disco ya reconocido.
+   if(T.resuelto(g,'vinyl'))g.vinilo=true;
+   if(g.completed)g.page='ending';
    T.prepare(g);
  }
 }catch{}
 // El ensayo del balcón recuerda la victoria sin alterar la partida real.
 const claveBalcon=clave+'-balcon';
 function save(){
+  if(Libre.activo)return;
   if(scenePreview){
     if(rehearsal==='balcon'&&g.mensajera)try{localStorage.setItem(claveBalcon,'1')}catch{}
     return
@@ -56,6 +60,7 @@ function save(){
   hasSave=true;try{localStorage.setItem(clave,JSON.stringify(g))}catch{}
 }
 const svgs={
+ tv:'<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M7 21h10m-5-4v4"/>',
  back:'<path d="M20 12H4m7-7-7 7 7 7"/>',
  disc:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><path d="M5 12a7 7 0 0 1 7-7m7 7a7 7 0 0 1-7 7"/>',
  play:'<path fill="currentColor" stroke="none" d="M6 4Q6 2 8 3L22 11Q23 12 22 13L8 21Q6 22 6 20Z"/>',
@@ -108,7 +113,7 @@ function purr(){
 }
 function chord(full=false){(full?[48,55,60,64,67,72,76,79,84]:[64,69,71,76]).forEach((n,j)=>tone(n,2.4,.15,j*(full?.21:.12)))}
 setInterval(()=>{
- if(scene==='viaje'||scene==='reyes'||Tele.enMensaje||Disco.sonando||document.body.classList.contains('despertando'))return;
+ if(scene==='viaje'||scene==='reyes'||scene==='libre'||Tele.enMensaje||Disco.sonando||document.body.classList.contains('despertando'))return;
  if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['carta','globo','found','vinyl','folio','vision','premio','mascara','compra','misterio'].includes(scene)||performance.now()<quietUntil)return;
  const bars=[[50,57,62,64,69,66,64,57],[47,54,59,62,66,69,62,54],[43,50,59,62,69,71,66,62],[45,52,59,61,64,69,61,52]];
  const note=bars[Math.floor(tick/8)%4][tick%8];if(tick%8!==7)tone(note,2.45,tick%8===0?.0792:.0528);tick++;
@@ -187,9 +192,11 @@ async function pantallaCompleta(manual=false){
 function toolBar(){
  if(scene==='reyes'||scene==='misterio'){tools.innerHTML='';return}
  if(scene==='explore'){tools.innerHTML=circle('menu','menu','Menú de la partida');return}
- tools.innerHTML=circle('audio',sound?'sound':'mute',sound?'Silenciar':'Activar sonido')+(scene==='cover'&&admitePantallaCompleta()?circle('full','full',textoPantalla()):scene!=='cover'&&scene!=='room'&&scene!=='carta'&&scene!=='viaje'?circle('menu','menu','Menú de la partida'):'')
+ tools.innerHTML=circle('audio',sound?'sound':'mute',sound?'Silenciar':'Activar sonido')+(scene==='cover'&&admitePantallaCompleta()?circle('full','full',textoPantalla()):scene!=='cover'&&!['room','carta','viaje','libre','ending'].includes(scene)?circle('menu','menu','Menú de la partida'):'')
 }
 function go(name,despertar=false){
+ if(name==='libre'&&!Libre.activo&&!g.completed)return;
+ name=Libre.destino(name);
  if(name==='balcon'&&g.notaRecogida)name='explore';
  if(name==='intro'){name='explore';despertar=true} // Partidas anteriores y entrada sin tele.
  if(name==='explore'&&despertar&&!hasSave)g.gestos={};
@@ -220,10 +227,13 @@ function go(name,despertar=false){
    g.page=name==='viaje'?(g.completed?'ending':g.coordenadas?'globo':'viaje'):
      ['premio','mascara'].includes(name)?'explore':name;
    T.visitar(g,name,2);
-   g.completed=g.page==='ending';save()
+   // Al volver del vuelo en modo libre, la partida ya está terminada.
+   if(!Libre.activo&&!g.completed){
+     g.completed=g.page==='ending';save()
+   }
  }
  toolBar();
- const screens={reyes:()=>{cleanup=Tele.abrir()},carta,cover,explore:()=>explore(despertar),premio,balcon,vision,mascara,compra,misterio,found,vinyl,folio,tray,globo,viaje,ending,room};
+ const screens={libre:Libre.galeria,reyes:()=>{cleanup=Tele.abrir()},carta,cover,explore:()=>explore(despertar),premio,balcon,vision,mascara,compra,misterio,found,vinyl,folio,tray,globo,viaje,ending,room};
  screens[name]();
  CorreoReal.escena();
  Oriente.escena();
@@ -242,7 +252,7 @@ function carta(){
  const destino=destinoCarta;
  destinoCarta='cover';
  cleanup=Carta.abrir(()=>{
-   if(!test)try{localStorage.setItem(claveCarta,'1')}catch{}
+   if(!test&&!Libre.activo)try{localStorage.setItem(claveCarta,'1')}catch{}
    go(destino)
  })
 }
@@ -252,7 +262,7 @@ function cover(){
   <div class="heroCopy">${crown}<div class="kicker">Noche de Reyes</div>
   <h1><span>El teorema</span><span><i>de</i> Platón</span></h1>${ribbon}
   ${btn('start',scenePreview&&!ensayoCarta?'Ver la escena':hasSave?(g.completed?'Volver al final':'Continuar'):'Comenzar la aventura','primary','paw')}
-  ${!test?btn('reyes','Los Reyes en la tele','text'):''}
+  ${g.completed&&!scenePreview?btn('libre','Modo libre','mini','paw'):!test&&!hasSave?btn('reyes','Los Reyes en la tele','text'):''}
   ${hasSave?btn('restart','Nueva partida','text'):''}</div>
   ${!test&&hasSave?'<button id="volverTV" class="mini" hidden></button>':''}
   <button id="pet" data-a="pet" aria-label="Acariciar a Platón"></button></section>`;
@@ -409,7 +419,7 @@ function viaje(){
  cleanup=Casa.start('viaje',{titulo,fin:()=>{if(scene==='viaje')go('ending')}})
 }
 function ending(){
- g.completed=true;save();chord(true);
+ chord(true);
  const city=`<svg viewBox="0 0 420 150" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" class="city" aria-hidden="true">
  <path d="M5 132h410M13 131v-18l15-7 12 7v7h7V99l13-8 12 8v22h5v-17l10-6 10 5V85h-3l1-6h5V43h-3v-6h4v3h4v-3h4v3h4v-3h4v6h-3v37h9v6h-3v35l15-10 13 8V93l17-10 12 7v22h7V76h4v-7h4v7h5v-7h4v7h3v34h9V76h-3l9-10V54h5v8l18 13v36h6V84l5-3v-7h2Q249 42 277 26v-7l5-3V9m-3 3h6m-4 4 5 3v7q30 16 32 48h2v7l6 3v27h5v-8l13-9 13 9v15h10V90h4V75l5-8 5 8v15h3v20h6v-8l10-5 10 5v30"/>
  <path d="M242 84h84m-80-9h73m-42-49h9m-5 1q-17 20-20 48m23-48q17 19 19 48m-21-46v46M98 86h23m-17-35v8m5-8v8m75 29h20m-20 11h20m-20 10h20M156 132v-15l27-5 32 5v15m0-14q34-30 70 0v14m0-14 40-6v20m-110-12h70M55 132v-9h8v9m40 0v-21q5-10 10 0v21m113 0q1-20 20 0m4 0q1-20 21 0M36 138h63m10 3h70m91-1h74m12-3h40"/>
@@ -417,23 +427,28 @@ function ending(){
  play.innerHTML=`<section class="end"><article class="paper"><div class="kicker">Nos vamos a</div><h2>Florencia</h2><p class="date">Del 11 al 15 de febrero de 2027</p>${city}
  <p>Cinco días para los dos. El Platón se queda en casa.</p>
  <p class="sign">Felices Reyes.<br>Álvaro</p>
- <div class="actions">${btn('repetirVuelo','Repetir vuelo','mini','play')}${btn('home','Portada','text')}</div></article></section>`;
+ <div class="actions">${btn('libre','Modo libre','mini','paw')}${btn('repetirVuelo','Repetir vuelo','text','play')}${btn('home','Portada','text')}</div></article></section>`;
  for(let i=0;i<5;i++)setTimeout(()=>{if(scene==='ending')sparks(w*(.12+Math.random()*.76),h*(.15+Math.random()*.54),32)},i*380)
 }
 function opcionesPartida(){
- const paseo=scene==='explore'?
-   btn('vistaAlta',Casa.cenital?'Volver a Platón':'Ver desde arriba','mini','eye')+
-   btn('modoCamara',Casa.automatica?'Usar cámara libre':'Usar cámara automática','mini','reset')+
-   btn('audio',sound?'Silenciar':'Activar sonido','mini',sound?'sound':'mute'):'';
- const ajuste=scene==='misterio'?btn('audio',sound?'Silenciar':'Activar sonido','mini',sound?'sound':'mute'):'';
+ const camara=Casa.cenital?'arriba':Casa.automatica?'auto':'libre';
+ const vistas=scene==='explore'?`<section class="vistasCasa">
+   <h3 class="kicker">Cámara</h3><div role="group" aria-label="Cámara">
+   ${[['auto','Automática'],['arriba','Desde arriba'],['libre','Manual']].map(([modo,nombre])=>
+     `<button type="button" data-a="cam-${modo}" aria-pressed="${modo===camara}">${nombre}</button>`).join('')}
+   </div><small>Desde arriba, la cámara sigue a Platón sin girar.</small></section>`:'';
+ const sonido=scene==='explore'||scene==='misterio'?btn('audio',sound?'Silenciar':'Activar sonido','mini',sound?'sound':'mute'):'';
  const pantalla=admitePantallaCompleta()?btn('full',textoPantalla(),'mini','full'):'';
- return paseo||ajuste||pantalla?'<div class="opcionesPaseo">'+paseo+ajuste+pantalla+'</div>':''
+ const tele=Oriente.activo||test&&!ensayoCielo&&!ensayoMapa&&!ensayoCorreo&&!ensayoCarro?'':btn('tele','Tele del salón','mini','tv');
+ return vistas+'<div class="opcionesPaseo">'+sonido+pantalla+tele+'</div>'
 }
+// La partida del QR nunca ofrece atajos. Los ensayos conservan sus controles.
+function puedeResolver(){return (Libre.activo||test)&&typeof solucionTemporal==='function'}
 function menu(){
  if(scene==='explore')Casa.stash();
- modal(test?'Partida de ensayo':'El teorema de Platón',opcionesPartida(),
- btn('close','Seguir')+(solucionTemporal?textbtn('resolver','Resolver al instante'):'')+
- (Oriente.activo||test&&!ensayoCielo&&!ensayoMapa&&!ensayoCorreo&&!ensayoCarro?'':textbtn('tele','Tele del salón'))+textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
+ modal(Libre.activo?'Modo libre':test?'Partida de ensayo':'El teorema de Platón',opcionesPartida(),
+   btn('close','Seguir')+(puedeResolver()?textbtn('resolver','Resolver al instante'):'')+
+   (Libre.activo?textbtn('libre','Pruebas y vídeos'):'')+textbtn('home','Portada'))
 }
 function askRestart(){modal('¿Volver al principio?','<p>Se borrará el progreso de esta partida en este dispositivo.</p>',btn('new','Empezar de nuevo')+textbtn('close','Cancelar'))}
 function restart(){Oriente.reiniciar();Disco.reiniciar();g=fresh();destinoCarta='intro';hasSave=false;
@@ -444,14 +459,19 @@ document.addEventListener('click',e=>{
  const a=b.dataset.a;
  if(dialog.open&&!dialog.contains(b))return;
  if(a!=='audio'){init();if(scene!=='vinyl')tone(74,.25,.04)}
+ if(a.startsWith('libre-')){Libre.elegir(a.slice(6));return}
+ if(a.startsWith('cam-')&&scene==='explore'){
+   dialog.close();Casa.cambiarCamara(a.slice(4));return
+ }
  const actions={
-  reyes:()=>go('reyes'),tele:Tele.panel,
-  leerCarta:()=>go('carta'),
+  reyes:()=>go('reyes'),tele:Tele.panel,cielo:Oriente.cielo,
+  libre:()=>go('libre'),
+  pasear(){if(Libre.activo)go('explore')},
+  casoFacil:()=>Libre.elegir('misterio','facil'),
+  casoDificil:()=>Libre.elegir('misterio','dificil'),
   skipFilm(){if(scene==='found')shortFilm=true},
   discWalk:leavePuzzle,skipBook(){fastBook=true},
-  resolver(){dialog.close();solucionTemporal?.()},
-  vistaAlta(){dialog.close();Casa.setMap(!Casa.cenital)},
-  modoCamara(){dialog.close();Casa.cambiarCamara()},
+  resolver(){if(puedeResolver()){dialog.close();solucionTemporal()}},
   audio(){sound=!sound;init();if($('#destello'))$('#destello').muted=!sound;Disco.silenciar();if(sound)Surco.warm();if(master)master.gain.value=sound?.5:0;if(sound)tone(72);try{localStorage.setItem('platonaudio',sound?'1':'0')}catch(e){}if(scene!=='explore')toolBar();
    if((scene==='explore'||scene==='misterio')&&dialog.open){
      b.innerHTML=ico(sound?'sound':'mute')+(sound?'Silenciar':'Activar sonido')
@@ -461,6 +481,7 @@ document.addEventListener('click',e=>{
   start(){if(scenePreview&&!ensayoCarta){
     if(rehearsal==='florencia'){go('viaje');return}
     Disco.reiniciar();g=fresh();T.prepare(g);
+    if(rehearsal==='libre'){g.completed=true;g.page='ending';go('libre');return}
     if(ensayoCorreo){probarCorreo();return}
     if(ensayoMapa){probarMapa();return}
     if(ensayoCielo){g.avatar={...T.coches};g.mensajera=true;go('premio');Tele.panel();return}
@@ -489,8 +510,8 @@ document.addEventListener('click',e=>{
     g.misterio=Biblioteca.nueva();
     go('misterio')
   },
-  book:()=>go('tray'),
-  repetirVuelo:()=>go('viaje'),
+  book(){if(scene==='folio'&&!g.coordenadas)go('tray')},
+  repetirVuelo(){if(g.completed)go('viaje')},
   gallery(){galleryView=0;go('room')},cycle(){galleryView=(galleryView+1)%4;go('room')}
  };
  actions[a]?.()

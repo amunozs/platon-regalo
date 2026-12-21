@@ -98,9 +98,9 @@ function entradaMusical(media,nivel){
 const Disco=(()=>{
   const media=new Audio(),temas=CaraA.tracks;
   const maximo=.60,ajustar=entradaMusical(media,maximo);
-  let pista=0,version=0,activo=false,inicio=0,segundos=0,anterior=0;
+  let pista=0,activo=false,inicio=0,segundos=0,anterior=0;
   let volumen=maximo,cambio=0,temporizador,fuente=null,ganancia=null;
-  const grabacion=()=>temas[pista].recordings[pista===0?version:0];
+  const grabacion=()=>temas[pista].recordings[0];
   const tiempo=()=>grabacion().src?media.currentTime:segundos+(activo&&!document.hidden?(performance.now()-inicio)/1000:0);
   const duracion=()=>grabacion().src?media.duration:180;
   function volumenActual(){
@@ -143,10 +143,9 @@ const Disco=(()=>{
       temporizador=setTimeout(siguiente,Math.max(0,180-segundos)*1000);
     }
   }
-  function elegir(i,v=version,reproducir=true){
+  function elegir(i,reproducir=true){
     pausa();
     pista=(i+temas.length)%temas.length;
-    version=v;
     segundos=0;
     const src=grabacion().src;
     if(src&&reproducir)media.src=src;
@@ -170,11 +169,10 @@ const Disco=(()=>{
     if(document.hidden){anterior=activo;pausa()}
     else if(anterior){anterior=false;seguir()}
   }
-  function reiniciar(){anterior=false;elegir(0,0,false)}
+  function reiniciar(){anterior=false;elegir(0,false)}
   return {elegir,pausa,seguir,escena,distancia,preparar,visibilidad,reiniciar,silenciar:volumenActual,
     get sonando(){return activo},
     get pista(){return pista},
-    get version(){return version},
     get avance(){return Math.min(1,tiempo()/duracion()||0)}
   };
 })();
@@ -287,17 +285,8 @@ function vinyl(){
     mandos.innerHTML=`<button class="primary" id="poner">${ico('disc')}Poner un disco</button>`;
     $('#poner').onclick=escanear;
 
-    // Solo para pruebas. Eliminar este bloque antes del día de Reyes.
-    if(scenePreview&&(rehearsal==='disco'||ensayoCorreo)){
-      const saltar=document.createElement('button');
-      saltar.type='button';
-      saltar.className='text';
-      saltar.textContent='Saltar QR';
-      saltar.onclick=()=>{
-        Disco.preparar();
-        insertar();
-      };
-      mandos.append(saltar);
+    if(Libre.activo||test)solucionTemporal=()=>{
+      cerrarCamara?.();Disco.preparar();insertar()
     }
   }
   function escanear(){
@@ -323,6 +312,7 @@ function vinyl(){
     });
   }
   function insertar(){
+    solucionTemporal=null;
     const capa=document.createElement('div');
     capa.className='insercion';
     capa.innerHTML=`<div class="paquete">
@@ -347,7 +337,7 @@ function vinyl(){
       capa.remove();mandos.style.visibility='';
       g.vinilo=true;g.discoLeido=true;CorreoReal.escena();
       save();
-      Disco.elegir(0,0);
+      Disco.elegir(0);
       cargado();
       Platon.comentar('disco');
     },motion?4450:200);
@@ -361,8 +351,7 @@ function vinyl(){
         <button class="primary" id="tocar"></button>
         <button class="mini" id="siguiente" aria-label="Siguiente">${ico('back')}</button>
       </div>
-      <div class="extras"><button class="text" id="version"></button>
-      <button class="text" id="quitar">Quitar disco</button></div>`;
+      ${Libre.activo||test?'<div class="extras"><button class="text" id="quitar">Quitar disco</button></div>':''}`;
   }
   function cargado(){
     mueble.classList.add('cargado');
@@ -370,13 +359,12 @@ function vinyl(){
       <canvas class="golpes" width="600" height="600" aria-hidden="true"></canvas>`;
     prepararMandos();
     const botones=[...mandos.querySelectorAll('.pistas button')],titulo=mandos.querySelector('h2');
-    const tocar=$('#tocar'),version=$('#version'),ctx=$('.golpes').getContext('2d');
+    const tocar=$('#tocar'),ctx=$('.golpes').getContext('2d');
     botones.forEach((b,i)=>b.onclick=()=>Disco.elegir(i));
     $('#anterior').onclick=()=>Disco.elegir(Disco.pista-1);
     $('#siguiente').onclick=()=>Disco.elegir(Disco.pista+1);
     tocar.onclick=()=>Disco.sonando?Disco.pausa():Disco.seguir();
-    version.onclick=()=>Disco.elegir(0,1-Disco.version);
-    $('#quitar').onclick=()=>{
+    if(Libre.activo||test)$('#quitar').onclick=()=>{
       Disco.reiniciar();
       g.vinilo=false;save();vacio();
     };
@@ -413,7 +401,7 @@ function vinyl(){
     let previo='',ultimo=-100;
     function actualizar(t){
       const n=arrastre?.pista??Disco.pista;
-      const clave=[n,Disco.sonando,Disco.version].join('-');
+      const clave=[n,Disco.sonando].join('-');
       if(clave!==previo){
         previo=clave;
         titulo.textContent=CaraA.tracks[n].title;
@@ -421,8 +409,6 @@ function vinyl(){
         brazo.setAttribute('aria-valuenow',n+1);
         mueble.classList.toggle('activo',Disco.sonando);
         tocar.innerHTML=Disco.sonando?'Ⅱ &nbsp; Pausa':ico('play')+'Reproducir';
-        version.hidden=n!==0||!CaraA.tracks[0].recordings[1-Disco.version]?.src;
-        version.textContent=CaraA.tracks[0].recordings[1-Disco.version]?.label||'';
       }
       if(t-ultimo>42||arrastre){
         const posicion=n+(arrastre?0:Disco.avance);

@@ -3,7 +3,7 @@
 // El plazo de cinco segundos vive aquí aunque el otro móvil se bloquee.
 const CorreoReal=(()=>{
  const habilitado=()=>!test||ensayoCorreo||ensayoCarro;
- const jugando=()=>!['cover','reyes','carta','room','ending','viaje'].includes(scene)&&!g.completed;
+ const jugando=()=>!Libre.activo&&!['cover','reyes','carta','room','ending','viaje'].includes(scene)&&!g.completed;
  const disco=()=>T.resuelto(g,'vinyl');
  const buzon=()=>g.correo??={ms:0};
  const RESPALDO=15*60*1000, MARGEN=60*1000;
@@ -82,6 +82,12 @@ const CorreoReal=(()=>{
    b.abierto=true;
    desplegado=0;
    save();pintar();
+   if(b.visto&&!test){
+     modal(remitente,`<div class="cuerpoReal"><h3>${asunto}</h3>
+       <p>Cuando era pequeño, Platón estuvo en un grupo de música. ¡Hasta grabaron un disco!</p>
+       <p>Si tienes <em>buena vista</em>, lo encontrarás.</p></div>`,btn('close','Volver con Platón'));
+     return
+   }
    const boton=Oriente.activo?ico('play')+(b.visto?'Volver a ver':'Ver mensaje'):
      tele+(b.visto?'Volver a ver en la tele':'Ver mensaje en la tele');
    modal(remitente,`<div class="cuerpoReal"><h3>${asunto}</h3>
@@ -131,7 +137,7 @@ const CorreoReal=(()=>{
      aviso.onclick=abrir;
      play.append(aviso)
    }
-   aviso.setAttribute('aria-label',(b.visto?'Volver a ver el vídeo de ':b.abierto?'Vídeo pendiente de ':'Nuevo correo de ')+'Baltasar. '+asunto);
+   aviso.setAttribute('aria-label',(b.visto?(test?'Volver a ver el vídeo de ':'Releer la pista de '):b.abierto?'Vídeo pendiente de ':'Nuevo correo de ')+'Baltasar. '+asunto);
    aviso.classList.toggle('recogido',!desplegado);
    aviso.classList.toggle('leido',!!b.visto)
  }
@@ -175,7 +181,7 @@ const CorreoReal=(()=>{
  }
  function escena(){
    anterior=performance.now();
-   if(!habilitado())return;
+   if(!habilitado()||Libre.activo)return;
    desplegado=0;
    if(scene==='explore'&&!disco()&&!g.correo?.recibido){
      const anuncio=document.createElement('span');

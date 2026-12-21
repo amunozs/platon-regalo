@@ -219,7 +219,7 @@ const Atlas=(()=>{
      b.onlostpointercapture=b.onpointerup=b.onpointercancel=soltar;
      b.onclick=e=>{if(!e.detail&&!advancing&&!pulsado&&!dedos.size){init();ajustar(b);guardar()}}
    }
-   if(listo&&test)solucionTemporal=()=>{soltar();dedos.clear();pos.splice(0,2,...meta);manual=false;actualizar()}
+   if(listo&&(test||Libre.activo))solucionTemporal=()=>{soltar();dedos.clear();pos.splice(0,2,...meta);manual=false;actualizar()}
    dialog.addEventListener('close',pedir,{signal:eventos.signal});
    window.addEventListener('blur',soltar,{signal:eventos.signal});
    document.addEventListener('visibilitychange',()=>{if(document.hidden){dedos.clear();soltar();guardar()}else{ultimo=0;pedir()}},{signal:eventos.signal});

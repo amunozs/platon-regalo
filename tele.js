@@ -43,7 +43,7 @@ const Tele=(()=>{
    vigilarPlano()
  }
  function abrirPlano(mapa,mostrar){
-   if(Oriente.activo){Oriente.mapa(mapa);return}
+   if(Oriente.activo||!sesion){Oriente.mapa(mapa);return}
    abrirConsulta('map',{mapa},mostrar)
  }
  function prepararCarta(){if(sesion&&!fase)enviar('prepareLetter')}
@@ -59,7 +59,7 @@ const Tele=(()=>{
    },3900)
  }
  function conCielo(){
-   return !!g.mensajera&&!g.parrilla&&!T.victoria(g)
+   return (!Libre.activo||scene==='premio')&&!!g.mensajera&&!g.parrilla&&!T.victoria(g)
  }
  function sincronizar(){
    if(Oriente.activo)return;
@@ -258,6 +258,7 @@ const Tele=(()=>{
  function actualizar(){
    if(Oriente.activo)return;
    portada();
+   if($('#mapaTV')&&!consulta)$('#mapaTV').setAttribute('aria-label',sesion?'Ver el mapa en la tele':'Mapa de la casa');
    const estado=$('#estadoTV'),boton=$('#conectarTV'),salir=$('#salirTV');
    if(!estado||(!fase&&!dialog.open))return;
    const problema=caducada()?'La tele no responde. Desconecta y vuelve a elegirla.':aviso;

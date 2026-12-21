@@ -15,7 +15,7 @@ function premio(){
    g.mejorTiempoGP=g.pole;
    delete g.pole
  }
- if(ensayoCoches&&!g.mejorTiempoCasa){
+ if(ensayoCoches&&!Libre.activo&&!g.mejorTiempoCasa){
    try{
      g.mejorTiempoCasa=Number(localStorage.getItem(claveCarrera))||undefined;
    }catch{}
@@ -72,6 +72,9 @@ function premio(){
    panel.hidden=!['previa','fin','telemetria'].includes(f);
    marcador.hidden=mandos.hidden=!['luces','carrera'].includes(f);
    solucionTemporal=f==='telemetria'||f==='victoria'?null:()=>{
+     if(Libre.activo&&(fase==='volante'||fase==='vuelo')){
+       g.parrilla=true;Tele.sincronizar();previa();return
+     }
      g.parrilla=true;g.ganoGP=true;save();Tele.sincronizar();
      if(volumen)volumen.gain.value=0;
      telemetria(true)
@@ -117,7 +120,7 @@ function premio(){
  }
  on(panel,'click',e=>{
    if(e.target.closest('#gpSalir')){init();salida()}
-   if(e.target.closest('#gpRepetir')){init();previa()}
+   if((Libre.activo||test)&&fase==='telemetria'&&e.target.closest('#gpRepetir')){init();previa()}
    if(e.target.closest('#gpConsultar'))telemetria()
  });
  function iniciar(datos){
@@ -211,7 +214,7 @@ function premio(){
        </div>
      </div>
      <footer>${btn('discWalk','Volver al estudio','primary','back')}
-       <button class="text" id="gpRepetir">${ico('reset')}Repetir carrera</button>
+       ${Libre.activo||test?'<button class="text" id="gpRepetir">'+ico('reset')+'Repetir carrera</button>':''}
      </footer>
    </article>`;
    if(victoria)chord(true)
@@ -388,7 +391,7 @@ function premio(){
    if(p.puesto===1){
      // Los tiempos del circuito anterior siguen desbloqueando la telemetría.
      g.mejorTiempoCasa=min(g.mejorTiempoCasa||Infinity,p.t);g.ganoGP=true;
-     if(ensayoCoches)try{localStorage.setItem(claveCarrera,String(g.mejorTiempoCasa))}catch{}
+     if(ensayoCoches&&!Libre.activo)try{localStorage.setItem(claveCarrera,String(g.mejorTiempoCasa))}catch{}
      save();
      if(!motion){telemetria(true);Platon.comentar('victoria');return}
      celebracion=0;faseNueva('victoria');

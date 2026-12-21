@@ -27,7 +27,7 @@ h2{font-size:clamp(2rem,4.6vw,3rem)}p{text-wrap:pretty}strong{font-weight:400;co
 .heroCopy h1{font-size:min(7.5vw,13.2dvh);line-height:1;letter-spacing:-.063em;text-shadow:0 4px 26px #090b1866}
 .heroCopy h1 span{display:block;white-space:nowrap}.heroCopy i{font:normal .77em Ital,Georgia,serif;letter-spacing:-.06em}.heroCopy h1 span+span{font-size:1.12em;color:#ffcf82}
 .heroCopy .kicker{margin:17px 0 clamp(16px,3.8vh,38px)}.crown{height:clamp(35px,5.4vh,61px);width:auto;color:#ffdc94}.ornament{width:60%;max-width:290px;height:auto;color:#f5bd72;margin:clamp(9px,2.4vh,25px) 0 clamp(19px,4.5vh,48px)}
-.heroCopy .primary{min-width:213px;font-size:1.18rem;min-height:58px}.heroCopy .text{margin-top:12px}
+.heroCopy [data-a=libre]{margin-top:14px;min-width:175px}.heroCopy .primary{min-width:213px;font-size:1.18rem;min-height:58px}.heroCopy .text{margin-top:12px}
 #pet{position:absolute;z-index:1;top:44%;left:49%;width:30%;height:52%;cursor:grab}
 .rehearse{position:absolute;top:var(--top);left:var(--edge);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#ffd595;display:flex;align-items:center;gap:8px;min-height:44px}.rehearse svg{width:18px}
 @media (max-aspect-ratio:6/5) and (min-aspect-ratio:4/5){
@@ -299,3 +299,42 @@ h2{font-size:clamp(2rem,4.6vw,3rem)}p{text-wrap:pretty}strong{font-weight:400;co
 @font-face{font-display:swap;font-family:Body;font-weight:700;src:url(biblioteca/dm-sans-7.woff)}
 @font-face{font-display:swap;font-family:Tale;src:url(biblioteca/lora-4.woff)}
 @font-face{font-display:swap;font-family:Note;src:url(biblioteca/caveat-7.woff)}
+
+/* En el menú se ve qué cámara está activa antes de cambiarla. */
+.vistasCasa{margin-bottom:16px}
+.vistasCasa .kicker{margin-bottom:9px}
+.vistasCasa div,.pestanas{display:flex;padding:4px;background:#091627b3;border:1px solid #fcd18840;border-radius:16px}
+.vistasCasa button,.pestanas button{flex:1;min-height:44px;font-size:clamp(.8rem,3.8vw,.94rem);border-radius:12px}
+:is(.vistasCasa,.pestanas) [aria-pressed=true]{color:#36231a;background:linear-gradient(#ffe1a3,#f3bf72)}
+.vistasCasa small{display:block;color:#ecd9b5;margin-top:8px}
+.galeriaLibre{overflow:auto;background:radial-gradient(ellipse at 50% 20%,#263d55,#0c1626 80%);padding:calc(var(--top) + 52px) var(--edge) var(--bot);display:flex}
+.galeriaLibre nav{position:absolute;left:var(--edge);top:var(--top)}
+.galeriaLibre article{margin:auto;width:min(100%,520px);text-align:center}
+.galeriaLibre .crown{margin:0 auto 8px;height:36px}
+.galeriaLibre h1{font-size:clamp(2rem,5.1dvh,3rem);margin-bottom:22px}
+.listaLibre{display:grid;min-height:calc(5 * clamp(52px,7.3dvh,72px) + 36px);grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:17px auto 24px}
+.listaLibre button{min-height:clamp(52px,7.3dvh,72px);padding:7px 10px;justify-content:flex-start;line-height:1.22;text-align:left;border-radius:13px;border:1px solid #e6c48247;background:linear-gradient(140deg,#ffffff0c,#09152785);font-size:clamp(.91rem,3.9vw,1.04rem);text-wrap:balance}
+.listaLibre button:is(:hover,:focus-visible){background-color:#37506a}
+.listaLibre span,.listaLibre svg{color:var(--gold);font:1.02rem Fra,serif;width:1.35em;flex:none;text-align:center}
+@media(max-height:740px){
+ .galeriaLibre .crown{display:none}
+ .galeriaLibre h1{margin-bottom:14px}
+ .listaLibre{margin:12px auto 18px;gap:6px;min-height:259px}
+ .listaLibre button{min-height:47px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ .galeriaLibre{padding-top:var(--top)}
+ .galeriaLibre article{width:min(100%,840px)}
+ .galeriaLibre h1{line-height:44px;margin:0 auto 6px;font-size:1.7rem}
+ .pestanas{max-width:380px;margin:auto}
+ .listaLibre{min-height:100px;grid-template-columns:repeat(5,minmax(0,1fr))}
+ .pestanas:has([data-grupo=escenas][aria-pressed=true])+.listaLibre{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .listaLibre button{gap:4px;padding:6px;font-size:.88rem}
+ .listaLibre span{display:none}
+ .galeriaLibre .primary{min-height:44px;padding:8px 20px}
+}
+
+@media(orientation:landscape) and (max-height:400px){
+ .heroCopy:has([data-a=libre]) .crown{display:none}
+ .heroCopy [data-a=libre]{margin-top:8px}
+}

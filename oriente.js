@@ -68,8 +68,12 @@ const Oriente=(()=>{
    const titulo=$('[data-a="reyes"]');
    if(titulo&&activo)titulo.textContent='Mensaje de los Reyes';
    const mapa=$('#mapaTV'),gp=$('#gpTele');
-   if(mapa)mapa.setAttribute('aria-label',activo?'Mapa de la casa':'Ver el mapa en la tele');
-   if(gp)gp.innerHTML=ico('sparkle')+(activo?'Cielo':'Tele');
+   if(mapa)mapa.setAttribute('aria-label',activo||!Tele.conectada?'Mapa de la casa':'Ver el mapa en la tele');
+   if(gp){
+     const movil=activo||Libre.activo&&!Tele.conectada;
+     gp.innerHTML=ico('sparkle')+(movil?'Cielo':'Tele');
+     gp.dataset.a=movil?'cielo':'tele'
+   }
    $('#cieloOriente')?.remove();
    if(mapa&&activo&&Tele.conCielo()){
      mapa.insertAdjacentHTML('afterend','<button class="mini" id="cieloOriente" aria-label="Cielo de los Reyes">'+ico('sparkle')+'Cielo</button>');
@@ -81,7 +85,7 @@ const Oriente=(()=>{
    const pie=$('.balcony[data-fase="suelo"] footer');
    if(!pie)return;
    $('#notaReal')?.remove();
-   if(!activo||g.notaRecogida)return;
+   if(!activo||Libre.activo||g.notaRecogida)return;
    pie.insertAdjacentHTML('afterbegin','<button class="mini" id="notaReal">Ya tengo la nota</button>');
    $('#notaReal').onclick=()=>{
      CorreoReal.recoger();
@@ -190,7 +194,7 @@ const Oriente=(()=>{
  let foto=null;
  const marcas=new Set();
  function cielo(){
-   if(!activo||!Tele.conCielo())return;
+   if(!(activo||Libre.activo)||!Tele.conCielo())return;
    modal('El cielo de los Reyes',`<section class="atlasReal">
      <canvas class="viajeros" width="880" height="300" aria-hidden="true"></canvas>
      <div class="cartaEstelar">
