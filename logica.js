@@ -20,6 +20,36 @@ const Noche=(()=>{
  }
  // El libro y el disco se pueden visitar en cualquier orden.
  const abada=3;
+ // Comparar la respuesta completa. Admitir una letra de más, de menos,
+ // equivocada o dos letras contiguas intercambiadas en cada palabra.
+ function coincidePalabra(a,b){
+   if(a===b)return true;
+   if(Math.abs(a.length-b.length)>1)return false;
+   if(b==='dante'&&!a.startsWith('d'))return false;
+   let i=0;
+   while(i<a.length&&a[i]===b[i])i++;
+   if(a.length>b.length)return a.slice(i+1)===b.slice(i);
+   if(a.length<b.length)return a.slice(i)===b.slice(i+1);
+   return a.slice(i+1)===b.slice(i+1)||
+     a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2)
+ }
+ const autores=['dante','alighieri','dante alighieri','alighieri dante'];
+ const titulos=['divina comedia','divina commedia'];
+ const respuestas=[...autores,...titulos];
+ // «Infierno» por sí solo no identifica el libro.
+ for(const obra of [...titulos,'infierno','inferno']){
+   for(const autor of autores)respuestas.push(obra+' '+autor,autor+' '+obra)
+ }
+ function matchesAuthor(input){
+   if(typeof input!=='string')return false;
+   const palabras=input.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
+     .split(/[^\p{L}\p{N}]+/u).filter(p=>p&&!['la','el','il','de','di','por'].includes(p));
+   if(!palabras.length||palabras.length>4)return false;
+   return respuestas.some(texto=>{
+     const esperado=texto.split(' ');
+     return esperado.length===palabras.length&&esperado.every((p,i)=>coincidePalabra(palabras[i],p))
+   })
+ }
  // Eje X hacia el estudio, Z hacia las ventanas. Los dos umbrales
  // prolongan el pasillo hasta las habitaciones sin cambiar de escena.
  // La salida al balcón y la ventana del estudio comparten fachada.
@@ -140,6 +170,6 @@ const Noche=(()=>{
    }
    return {estados,x,z}
  }
- return {puertas,accesoEstudio,umbral,visitar,plano,resuelto,victoria,libre,estanteria,atlasCompleto,saleDelSalon,recibidor,station,interaction,distanciaCoches,fachada,coches,estudio,disco,globo,pasillo,zona,transitable,ruta,prepare,abada,atRecord,visitSalon,pair,spots}
+ return {puertas,accesoEstudio,umbral,visitar,plano,resuelto,victoria,libre,estanteria,atlasCompleto,saleDelSalon,recibidor,station,interaction,distanciaCoches,fachada,coches,estudio,disco,globo,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,pair,spots}
 })();
 if(typeof module!=='undefined')module.exports=Noche;
