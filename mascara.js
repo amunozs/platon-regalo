@@ -154,10 +154,10 @@ function mascara(){
   Surco.play('miau',.8);
   const musica=Disco.sonando||g.pistaHuidizo,libre=T.libre(g);
   const recuerdo=g.pistaHuidizo&&!libre;
-  const pista=['Solo hay una cosa que le interesa. El Juicio.', 'Los Arcanos conocen lo que busca.'];
+  const pista=['Solo hay una cosa que le interesa. El Juicio.', 'Los Arcanos tienen lo que busca.'];
   const frases=recuerdo?pista
     : libre?[musica?'¡Ahora sí! ¡Sube el volumen!':'¡Por fin puedo bailar tranquilo!']
-    : musica?['¡Perfecto! Con este escándalo es imposible que nos escuche.', ...pista]
+    : musica?['¡Perfecto! Con este escándalo no creo que nos escuche.', ...pista]
     : ['No podemos hablar aquí.', 'Él nos está escuchando.', 'Haz algo de ruido y vuelve.'];
   play.innerHTML=`<section class="scene fill miedo">${exitNav()}
     <div class="encuentro">
