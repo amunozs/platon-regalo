@@ -68,9 +68,9 @@ function abrirCaso(root,host,partida){
   const intro=`<p>Ana, ¿me echas una mano? Esta madrugada Platón tiró un libro de la estantería. Gaspar, por encubrir al gato, volvió a dejarlo en su sitio.</p>
   <p>¿Y sabes qué me ha contestado cuando le he preguntado cuál era? «¿Qué libro?»</p>
   <p>Tenemos que averiguarlo, Ana. En ese libro está la pista para encontrar tu regalo más importante.</p>
-  <p>Te he dejado mi informe en el carro. Platón ha querido añadir una nota.</p>
-  <blockquote>«Técnicamente, lo tiró la gravedad.${hard?' Y esa paloma me tiene manía.':''}»</blockquote>
-  <div class="tip">De los ${hard?'cuatro':'tres'} testigos, solo uno miente. ¿Quién es? ¿Qué libro cayó y a qué hora?</div>`;
+  <p>Te he dejado mi informe en el carro.</p>
+  <p>Hay ${hard?'cuatro':'tres'} testigos, pero te puedo asegurar que uno de ellos miente.</p>
+  <div class="tip">¿Quién es? ¿Qué libro cayó y a qué hora?</div>`;
   drawDialog(title,intro+btn('begin',start?'Investigar':'Continuar','primary wide'),'Un mensaje de Melchor')
  }
  const hints=hard?[

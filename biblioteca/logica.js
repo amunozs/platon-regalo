@@ -16,7 +16,7 @@ const Biblioteca=(()=>{
 
    const witnesses=[
      {name:'El Robot juzgón',short:'Robot',icon:'robot',
-      line:'El libro que cayó no era el de la derecha de su balda. Y que conste que la gravedad no tiene bigotes.',
+      line:'El libro que cayó no era el de la derecha de su balda.',
       test:book=>book%3!==2},
      {name:'Cristo de las derivadas',short:'Cristo de las derivadas',icon:'cross',
       line:'Eran las tres y cuarto cuando oí caer el libro. Yo le perdono.',
