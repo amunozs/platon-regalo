@@ -20,7 +20,12 @@ function premio(){
      g.mejorTiempoCasa=Number(localStorage.getItem(claveCarrera))||undefined;
    }catch{}
  }
- const telemetriaDisponible=()=>T.victoria(g)||verPremio;
+ // El ensayo directo equivale a haber ganado, solo en su partida aislada.
+ if(verPremio){
+   g.ganoGP=true;
+   if(new URLSearchParams(location.search).has('alternativa'))g.telemetriaAlternativa=true
+ }
+ const telemetriaDisponible=()=>T.victoria(g);
  const abort=new AbortController(),on=(n,e,f)=>n.addEventListener(e,f,{signal:abort.signal});
  const giro=(s)=>'<svg viewBox="0 0 42 32" width="42" height="32" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" style="transform:scaleX('+s+')"><path d="M37 16H5m13-12L5 16l13 12"/></svg>';
  play.innerHTML=`<section class="fill gp" data-fase="vuelo">
@@ -202,6 +207,7 @@ function premio(){
  function telemetria(victoria=false){
    faseNueva('telemetria');
    restaurar();circuito?.dispose();circuito=null;
+   const {a,b}=T.telemetria(g);
    panel.innerHTML=`<article class="gpDatos">
      <header><span>RENAULT</span>${victoria?'¡Victoria!':'Telemetría'}</header>
      <div class="gpLectura">
@@ -209,8 +215,8 @@ function premio(){
          <path d="M0 85L38 53 60 43 65 47 103 20 130 14 146 75 158 76 189 42 204 34 215 58 234 43 259 24 303 12 328 11 345 86 367 82 390 57 410 42 416 46 453 24 487 15 501 65 518 54 536 31 547 26 560 74 585 49 595 53 620 29 640 21" fill="none" stroke="currentColor" stroke-width="2"/>
        </svg>
        <h3>Velocidad de <em>Magic Alonso</em> en cada instante</h3>
-       <div class="gpFormula" role="math" aria-label="v de t igual a dos t por la raíz cuadrada de t, más cuatro por el cuadrado de la diferencia entre t y seis">
-         <i>v</i>(<i>t</i>) = 2<i>t</i><span class="gpRaiz">√<i>t</i></span> + 4(<i>t</i> − 6)²
+       <div class="gpFormula" role="math" aria-label="v de t igual a dos t por la raíz cuadrada de t, más ${a} por el cuadrado de la diferencia entre t y ${b}">
+         <i>v</i>(<i>t</i>) = 2<i>t</i><span class="gpRaiz">√<i>t</i></span> + ${a}(<i>t</i> − ${b})²
        </div>
      </div>
      <footer>${btn('discWalk','Volver al estudio','primary','back')}

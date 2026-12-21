@@ -126,6 +126,13 @@ const Noche=(()=>{
  }
  // Las partidas anteriores al circuito de casa guardaban la victoria con otros nombres.
  const victoria=g=>!!(g.ganoGP||g.mejorTiempoCasa||g.mejorTiempoGP||g.pole);
+ // La pantalla del GP y el Cristo usan los mismos coeficientes.
+ // Para v(t) = 2t√t + a(t − b)², la tira del cuadro pide v′(9).
+ function telemetria(g){
+   const [a,b]=g.telemetriaAlternativa?[7,2]:[4,6];
+   const t=9;
+   return {a,b,clave:String(3*Math.sqrt(t)+2*a*(t-b))}
+ }
  const libre=g=>!!(g.juicioVisto||g.sellos?.[1]);
  // Los lectores que ya habían identificado a Dante conservan su avance.
  const estanteria=g=>g.chosen||g.coordenadas?'folio':g.misterio?'misterio':g.carroVisto?'compra':'found';
@@ -170,6 +177,6 @@ const Noche=(()=>{
    }
    return {estados,x,z}
  }
- return {puertas,accesoEstudio,umbral,visitar,plano,resuelto,victoria,libre,estanteria,atlasCompleto,saleDelSalon,recibidor,station,interaction,distanciaCoches,fachada,coches,estudio,disco,globo,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,pair,spots}
+ return {puertas,accesoEstudio,umbral,visitar,plano,resuelto,victoria,telemetria,libre,estanteria,atlasCompleto,saleDelSalon,recibidor,station,interaction,distanciaCoches,fachada,coches,estudio,disco,globo,pasillo,zona,transitable,ruta,prepare,matchesAuthor,abada,atRecord,visitSalon,pair,spots}
 })();
 if(typeof module!=='undefined')module.exports=Noche;

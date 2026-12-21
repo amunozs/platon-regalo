@@ -45,7 +45,10 @@ const Libre=(()=>{
    if(scene==='explore')Casa.stash();
    // Las dependencias se preparan solo para la prueba elegida.
    g={...fresh(),avatar:{...paseo.avatar},vinilo:paseo.vinilo,mensajera:true};
+   // Al repetir el GP o los cuadros se conserva la fórmula de la aventura.
+   if(final.telemetriaAlternativa)g.telemetriaAlternativa=true;
    switch(id){
+     case 'vision':g.ganoGP=true;break;
      case 'balcon':g.mensajera=false;break;
      case 'vinyl':Disco.reiniciar();g.vinilo=false;break;
      case 'mascara':g.vinilo=true;paseo.vinilo=true;Disco.seguir();break;

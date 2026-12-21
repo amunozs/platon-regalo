@@ -288,7 +288,7 @@ const Aparicion=(()=>{
    c.textAlign='center';c.textBaseline='middle';
    c.fillStyle='#ffefbc';c.strokeStyle='#703012';c.lineWidth=2.2;
    c.shadowColor='#ff960a';c.shadowBlur=9;
-   const formulas=['d/dx','(x²)′ = 2x','∫ f dx','v′(s)','Δx → 0','(eˣ)′ = eˣ'];
+   const formulas=['d/dx','(x²)′ = 2x','∫ f dx','v′(t)','Δx → 0','(eˣ)′ = eˣ'];
    for(let i=0;i<formulas.length;i++){
      const u=t-.14*i;
      const a=i*tau/formulas.length-.46+(motion?.26*t:0);
@@ -558,7 +558,6 @@ const Aparicion=(()=>{
  return {construir,marcos}
 })();
 
-const claveCristo='33';
 const dialogosCuadros={
  entrada:[
    [0,'¿La reconoces, hermano?'],
@@ -764,7 +763,12 @@ function vision(){
      e.preventDefault();
      if(sellos[i]||dialog.open)return;
      init();
-     if(campo.value.trim()!==claveCristo){
+     const ganada=T.victoria(g),coincide=campo.value.trim()===T.telemetria(g).clave;
+     // Un acierto a ciegas cambia la fórmula una sola vez, sin dar pistas.
+     if(!ganada&&coincide&&!g.telemetriaAlternativa){
+       g.telemetriaAlternativa=true;save()
+     }
+     if(!ganada||!coincide){
        campo.setAttribute('aria-invalid','true');campo.select();
        f.classList.remove('errado');void f.offsetWidth;f.classList.add('errado');
        tone(42,.56,.14);return
