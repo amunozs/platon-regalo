@@ -1,0 +1,55 @@
+@font-face{font-family:Fra;src:url(../fonts/title.woff)}
+@font-face{font-family:Nun;src:url(../fonts/text.woff)}
+@font-face{font-family:Ital;src:url(../fonts/italic.woff)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;overflow:hidden;background:black;color:#fff4d2;font-family:Fra,Georgia,serif;text-align:center}
+section,video,#estrellas{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
+#atlas{background:radial-gradient(ellipse at 29% 42%,#183653 0%,#091933 45%,transparent 73%),radial-gradient(ellipse at 65% 125%,#5f3451,#0a1028 57%,#030919)}
+#carta{position:absolute;height:90vh;width:90vh;top:5vh;left:calc(29.8% - 45vh)}
+#cristal{position:absolute;inset:7.5%;overflow:hidden;border-radius:50%;box-shadow:0 0 6vh #65cfee44,0 0 1.5vh #72cdce55;background:#123b51}
+#cristal canvas,.brujula,#cristal:after{position:absolute;left:0;top:0;width:100%;height:100%}
+#cristal:after{content:'';background:radial-gradient(circle at 43% 41%,#ffe8a917,transparent 37%,#00163121 55%,#040c22d0 75%)}
+#mira{position:absolute;left:45%;top:45%;width:10%;filter:drop-shadow(0 1px 3px #301309)}
+article{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;width:39%;right:5.7%;top:0;bottom:0}
+.norte{width:63%;margin-bottom:3vh}
+.lectura{margin:3.3vh 0;width:100%}
+.lectura small,#voz b{font:3.15vh Nun,sans-serif;letter-spacing:.31em;padding-left:.31em;text-transform:uppercase;color:#ffda90}
+.lectura p{font-size:9.1vh;line-height:1.12;display:grid;grid-template-columns:1.1fr 1fr .65fr;gap:1.2vh;margin:2.4vh 0 0;font-variant-numeric:tabular-nums}
+.lectura p span{border-bottom:1px solid #edc58144;padding-bottom:1.7vh}
+.lectura .activo{color:#ffdc81;border-color:#ffc86b}
+.rubrica{color:#ffdc97;font-size:3.5vh;margin-top:3vh}
+#saludo{background:#000}
+#gato{position:absolute;top:4vh;left:4vh;width:92vh;height:92vh}
+#gato canvas,#gato img{width:100%;height:100%}
+#voz{position:absolute;width:44%;right:4.7%;top:50%;transform:translateY(-50%)}
+#voz p{font:5.5vh/1.35 Fra,Georgia,serif;margin:3.5vh 0}
+#voz em{color:#ffdc97;font:6.6vh/1.15 Ital,Georgia,serif}
+#luz{background:#000;object-fit:contain}
+@keyframes surgir{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+#saludo:not([hidden]),#voz p,#luz:not([hidden]){animation:surgir .72s both}
+#voz em{animation:surgir .75s 1.7s both}
+}
+#postal{position:fixed;inset:0;z-index:2;background:linear-gradient(#071742,#392759 58%,#122036);overflow:hidden}
+#postal:not([hidden]){background:url(../receiver/postal.webp?v=a23e5052f3d6) center/100% 100% no-repeat,linear-gradient(#071742,#392759 58%,#122036)}
+#postal svg{position:absolute;inset:0;width:100%;height:100%;fill:#fff4c2}
+#postal header{position:absolute;top:10.4%;left:5%;width:52%;white-space:nowrap;color:#fff4d5;text-shadow:0 .2vh 1.8vh #07123a}
+#postal small{font:2.35vh Nun,sans-serif;letter-spacing:.39em;padding-left:.39em;text-transform:uppercase;color:#ffda8b}
+#postal h1{font:normal 14.6vh/1.1 Ital,Georgia,serif;letter-spacing:-.04em;margin:.4vh 0 0}
+#postal b{display:flex;align-items:center;justify-content:center;gap:1.55vh;color:#ffda8b;font:2.4vh/1.5 Georgia,serif}
+#postal b:before,#postal b:after{content:'';height:1px;width:16vh;background:linear-gradient(90deg,transparent,#ecbd77)}
+#postal b:after{transform:rotate(180deg)}
+#postal p{font:3.85vh/1.3 Fra,Georgia,serif;letter-spacing:.005em;margin:1vh 0 0}
+@keyframes aparecerPostal{from{opacity:0}to{opacity:1}}
+@keyframes brillar{from{opacity:.08}to{opacity:.94}}
+@media(prefers-reduced-motion:no-preference){
+ #postal:not([hidden]){animation:aparecerPostal 3.6s ease-in-out both}
+ #postal header{animation:aparecerPostal 2.4s 2.3s ease both}
+ #postal p{animation:aparecerPostal 2s 3.7s ease both}
+ #postal use{animation:brillar 2.7s ease-in-out infinite alternate}
+ #postal use:nth-child(2n){animation-duration:3.6s;animation-delay:-2.3s}
+ #postal use:nth-child(3n){animation-delay:-4s}
+ #postal .rio use{animation-duration:1.45s}
+ #postal .rio use:nth-child(2n){animation-duration:1.96s}
+}

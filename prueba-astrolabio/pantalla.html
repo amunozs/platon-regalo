@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Platón · Ensayo</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="pantalla.css">
+<section id="atlas">
+  <canvas id="estrellas" width="1280" height="720"></canvas>
+  <div id="carta">
+    <div id="cristal">
+      <canvas id="orbe" width="576" height="576"></canvas>
+      <canvas id="detalle" width="624" height="624"></canvas>
+    </div>
+    <svg viewBox="-320 -320 640 640" class="brujula" fill="none" stroke="#f1ca85">
+      <circle r="292" stroke-width="1"/><circle r="277" stroke-width="2"/>
+      <circle r="284" stroke-dasharray="1 3.956735" stroke-width="5"/>
+      <circle r="285" stroke-dasharray="2 22.87" stroke-width="11"/>
+      <circle r="259" stroke-width=".8" opacity=".6"/>
+      <path d="M0 -303L5 -286L0 -269L-5 -286Z M0 303L5 286L0 269L-5 286Z M-303 0L-286 5L-269 0L-286 -5Z M303 0L286 5L269 0L286 -5Z" fill="#ffda91"/>
+    </svg>
+    <svg id="mira" viewBox="-30 -30 60 60" fill="none" stroke="#fff1bc" stroke-width="1.8">
+     <circle r="14"/><path d="M0 -27V-9M0 9V27M-27 0H-9M9 0H27"/><circle r="4" fill="#d35336"/>
+    </svg>
+  </div>
+  <article>
+    <svg viewBox="0 0 260 40" class="norte" fill="#ffdc97"><path d="M0 20L97 19V21Z M260 20L163 19V21Z M130 0Q133 18 149 20Q133 22 130 40Q127 22 111 20Q127 18 130 0Z M109 8L119 14L115 16Z M151 32L141 26L145 24Z M109 32L119 26L115 24Z M151 8L141 14L145 16Z"/></svg>
+    <div class="lectura"><small>Latitud</small><p><span></span><span></span><span></span></p></div>
+    <div class="lectura"><small>Longitud</small><p><span></span><span></span><span></span></p></div>
+    <div class="rubrica">✦</div>
+  </article>
+</section>
+<section id="saludo" hidden>
+ <div id="gato"><canvas></canvas></div>
+ <div id="voz"><b>Platón</b><p>Bueno, Ana…<br>Solo queda una cosa.</p><em>Tócame otra vez la nariz.</em></div>
+</section>
+<video id="luz" playsinline preload="auto" hidden src="luz.mp4?v=1"></video>
+<section id="postal" hidden>
+  <svg viewBox="0 0 1672 941" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <path id="lucero" d="M0 -10 Q1 -1 8 0 Q1 1 0 10 Q-1 1 -8 0 Q-1 -1 0 -10"/>
+      <path id="rizo" d="M-19 0 Q-3 -2 17 0 Q3 2 -19 0 M-5 5 Q3 3 11 5 Q2 6 -5 5"/>
+    </defs>
+    <g>
+      <use href="#lucero" x="162" y="221"/><use href="#lucero" x="320" y="78"/>
+      <use href="#lucero" x="804" y="131"/><use href="#lucero" x="912" y="225"/>
+      <use href="#lucero" x="705" y="413"/><use href="#lucero" x="1098" y="104"/>
+      <use href="#lucero" x="1537" y="63"/><use href="#lucero" x="1336" y="157"/>
+    </g>
+    <g class="rio">
+      <use href="#rizo" x="246" y="895"/><use href="#rizo" x="273" y="853"/>
+      <use href="#rizo" x="577" y="823"/><use href="#rizo" x="592" y="892"/>
+      <use href="#rizo" x="687" y="851"/><use href="#rizo" x="896" y="882"/>
+      <use href="#rizo" x="909" y="842"/><use href="#rizo" x="1008" y="818"/>
+      <use href="#rizo" x="1191" y="854"/><use href="#rizo" x="1299" y="865"/>
+      <use href="#rizo" x="1371" y="885"/><use href="#rizo" x="1489" y="891"/>
+    </g>
+  </svg>
+  <header>
+    <small>Nos vamos a</small>
+    <h1>Florencia</h1>
+    <b aria-hidden="true">✦</b>
+    <p>Del 11 al 15 de febrero de 2027</p>
+  </header>
+</section>
+<script src="../three.min.js"></script>
+<script src="../receiver/modelo.js"></script>
+<script src="../receiver/escena.js"></script>
+<script src="pantalla.js?v=1"></script>
+</html>
