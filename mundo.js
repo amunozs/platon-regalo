@@ -1763,7 +1763,7 @@ function levity(){
  petTime=t;interludeStep(t,u)
 }
 function libroDescubierto(){
- return !!(g.chosen||g.coordenadas)
+ return !!(g.misterio?.won||g.chosen||g.coordenadas)
 }
 function adelantoLibro(){return libroDescubierto()?.115:0}
 function shelve(){

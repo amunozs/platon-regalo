@@ -28,6 +28,8 @@ function callStation(next){
  if(scene!=='explore'||g.stage!=='found'||advancing||Tele.consultando)return;
  Casa.stash();
  if(next==='balcon'&&g.notaRecogida){Platon.balconVacio();return}
+ // Resolver el caso descubre el ejemplar. Solo el maullido ante la estantería lo abre.
+ if(next==='found'&&g.misterio?.won&&!g.chosen){g.chosen=true;purr()}
  go(next)
 }
 function registerExit(){

@@ -10,7 +10,7 @@ function misterio(){
    <dialog id="modal" aria-labelledby="modalName"></dialog><div class="sr" id="status" role="status"></div></div>`;
  play.replaceChildren(host);
  registerExit();
- cleanup=target=>{if(target!=='folio')unregisterExit()};
+ cleanup=unregisterExit;
  abrirCaso(root,host,g)
 }
 function abrirCaso(root,host,partida){
@@ -99,6 +99,7 @@ function abrirCaso(root,host,partida){
    <h2>La ${symbol} · ${Hours[g.time]}</h2>
    <p>El Cristo de las derivadas mintió.</p>
    <blockquote>«Una cosa es perdonarle y otra encubrirle. Hoy he hecho las dos.»</blockquote>
+   <p>El libro te espera en la estantería del salón.</p>
    <details class="deduction"><summary>Cómo se resuelve</summary>
     <p>El perito encontró los otros dos libros juntos y en su sitio. Si se hubiera caído el del centro, habría quedado un hueco.</p>
     ${hard?`<p>La huella de arriba tenía más leche que la del centro. Platón saltó arriba antes que al centro, así que el último salto tuvo que ser al centro o abajo.</p>
@@ -110,7 +111,7 @@ function abrirCaso(root,host,partida){
     <p>El Robot y Mask of Fear dicen la verdad. De las otras dos baldas, solo la Luna tiene el lomo blanco y está a la izquierda. La huella con más leche corresponde al primer salto, a las 03:05.</p>
     <ol class="timeline"><li>03:05 <b>Arriba</b></li><li>03:10 <b>Abajo</b></li><li>03:15 <b>Centro</b></li></ol>`}
    </details>
-   ${btn('review',ico('file')+'Revisar las pruebas','reviewButton wide')}${btn('open','Abrir el libro','primary wide')}
+   ${btn('review',ico('file')+'Revisar las pruebas','reviewButton wide')}${btn('back','Volver con Platón','primary wide')}
   </div>`
  }
  function win(){
@@ -244,7 +245,6 @@ function abrirCaso(root,host,partida){
   note(475,.085,0,.015,'triangle');
   if(act==='menu')return menu();
   if(act==='back')return leavePuzzle();
-  if(act==='open'&&g.won){partida.chosen=true;purr();go('folio');return}
   if(act==='dismiss'||act==='begin'){g.started=true;save();dlg.close();return}
   if(act==='review')return reviewCase();
   if(act==='report')return openReport();
