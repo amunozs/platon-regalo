@@ -209,8 +209,8 @@ function premio(){
          <path d="M0 85L38 53 60 43 65 47 103 20 130 14 146 75 158 76 189 42 204 34 215 58 234 43 259 24 303 12 328 11 345 86 367 82 390 57 410 42 416 46 453 24 487 15 501 65 518 54 536 31 547 26 560 74 585 49 595 53 620 29 640 21" fill="none" stroke="currentColor" stroke-width="2"/>
        </svg>
        <h3>Velocidad de <em>Magic Alonso</em> en cada instante</h3>
-       <div class="gpFormula" role="math" aria-label="v de s igual a dos s por la raíz cuadrada de s, más cuatro por s menos seis entre paréntesis al cuadrado">
-         <i>v</i>(<i>s</i>) = 2<i>s</i><span class="gpRaiz">√<i>s</i></span> + 4(<i>s</i> − 6)²
+       <div class="gpFormula" role="math" aria-label="v de t igual a dos t por la raíz cuadrada de t, más cuatro por el cuadrado de la diferencia entre t y seis">
+         <i>v</i>(<i>t</i>) = 2<i>t</i><span class="gpRaiz">√<i>t</i></span> + 4(<i>t</i> − 6)²
        </div>
      </div>
      <footer>${btn('discWalk','Volver al estudio','primary','back')}
@@ -393,7 +393,7 @@ function premio(){
      g.mejorTiempoCasa=min(g.mejorTiempoCasa||Infinity,p.t);g.ganoGP=true;
      if(ensayoCoches&&!Libre.activo)try{localStorage.setItem(claveCarrera,String(g.mejorTiempoCasa))}catch{}
      save();
-     if(!motion){telemetria(true);Platon.comentar('victoria');return}
+     if(!motion){telemetria(true);return}
      celebracion=0;faseNueva('victoria');
      [62,66,69,74,78].forEach((n,j)=>tone(n,1.66,.102,.069*j));
      return
@@ -482,8 +482,6 @@ function premio(){
    if(fase==='victoria'){
      const previo=celebracion;
      celebracion+=dt;
-     if(previo<1.53&&celebracion>=1.53)Platon.comentar('victoria');
-     if(previo<3.02&&celebracion>=3.02)Surco.play('miau',.83);
      if(previo<3.08&&celebracion>=3.08)tone(70,.38,.1,0,'triangle');
      if(celebracion>4.78)telemetria(true);
      const corte=1-ease(.01,.21,Math.abs(celebracion-1.17));
