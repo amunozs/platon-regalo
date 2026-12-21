@@ -12,7 +12,7 @@ Los archivos de la tabla son los mismos que contiene el PDF completo. Usa estos 
 | --- | --- | --- | --- |
 | 1 | [Carta de Reyes](Carta-de-Reyes.pdf) | 100–120 g/m² | Dóblala una vez y métela en un sobre C5 con la cartulina crema sin doblar. Déjalo en la mesa baja del salón. El QR abre [el juego](https://amunozs.github.io/platon-regalo/). |
 | 2 y 3 | [Los Gatarrakos](Los-Gatarrakos.pdf) | 160 g/m² | Recorta los dos cuadrados de 18 cm. Pega los dorsos en blanco con las dos caras hacia fuera. Guarda la carátula y la etiqueta del disco dentro de la funda de Buena Vista Social Club. |
-| 4 | [Tarjeta de la biblioteca](Tarjeta-de-la-biblioteca.pdf) | 160 g/m² | Marca el pliegue entre las señales discontinuas antes de recortar por las esquinas. Dobla con las dos imágenes hacia fuera y pega los dorsos. Envuelve la tarjeta con el segundo regalo dentro del carro. |
+| 4 | [Informe pericial de Melchor](Tarjeta-de-la-biblioteca.pdf) | 100–120 g/m² | Dobla la hoja y guárdala con el regalo dentro del carro de la compra. Sirve para las dos dificultades. |
 | 5 | [La mensajera y los recortables](La_mensajera.pdf) | 160 g/m² | Recorta las cinco piezas por las marcas. Conserva el margen blanco del QR. |
 | 6 | [Las constelaciones](Cartulinas-de-Platon.pdf) | 220 g/m² | Vacía solo el blanco de las cuatro insignias azules y los ocho octágonos de la crema. Conserva las cintas numeradas. La azul va dentro del libro del primer regalo, tras la Luna. La crema va en el sobre. Fija el cuadradito de 11 mm bajo el coche de Alonso. |
 

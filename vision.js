@@ -650,7 +650,7 @@ function vision(){
  function alCarro(){
    if(saliendo)return;
    saliendo=true;
-   queueMicrotask(()=>{if(ui.isConnected)go('compra')})
+   queueMicrotask(()=>{if(ui.isConnected)go(g.misterio&&!g.chosen?'misterio':'compra')})
  }
  function pruebas(){
    panel.hidden=false;ajustar()
@@ -673,6 +673,7 @@ function vision(){
  }
  function comenzar(){
    if(regreso){
+     if(!g.misterio&&!g.chosen&&!g.coordenadas){alCarro();return}
      if(g.saludoCuadros)conversar(dialogosCuadros.gesto,alCarro,true);
      else conversar(dialogosCuadros.regreso,()=>{
        g.saludoCuadros=true;save();alCarro()
@@ -813,6 +814,6 @@ function vision(){
    cerrarLector?.(false);
    viewport?.removeEventListener('resize',ajustar);
    viewport?.removeEventListener('scroll',ajustar);
-   stop();if(destino!=='compra')unregisterExit()
+   stop();if(destino!=='compra'&&destino!=='misterio')unregisterExit()
  }
 }

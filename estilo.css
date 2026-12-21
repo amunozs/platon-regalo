@@ -293,3 +293,9 @@ h2{font-size:clamp(2rem,4.6vw,3rem)}p{text-wrap:pretty}strong{font-weight:400;co
 }
 @keyframes deslizar{0%,100%{translate:-52px 0;opacity:0}12%{translate:-52px 0;opacity:1}68%{translate:52px 0;opacity:1}84%{translate:52px 0;opacity:0}}
 @keyframes avanzar{0%,100%{translate:0 0;opacity:0}14%{translate:0 0;opacity:1}65%{translate:13px -28px;opacity:1}84%{translate:13px -28px;opacity:0}}
+
+@font-face{font-display:swap;font-family:Ink;font-weight:700;src:url(biblioteca/cormorant-garamond-7.woff)}
+@font-face{font-display:swap;font-family:Body;src:url(biblioteca/dm-sans-4.woff)}
+@font-face{font-display:swap;font-family:Body;font-weight:700;src:url(biblioteca/dm-sans-7.woff)}
+@font-face{font-display:swap;font-family:Tale;src:url(biblioteca/lora-4.woff)}
+@font-face{font-display:swap;font-family:Note;src:url(biblioteca/caveat-7.woff)}

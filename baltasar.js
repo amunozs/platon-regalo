@@ -2,7 +2,7 @@
 // El móvil de juego valida las órdenes del mando y confirma el estado de cada pista.
 // El plazo de cinco segundos vive aquí aunque el otro móvil se bloquee.
 const CorreoReal=(()=>{
- const habilitado=()=>!test||ensayoCorreo;
+ const habilitado=()=>!test||ensayoCorreo||ensayoCarro;
  const jugando=()=>!['cover','reyes','carta','room','ending','viaje'].includes(scene)&&!g.completed;
  const disco=()=>T.resuelto(g,'vinyl');
  const buzon=()=>g.correo??={ms:0};
@@ -45,12 +45,21 @@ const CorreoReal=(()=>{
      // El eco puede llegar entre dos pulsos. Contar el minuto desde el eco.
      ultimaConfirmacion=b.ms+Math.min(performance.now()-anterior,1500)
    }
+   // El toque en «Ya he abierto el regalo» fija el caso para toda la partida.
+   // Un pulso tardío, incluso al volver al salón, no puede cambiar las pruebas.
+   const iniciado=!!(g.misterio||g.chosen||g.coordenadas||g.completed);
    if(valida&&jugando()){
+     if(!iniciado&&m.biblioteca&&['facil','dificil'].includes(m.orden)){
+       const dificil=m.orden==='dificil';
+       if(dificil!==!!g.dificil){g.dificil=dificil;save()}
+     }
      if(m.orden==='enviar')programar();
      if(m.orden==='recoger')recoger()
    }
    const faltan=Math.max(0,Math.ceil((b.entrega-Date.now())/1000)||0);
    return {partida:clavePartida,sincronizado:valida,segundos:Math.floor(b.ms/1000),faltan,ensayo:test,
+     dificultad:m.biblioteca?(g.dificil?'dificil':'facil'):undefined,
+     biblioteca:iniciado?'iniciado':jugando()?'disponible':'pausa',
      nota:!m.balcon?undefined:g.notaRecogida?'recogida':!jugando()?'pausa':g.mensajera?'disponible':'pendiente',
      estado:disco()?'disco':g.completed?'fin':!jugando()?'inicio':
        b.visto?'visto':b.recibido?'entregado':faltan?'programado':b.entrega?'espera':'pendiente'}

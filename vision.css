@@ -59,9 +59,14 @@
 @media(prefers-reduced-motion:reduce){.vision .sellos,.vision .errado .cerrojo{animation:none}}
 
 .compra [hidden]{display:none}
-.compra .volver{position:absolute;bottom:var(--bot);left:50%;transform:translateX(-50%)}
-.compra .lectura{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media (orientation:landscape){.compra .volver{left:var(--edge);transform:none}}
+.regaloCarro{position:absolute;inset:0;pointer-events:none;animation:appear .6s both}
+.regaloCarro h2{position:absolute;top:max(calc(var(--top) + 52px),12%);left:50%;transform:translateX(-50%);width:min(94%,510px);text-align:center;font-size:clamp(1.48rem,min(7.5vw,4.2dvh),2.4rem);line-height:1.13;color:#fff0c1;text-shadow:0 2px 3px #210c10,0 1px 14px #1c0819,0 0 24px #150514}
+.regaloCarro button{pointer-events:auto;position:absolute;bottom:max(var(--bot),5%);left:50%;translate:-50% 0;width:max-content;max-width:94%;padding-inline:22px}
+@media(min-aspect-ratio:6/5){
+ .regaloCarro h2{left:3%;top:49%;transform:translateY(-50%);width:29%;font-size:clamp(1.3rem,3.8vw,2.1rem)}
+ .regaloCarro button{left:auto;right:3%;bottom:12%;translate:0;width:28%;padding:10px 12px}
+ .regaloCarro button svg{display:none}
+}
 .vision .consulta{flex-direction:column;height:auto;gap:6px;padding:8px 4px 5px}
 .vision .consulta p{font:clamp(16px,2.4dvh,21px)/1.1 Ital,serif;text-wrap:balance;color:#e3fcff}
 .vision .consulta button{width:94%;height:40px;border-radius:6px;background:#a6f5ee;color:#082534}

@@ -7,9 +7,9 @@ const Compra=(()=>{
  // La trasera queda junto al tabique. El carro conserva su tamaño y
  // dispone de holgura tanto para el asa como para las puertas cerradas.
  const fondo=frente-2.316,apoyoInicial=-.242,apoyoFinal=.456;
- const clave='851',encimera=.78,escala=1.09;
+ const encimera=.78,escala=1.09;
  // Tiempo extra para mostrar el carro sobre los cajones y bajarlo al suelo.
- const pausa=1.25,inicioClave=11.94,fin=inicioClave+1.76;
+ const pausa=1.25,fin=12.5;
  const mezcla=(a,b,t)=>a+(b-a)*t;
  function suave(a,b,t){
    const u=min(1,max(0,(t-a)/(b-a)));return u*u*(3-2*u)
@@ -456,13 +456,13 @@ const Compra=(()=>{
    const distancia=mezcla(1.91,1.32,acercar);
    cam.fov=mezcla(cam.aspect<1?53:43,360/PI*atan(alto/(2*distancia)),estudio)
  }
- // La luz y las cifras nacen en la boca del carro proyectada por la cámara.
+ // La luz y las chispas nacen en la boca del carro proyectada por la cámara.
  function revelar(c,W,H,cam,centro,t){
    if(t<9.37)return;
    const boca=new THREE.Vector3(frente+.48,.637*escala,centro).project(cam);
    const x=(1+boca.x)*W/2,y=(1-boca.y)*H/2,d=min(W,H*.59);
    const luz=suave(9.37,10.19,t),destello=sin(PI*suave(9.55,10.78,t));
-   // Dejar el último dígito por debajo del botón de sonido en móviles cortos.
+   // Límite superior del haz de luz.
    const arriba=W<H?max(H*.168,min(H*.20,66+d*.12)):H*.168;
    const subida=suave(9.6,10.65,t);
    const destapar=suave(11.1,11.94,t);
@@ -504,28 +504,9 @@ const Compra=(()=>{
      c.fillStyle=i%4?'#ffe196':'#fffce0';
      chispa(px,py,d*(i%9?.006:.018))
    }
-   c.globalCompositeOperation='source-over';c.textAlign='center';c.textBaseline='alphabetic';
-   const tam=d*.31;
-   c.font=tam+'px Fra, Georgia, serif';
-   const tinta=c.createLinearGradient(0,-tam*.37,0,tam*.38);
-   for(const [p,color] of [[0,'#fff0ad'],[.28,'#fffdeb'],[.59,'#ffcc6d'],[.9,'#ffdc84'],[1,'#fffadd']])tinta.addColorStop(p,color);
-   for(let i=0;i<clave.length;i++){
-     const inicio=inicioClave+i*.47,k=suave(inicio,inicio+.63,t);
-     if(!k)continue;
-     const a=k*(1+.084*sin(PI*k)),b=mezcla(H*.31,arriba,k)-sin(PI*k)*d*.044;
-     c.save();c.translate(x+(i-1)*d*.235*k,b);c.scale(a,a);
-     c.globalAlpha=k;c.lineJoin='round';
-     const cifra=clave[i],m=c.measureText(cifra);
-     const alto=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)*.5;
-     c.shadowColor='#210918';c.shadowBlur=d*.037;c.lineWidth=tam*.058;
-     c.strokeStyle='#4c231b';c.strokeText(cifra,0,alto+d*.007);
-     c.shadowBlur=0;c.lineWidth=tam*.025;c.strokeStyle='#c68138';c.strokeText(cifra,0,alto);
-     c.fillStyle=tinta;c.fillText(cifra,0,alto);
-     c.restore()
-   }
    c.restore()
  }
- // Crujido del eje, roce de tela y golpe de cada rueda del candado.
+ // Crujido del eje y roce de tela.
  function sonido(antes,t){
    if(!audio||!sound||document.hidden)return;
    const paso=s=>antes<s&&t>=s;
@@ -546,22 +527,21 @@ const Compra=(()=>{
    if(paso(7.92+pausa)){roce(.15,470,.63,120);tone(45,.23,.16)}
    if(paso(8.07+pausa)){roce(.53,800,.27,3600);[62,69,76,81].forEach((n,j)=>tone(n,1.83,.08,j*.135))}
    if(paso(10.76))[69,76,81,88].forEach((n,j)=>tone(n,1.65,.067,j*.165));
-   for(let i=0;i<clave.length;i++)if(paso(inicioClave+.49+.47*i)){
-     roce(.075,7100,.78,1130);
-     tone(43,.13,.23,0,'triangle');tone([78,81,86][i],1.39,.14,.012);
-     tone([90,93,98][i],.37,.043,.015)
-   }
  }
- return {armario,revelar,sonido,clave,fin}
+ return {armario,revelar,sonido,fin}
 })();
 
 function compra(){
+ const abierto=!!(g.misterio||g.chosen||g.coordenadas);
  play.innerHTML=`<section class="scene fill compra">
    <div id="immersive"></div>
-   <div class="lectura" role="status"></div>
-   <div class="volver" hidden>${circle('discWalk','back','Volver al salón')}</div>
+   <div class="regaloCarro" hidden>
+     <h2 role="status">${abierto?'': '¡Encontrarás tu regalo en el carro de la compra!'}</h2>
+     ${abierto?btn('discWalk','Volver al salón','primary','back'):
+        btn('abrirRegalo','Ya he abierto el regalo','primary','paw')}
+   </div>
  </section>`;
- const volver=$('.compra .volver'),lectura=$('.compra .lectura');
+ const regalo=$('.regaloCarro');
  const animada=motion&&!g.carroVisto;
  const tiempo=t=>animada?t:Compra.fin;
  let antes=0;
@@ -569,14 +549,13 @@ function compra(){
    const t=tiempo(elapsed);
    if(animada&&antes<Compra.fin)Compra.sonido(antes,t);
    Compra.revelar(c,W,H,cam,mueble.centro,t);
-   if(t>=Compra.fin&&volver.hidden){
-     volver.hidden=false;
-     lectura.textContent='Del carro de la compra del armario del estudio sale un regalo. La combinación es '+Compra.clave.split('').join(', ');
-     g.carroVisto=true;save()
+   if(t>=Compra.fin&&regalo.hidden){
+     g.carroVisto=true;save();
+     regalo.hidden=false
    }
    antes=t
  }
  registerExit();
  const stop=Casa.start('compra',{frame,tiempo});
- cleanup=()=>{stop();unregisterExit()}
+ cleanup=target=>{stop();if(target!=='misterio')unregisterExit()}
 }

@@ -20,6 +20,7 @@ const ensayos={
 };
 const ensayoCielo=test&&rehearsal==='estrellas';
 const ensayoCorreo=test&&['baltasar','gaspar'].includes(rehearsal);
+const ensayoCarro=test&&rehearsal==='compra';
 const ensayoMapa=test&&rehearsal==='mapa';
 const ensayoCarta=test&&rehearsal==='carta';
 const ensayoNariz=test&&rehearsal==='platon';
@@ -108,7 +109,7 @@ function purr(){
 function chord(full=false){(full?[48,55,60,64,67,72,76,79,84]:[64,69,71,76]).forEach((n,j)=>tone(n,2.4,.15,j*(full?.21:.12)))}
 setInterval(()=>{
  if(scene==='viaje'||scene==='reyes'||Tele.enMensaje||Disco.sonando||document.body.classList.contains('despertando'))return;
- if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['carta','globo','found','vinyl','folio','vision','premio','mascara','compra'].includes(scene)||performance.now()<quietUntil)return;
+ if(!audio||!sound||document.hidden||document.body.classList.contains('mirada')||['carta','globo','found','vinyl','folio','vision','premio','mascara','compra','misterio'].includes(scene)||performance.now()<quietUntil)return;
  const bars=[[50,57,62,64,69,66,64,57],[47,54,59,62,66,69,62,54],[43,50,59,62,69,71,66,62],[45,52,59,61,64,69,61,52]];
  const note=bars[Math.floor(tick/8)%4][tick%8];if(tick%8!==7)tone(note,2.45,tick%8===0?.0792:.0528);tick++;
 },630);
@@ -184,7 +185,7 @@ async function pantallaCompleta(manual=false){
  }finally{cambiandoPantalla=false}
 }
 function toolBar(){
- if(scene==='reyes'){tools.innerHTML='';return}
+ if(scene==='reyes'||scene==='misterio'){tools.innerHTML='';return}
  if(scene==='explore'){tools.innerHTML=circle('menu','menu','Menú de la partida');return}
  tools.innerHTML=circle('audio',sound?'sound':'mute',sound?'Silenciar':'Activar sonido')+(scene==='cover'&&admitePantallaCompleta()?circle('full','full',textoPantalla()):scene!=='cover'&&scene!=='room'&&scene!=='carta'&&scene!=='viaje'?circle('menu','menu','Menú de la partida'):'')
 }
@@ -199,6 +200,8 @@ function go(name,despertar=false){
  }
  // Una partida interrumpida en el antiguo travelling continúa en el armario.
  if(name==='calendario')name='compra';
+ // La confirmación del regalo es la única entrada al caso nuevo.
+ if(name==='found'||name==='misterio')name=T.estanteria(g);
  if(name==='author')name='vinyl'; // Partidas anteriores al lector QR.
  // Las partidas guardadas en las huellas ya habían resuelto los cascabeles.
  if(name==='pads'){T.prepare(g);g.coordenadas=true;g.chosen=true;name='folio'}
@@ -206,7 +209,7 @@ function go(name,despertar=false){
  Disco.escena(name);
  Surco.stop();
  if(name!=='reyes'&&name!=='cover'&&name!=='room'&&name!=='carta')Surco.warm();
- if(g.stage==='found'&&['explore','vinyl','found','folio','balcon','vision','compra'].includes(name))T.prepare(g);
+ if(g.stage==='found'&&['explore','vinyl','found','folio','balcon','vision','compra','misterio'].includes(name))T.prepare(g);
  clearTimeout(delay);if(cleanup)cleanup(name);cleanup=resizeWorld=solucionTemporal=null;advancing=false;
  if(dialog.open)dialog.close();$('#live').className='';
  scene=name;vigilarPantalla();Tele.sincronizar();
@@ -220,7 +223,7 @@ function go(name,despertar=false){
    g.completed=g.page==='ending';save()
  }
  toolBar();
- const screens={reyes:()=>{cleanup=Tele.abrir()},carta,cover,explore:()=>explore(despertar),premio,balcon,vision,mascara,compra,found,vinyl,folio,tray,globo,viaje,ending,room};
+ const screens={reyes:()=>{cleanup=Tele.abrir()},carta,cover,explore:()=>explore(despertar),premio,balcon,vision,mascara,compra,misterio,found,vinyl,folio,tray,globo,viaje,ending,room};
  screens[name]();
  CorreoReal.escena();
  Oriente.escena();
@@ -422,14 +425,15 @@ function opcionesPartida(){
    btn('vistaAlta',Casa.cenital?'Volver a Platón':'Ver desde arriba','mini','eye')+
    btn('modoCamara',Casa.automatica?'Usar cámara libre':'Usar cámara automática','mini','reset')+
    btn('audio',sound?'Silenciar':'Activar sonido','mini',sound?'sound':'mute'):'';
+ const ajuste=scene==='misterio'?btn('audio',sound?'Silenciar':'Activar sonido','mini',sound?'sound':'mute'):'';
  const pantalla=admitePantallaCompleta()?btn('full',textoPantalla(),'mini','full'):'';
- return paseo||pantalla?'<div class="opcionesPaseo">'+paseo+pantalla+'</div>':''
+ return paseo||ajuste||pantalla?'<div class="opcionesPaseo">'+paseo+ajuste+pantalla+'</div>':''
 }
 function menu(){
  if(scene==='explore')Casa.stash();
  modal(test?'Partida de ensayo':'El teorema de Platón',opcionesPartida(),
  btn('close','Seguir')+(solucionTemporal?textbtn('resolver','Resolver al instante'):'')+
- (Oriente.activo||test&&!ensayoCielo&&!ensayoMapa&&!ensayoCorreo?'':textbtn('tele','Tele del salón'))+textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
+ (Oriente.activo||test&&!ensayoCielo&&!ensayoMapa&&!ensayoCorreo&&!ensayoCarro?'':textbtn('tele','Tele del salón'))+textbtn('leerCarta','Volver a leer la carta')+textbtn('home','Portada')+textbtn('restart','Empezar de nuevo'))
 }
 function askRestart(){modal('¿Volver al principio?','<p>Se borrará el progreso de esta partida en este dispositivo.</p>',btn('new','Empezar de nuevo')+textbtn('close','Cancelar'))}
 function restart(){Oriente.reiniciar();Disco.reiniciar();g=fresh();destinoCarta='intro';hasSave=false;
@@ -449,7 +453,7 @@ document.addEventListener('click',e=>{
   vistaAlta(){dialog.close();Casa.setMap(!Casa.cenital)},
   modoCamara(){dialog.close();Casa.cambiarCamara()},
   audio(){sound=!sound;init();if($('#destello'))$('#destello').muted=!sound;Disco.silenciar();if(sound)Surco.warm();if(master)master.gain.value=sound?.5:0;if(sound)tone(72);try{localStorage.setItem('platonaudio',sound?'1':'0')}catch(e){}if(scene!=='explore')toolBar();
-   if(scene==='explore'&&dialog.open){
+   if((scene==='explore'||scene==='misterio')&&dialog.open){
      b.innerHTML=ico(sound?'sound':'mute')+(sound?'Silenciar':'Activar sonido')
    }
   },
@@ -460,8 +464,10 @@ document.addEventListener('click',e=>{
     if(ensayoCorreo){probarCorreo();return}
     if(ensayoMapa){probarMapa();return}
     if(ensayoCielo){g.avatar={...T.coches};g.mensajera=true;go('premio');Tele.panel();return}
-    if(rehearsal==='compra'){
-      g.avatar={...ensayos.cuadros};g.sellos=[true,true];go('compra');return
+    if(ensayoCarro){
+      g.avatar={...ensayos.cuadros};g.sellos=[true,true];g.vinilo=true;
+      g.dificil=new URLSearchParams(location.search).has('dificil');
+      go('compra');return
     }
     if(rehearsal==='libros')g.carroVisto=true;
     if(rehearsal==='globo'){g.chosen=true;g.coordenadas=true}
@@ -478,6 +484,11 @@ document.addEventListener('click',e=>{
   },
   pet(){Casa.caress();sparks(e.clientX,e.clientY);toast('Platón ronronea. El universo sigue en orden.')},
   menu,close:()=>dialog.close(),home:()=>go('cover'),restart:askRestart,new:restart,
+  abrirRegalo(){
+    if(scene!=='compra'||!g.carroVisto||g.misterio||g.chosen||g.coordenadas)return;
+    g.misterio=Biblioteca.nueva();
+    go('misterio')
+  },
   book:()=>go('tray'),
   repetirVuelo:()=>go('viaje'),
   gallery(){galleryView=0;go('room')},cycle(){galleryView=(galleryView+1)%4;go('room')}

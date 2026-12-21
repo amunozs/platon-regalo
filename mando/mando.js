@@ -1,11 +1,23 @@
 'use strict';
-// Emisor auxiliar para el correo de Baltasar y la nota del balcón.
+// Emisor auxiliar para las pistas y la dificultad del libro.
 // No carga contenidos en el Chromecast ni finaliza la sesión compartida.
 (()=>{
  const canal='urn:x-cast:es.platon.directo';
  const id=nombre=>document.getElementById(nombre);
  const conectar=id('conectar'),salir=id('salir'),enviar=id('enviar');
- const recoger=id('recoger');
+ const recoger=id('recoger'),niveles=[id('facil'),id('dificil')];
+ function nivel(m){
+   const elegido=niveles.find(b=>b.id===m?.dificultad);
+   for(const b of niveles){
+     b.disabled=!elegido||m.biblioteca!=='disponible'||b===elegido;
+     b.setAttribute('aria-pressed',String(b===elegido))
+   }
+   texto('avisoLibro',!m?'Esperando la partida…':
+     !elegido?'Vuelve a conectar el juego y la tele para actualizar el mando.':
+     m.biblioteca==='iniciado'?'El caso ya ha empezado. La dificultad queda fija.':
+     m.biblioteca==='pausa'?'Espera a que Ana vuelva a jugar.':
+     'Nivel '+elegido.textContent.toLowerCase()+' confirmado. Puedes cambiarlo hasta que Ana pulse «Ya he abierto el regalo».')
+ }
  const notas={
    pausa:'Espera a que Ana vuelva a jugar.',
    pendiente:'La nota todavía no ha caído.',
@@ -44,6 +56,7 @@
  function esperar(titulo,ayuda){
    mantenerPantalla(false);
    partida='';enviando='';enviar.disabled=recoger.disabled=true;
+   nivel();id('enviar').closest('section').classList.remove('cerrado');
    texto('avisoNota','Esperando la partida…');
    texto('recoger','Nota recogida');
    for(const campo of ['estado','tiempo','disco'])texto(campo,'—');
@@ -71,6 +84,8 @@
    texto('tiempo',String(Math.floor(segundos/60)).padStart(2,'0')+':'+String(segundos%60).padStart(2,'0'));
    texto('disco',m.estado==='disco'?'Encontrado':'Sin encontrar');
    texto('estado',estado);
+   nivel(m);
+   id('enviar').closest('section').classList.toggle('cerrado',m.estado==='disco'||m.estado==='fin');
    const anotada=m.nota==='recogida';
    id('balcon').classList.toggle('hecho',anotada);
    texto('avisoNota',Object.hasOwn(notas,m.nota)?notas[m.nota]:'Vuelve a conectar el juego y la tele para actualizar el mando.');
@@ -93,14 +108,14 @@
    if(!s||s===sesion)return;
    sesion?.removeMessageListener(canal,recibir);
    sesion=s;ultimo=Date.now();confirmado=turno;
-   conectar.hidden=true;enviar.hidden=salir.hidden=id('balcon').hidden=false;
+   conectar.hidden=true;enviar.hidden=salir.hidden=id('biblioteca').hidden=id('balcon').hidden=false;
    esperar('Tele conectada','Buscando el juego de Platón…');
    sesion.addMessageListener(canal,recibir);
    consultar()
  }
  function desconectar(){
    sesion?.removeMessageListener(canal,recibir);
-   sesion=null;enviar.hidden=salir.hidden=id('balcon').hidden=true;
+   sesion=null;enviar.hidden=salir.hidden=id('biblioteca').hidden=id('balcon').hidden=true;
    conectar.hidden=conectar.disabled=false;
    esperar('Sin conexión','Cuando el juego ya se vea en la tele, elige el mismo Chromecast.')
  }
@@ -108,9 +123,11 @@
    if(!partida||boton.disabled||enviando||!sesion)return;
    // Descartar respuestas pendientes de consultas anteriores al toque.
    confirmado=turno;enviando=orden;enviar.disabled=recoger.disabled=true;
-   texto(boton.id,espera);
+   for(const b of niveles)b.disabled=true;
+   texto(niveles.includes(boton)?'avisoLibro':boton.id,espera);
    consultar(orden)
  }
+ for(const b of niveles)b.onclick=()=>pedir(b,b.id,'Confirmando la dificultad…');
  enviar.onclick=()=>pedir(enviar,'enviar','Confirmando el envío…');
  recoger.onclick=()=>pedir(recoger,'recoger','Confirmando la recogida…');
  conectar.onclick=async()=>{
@@ -125,7 +142,7 @@
    if(!sesion||document.hidden)return;
    if(Date.now()-ultimo>6500)esperar('La partida no responde','Comprueba la conexión del otro móvil. Si la tele sigue sin responder, vuelve a conectar el juego y después el mando.');
    // Reintentar una orden perdida hasta la confirmación o la pérdida del enlace.
-   // Las dos órdenes son idempotentes en el móvil de juego.
+   // Las órdenes son idempotentes en el móvil de juego.
    consultar(enviando||'consultar')
  }
  setInterval(pulso,1500);

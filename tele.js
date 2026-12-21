@@ -63,7 +63,7 @@ const Tele=(()=>{
  }
  function sincronizar(){
    if(Oriente.activo)return;
-   if(fase||scene==='cover'||scene==='reyes'||test&&!ensayoCielo&&!ensayoMapa&&!ensayoCorreo)return;
+   if(fase||scene==='cover'||scene==='reyes'||test&&!ensayoCielo&&!ensayoMapa&&!ensayoCorreo&&!ensayoCarro)return;
    const orden=conCielo()?'sky':'wait';
    if(objetivo===orden)return;
    objetivo=orden;
@@ -73,7 +73,7 @@ const Tele=(()=>{
  }
  // La partida y la preferencia de Cast tienen ciclos de vida independientes.
  const entrada=new URLSearchParams(location.search);
- const claveTV='platon-cast-B1A2DE0A'+(entrada.has('ensayo')&&['baltasar','gaspar'].includes(entrada.get('escena'))?'-gaspar':'');
+ const claveTV='platon-cast-B1A2DE0A'+(entrada.has('ensayo')&&['baltasar','gaspar','compra'].includes(entrada.get('escena'))?'-gaspar':'');
  let anterior='',buscando=false,solicitada=false,plazo;
  try{anterior=localStorage.getItem(claveTV)||''}catch{}
  function recordar(id){
