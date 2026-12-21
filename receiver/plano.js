@@ -148,31 +148,35 @@ function crearPlanoTV(contenedor=document.body){
      <path d="M255 358h11m-9-4h8m-8 8h7M287 360q15 5 12 20" fill="none" stroke="#a06c43" stroke-width="1.6"/>
      <circle cx="299" cy="382" r="6" fill="#c75338"/>
      <!-- Sofá de lino, cojines del salón y manta doblada con flecos. -->
-     <rect x="247" y="423" width="111" height="260" rx="16" fill="#512816" opacity=".31" stroke="none"/>
-     <rect x="244" y="418" width="108" height="260" rx="13" fill="#c9a175"/>
-     <rect x="269" y="435" width="83" height="225" rx="11" fill="url(#linoPlano)"/>
-     <path d="M345 451V643" fill="none" stroke="#d8b792" stroke-dasharray="2 5"/>
-     <rect x="247" y="418" width="105" height="24" rx="9" fill="#fff1d7"/>
-     <rect x="247" y="654" width="105" height="23" rx="9" fill="#f4ddbc"/>
-     <rect x="244" y="418" width="32" height="259" rx="11" fill="url(#linoPlano)"/>
-     <path d="M251 430V662" stroke="#fff9e5" stroke-width="3"/>
-     <g transform="translate(318 499) rotate(-10)">
-       <path d="M17-15h9m-9 5h9m-9 5h9M17 0h9m-9 5h9m-9 5h9m-9 5h9" stroke="#ba9064"/>
-       <rect x="-26" y="-19" width="47" height="38" rx="5" fill="#fffbec" stroke="#aa805a"/>
-       <path d="M-19-17v34m6-34v34m6-34v34m6-34v34m6-34v34m6-34v34m4-34v34" stroke="#e5d7bd" stroke-width="1.5"/>
+     <g id="sofaPlano" transform="translate(244 678) scale(1.1 1.08) translate(-244 -678)">
+       <rect x="247" y="423" width="111" height="260" rx="16" fill="#512816" opacity=".31" stroke="none"/>
+       <rect x="244" y="418" width="108" height="260" rx="13" fill="#c9a175"/>
+       <rect x="269" y="435" width="83" height="225" rx="11" fill="url(#linoPlano)"/>
+       <path d="M345 451V643" fill="none" stroke="#d8b792" stroke-dasharray="2 5"/>
+       <rect x="247" y="418" width="105" height="24" rx="9" fill="#fff1d7"/>
+       <rect x="247" y="654" width="105" height="23" rx="9" fill="#f4ddbc"/>
+       <rect x="244" y="418" width="32" height="259" rx="11" fill="url(#linoPlano)"/>
+       <path d="M251 430V662" stroke="#fff9e5" stroke-width="3"/>
+       <g transform="translate(318 499) rotate(-10)">
+         <path d="M17-15h9m-9 5h9m-9 5h9M17 0h9m-9 5h9m-9 5h9m-9 5h9" stroke="#ba9064"/>
+         <rect x="-26" y="-19" width="47" height="38" rx="5" fill="#fffbec" stroke="#aa805a"/>
+         <path d="M-19-17v34m6-34v34m6-34v34m6-34v34m6-34v34m6-34v34m4-34v34" stroke="#e5d7bd" stroke-width="1.5"/>
+       </g>
+       <g transform="translate(295 466) rotate(7)"><rect x="-17" y="-24" width="34" height="48" rx="8" fill="url(#mostazaPlano)"/></g>
+       <rect x="277" y="526" width="29" height="50" rx="8" transform="rotate(-8 291 551)" fill="#6ba6a2"/>
+       <rect x="279" y="602" width="37" height="52" rx="9" transform="rotate(7 297 628)" fill="#c95231"/>
      </g>
-     <g transform="translate(295 466) rotate(7)"><rect x="-17" y="-24" width="34" height="48" rx="8" fill="url(#mostazaPlano)"/></g>
-     <rect x="277" y="526" width="29" height="50" rx="8" transform="rotate(-8 291 551)" fill="#6ba6a2"/>
-     <rect x="279" y="602" width="37" height="52" rx="9" transform="rotate(7 297 628)" fill="#c95231"/>
      <!-- Mesa baja de mármol con borde dorado y mando. -->
-     <rect x="369" y="480" width="81" height="133" rx="6" fill="#542c1b" stroke="none" opacity=".29"/>
-     <rect x="367" y="474" width="78" height="132" rx="4" fill="#e2b065"/>
-     <rect x="371" y="477" width="70" height="125" rx="2" fill="#fff9ed" stroke="#ba8954" stroke-width="1.1"/>
-     <path d="M431 478l-8 9 2 6-7 11 3 6m5-25-7 3M379 601l10-17-1-9 5-6" fill="none" stroke="#cbc5b7" stroke-width="1.5"/>
-     <g transform="translate(386 586) rotate(9)">
-       <rect x="-5" y="-12" width="10" height="24" rx="2" fill="#2c2931" stroke="#3b2a25"/>
-       <circle cx="-2" cy="-8" r="1.4" fill="#ef6256" stroke="none"/>
-       <path d="M-2-3V8M2-3V8" stroke="#d2c8bc" stroke-dasharray="1 3" stroke-width="1.4"/>
+     <g id="mesaBajaPlano" transform="translate(417 540) scale(1.1) translate(-406 -540)">
+       <rect x="369" y="480" width="81" height="133" rx="6" fill="#542c1b" stroke="none" opacity=".29"/>
+       <rect x="367" y="474" width="78" height="132" rx="4" fill="#e2b065"/>
+       <rect x="371" y="477" width="70" height="125" rx="2" fill="#fff9ed" stroke="#ba8954" stroke-width="1.1"/>
+       <path d="M431 478l-8 9 2 6-7 11 3 6m5-25-7 3M379 601l10-17-1-9 5-6" fill="none" stroke="#cbc5b7" stroke-width="1.5"/>
+       <g transform="translate(386 586) rotate(9)">
+         <rect x="-5" y="-12" width="10" height="24" rx="2" fill="#2c2931" stroke="#3b2a25"/>
+         <circle cx="-2" cy="-8" r="1.4" fill="#ef6256" stroke="none"/>
+         <path d="M-2-3V8M2-3V8" stroke="#d2c8bc" stroke-dasharray="1 3" stroke-width="1.4"/>
+       </g>
      </g>
      <!-- Mueble de la tele, silla de director y lámpara junto al estor. -->
      <circle cx="649" cy="433" r="15" fill="#524847"/>
