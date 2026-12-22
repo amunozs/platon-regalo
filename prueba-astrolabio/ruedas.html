@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Platón · Ensayo 2 del globo</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071329">
+<link rel="icon" href="../huella.svg">
+<link rel="stylesheet" href="mando.css?v=1">
+<link rel="stylesheet" href="ruedas.css?v=2">
+</head>
+<body>
+<div id="pantalla" hidden><video id="teleLocal" playsinline preload="none"></video></div>
+<main>
+<section id="inicio">
+ <div class="sello"><img alt="" src="../huella.svg"></div>
+ <small>Platón · Ensayo 2</small><h1>El globo</h1>
+ <p>Lee las coordenadas en la tele y ajústalas en el móvil.</p>
+ <div class="opciones" role="group" aria-label="Punto de partida">
+   <button id="cerca" aria-pressed="false">Último paso</button><button id="completo" aria-pressed="true">Desde el inicio</button>
+ </div>
+ <button class="principal" id="conectar" hidden>Conectar con la tele</button>
+
+ <button class="principal" id="probar">Probar aquí</button>
+
+ <p id="aviso" role="status"></p>
+</section>
+<section id="mando" hidden>
+ <div id="visor" aria-hidden="true">
+   <canvas id="orbe" width="576" height="576"></canvas>
+   <canvas id="detalle" width="624" height="624"></canvas>
+   <svg viewBox="-30 -30 60 60" fill="none" stroke="#fff1bc" stroke-width="1.8">
+    <circle r="14"/><path d="M0 -27V-9M0 9V27M-27 0H-9M9 0H27"/><circle r="4" fill="#d35336"/>
+   </svg>
+ </div>
+ <div id="ruedas"></div>
+ <p id="ayuda">Mantén pulsada una flecha para ir más rápido.</p>
+</section>
+<section id="cara" hidden>
+ <div id="retrato"><canvas></canvas><button id="nariz" aria-label="Tocar la nariz de Platón"></button></div>
+ <p id="reintento" role="status"></p>
+</section>
+<section id="vuelo" hidden><div class="luz">✦</div><p>Mira la tele</p></section>
+<section id="final" hidden>
+ <small>Nos vamos a</small><h1>Florencia</h1><h3>Del 11 al 15 de febrero de 2027</h3>
+ <p>Cinco días para los dos.<br>El Platón se queda en casa.</p>
+ <em>Felices Reyes.<br>Álvaro</em>
+ <button class="principal" id="repetir">Repetir vuelo</button>
+</section>
+<footer hidden><button id="salir">Salir</button><span id="estado" role="status"></span><button id="reiniciar">Reiniciar</button></footer>
+</main>
+<script src="../three.min.js"></script>
+<script src="../receiver/modelo.js"></script>
+<script src="../receiver/escena.js"></script>
+<script src="pantalla.js?v=ruedas2"></script>
+<script src="ruedas.js?v=2"></script>
+</body></html>

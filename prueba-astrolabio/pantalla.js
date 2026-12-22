@@ -3,12 +3,14 @@
 // contiene los dos ejes para poder recuperar una pulsación perdida.
 (()=>{
  const $=s=>document.querySelector(s), mapa=$('#atlas'), saludo=$('#saludo'), postal=$('#postal'), pelicula=$('#luz');
+ const visor=$('#visor');
  const cifras=Array.from(document.querySelectorAll('.lectura span'));
  const orbe=$('#orbe'),detalle=$('#detalle'),c=detalle.getContext('2d');
  const rad=Math.PI/180,cos=Math.cos,sin=Math.sin,lat0=2626/60*rad,lon0=11.25*rad;
  const corto=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const paso=[0,2.1,6.3,18.9,56.7,170.1,510.3];
  const placas=paso.map((_,i)=>{const a=new Image();a.onload=()=>{if(fase==='atlas')dibujar()};a.src='placa'+i+'.webp';return a});
+ if(!visor){
  const paisaje=new Image();paisaje.src='../receiver/postal.webp';
  const e=$('#estrellas').getContext('2d');
  for(let i=1;i<290;i++){
@@ -16,6 +18,7 @@
    e.fillStyle=i%6?'#88c7fe80':'#ffe6b7b0';
    e.beginPath();e.arc(x,y,.5+i%7*.12,0,Math.PI*2);e.fill();
    if(i%13===0){e.fillRect(x-4,y-.35,8,.7);e.fillRect(x-.35,y-4,.7,8)}
+ }
  }
  let fase='atlas',problema='',n=0,actual=[21,-32,1],origen,meta,comienzo,cuanto,anima=0,previo=-1,globo,gato;
  let vuelta=-1,revision=-1,resuelto=0,tiempoGato=0,envio=0,espera;
@@ -72,7 +75,7 @@
  function mover(m){
    const {a,b,i}=m,lat=a/60,lon=b/60;
    const piezas=(x,neg,signos)=>[Math.floor(Math.abs(x)/60)+'°',String(Math.abs(x)%60).padStart(2,'0')+'′',signos[Number(x<0||(!x&&neg))]];
-   [...piezas(a,m.s,'NS'),...piezas(b,m.o,'EO')].forEach((v,j)=>{
+   if(!visor)[...piezas(a,m.s,'NS'),...piezas(b,m.o,'EO')].forEach((v,j)=>{
      if(cifras[j].textContent!==v)cifras[j].textContent=v;
      cifras[j].classList.toggle('activo',i===j)
    });
@@ -82,8 +85,10 @@
    cuanto=corto?1:Math.min(1080,180+245*Math.abs(Math.log(z/actual[2])));
    cancelAnimationFrame(anima);anima=requestAnimationFrame(seguir);
    clearTimeout(resuelto);
-   if(a===2626&&b===675)resuelto=setTimeout(mostrarGato,cuanto+720)
+   if(!visor&&a===2626&&b===675)resuelto=setTimeout(mostrarGato,cuanto+720)
  }
+ // El mando de la segunda prueba reutiliza solo el visor.
+ if(visor){window.ajustarVisor=mover;return}
  function mostrarGato(){
    if(fase!=='atlas')return;
    fase='nariz';tiempoGato=performance.now();mapa.hidden=true;saludo.hidden=false;
