@@ -36,16 +36,40 @@
  };
  let ctx,sesion,turno=0,confirmado=0,ultimo=0,partida='',enviando='';
  // Evitar que el teléfono deje de responder por el apagado automático.
- let pantalla;
- function mantenerPantalla(activa){
-   if(!navigator.wakeLock)return;
-   if(activa&&!document.hidden){
-     pantalla??=navigator.wakeLock.request('screen').catch(()=>null)
-   }else if(pantalla){
-     pantalla.then(bloqueo=>bloqueo?.release()).catch(()=>{});
-     pantalla=null
-   }
+ // La espera del mando puede durar toda la partida, incluso sin sesión de Cast.
+ let pantalla=null,solicitando=false,paginaActiva=true,reintento;
+ const visible=()=>paginaActiva&&!document.hidden;
+ function reintentar(ms){
+   clearTimeout(reintento);
+   if(visible())reintento=setTimeout(mantenerPantalla,ms)
  }
+ async function mantenerPantalla(){
+   if(!navigator.wakeLock)return;
+   clearTimeout(reintento);
+   if(!visible()){
+     const anterior=pantalla; pantalla=null;
+     if(anterior)try{await anterior.release()}catch{}
+     return
+   }
+   if(solicitando||pantalla&&!pantalla.released)return;
+   solicitando=true;
+   try{
+     const permiso=await navigator.wakeLock.request('screen');
+     if(!visible()){await permiso.release();return}
+     pantalla=permiso;
+     permiso.addEventListener('release',()=>{
+       if(pantalla!==permiso)return;
+       pantalla=null;
+       reintentar(1500)
+     },{once:true})
+   }catch{reintentar(15000)}
+   finally{solicitando=false}
+ }
+ document.addEventListener('visibilitychange',mantenerPantalla);
+ window.addEventListener('pagehide',()=>{paginaActiva=false;mantenerPantalla()});
+ window.addEventListener('pageshow',()=>{paginaActiva=true;mantenerPantalla()});
+ window.addEventListener('pointerdown',mantenerPantalla,{passive:true});
+ mantenerPantalla();
  function texto(nombre,valor){
    if(id(nombre).textContent!==valor)id(nombre).textContent=valor
  }
@@ -54,7 +78,6 @@
    texto('conexion',titulo);texto('ayuda',ayuda)
  }
  function esperar(titulo,ayuda){
-   mantenerPantalla(false);
    partida='';enviando='';enviar.disabled=recoger.disabled=true;
    nivel();id('enviar').closest('section').classList.remove('cerrado');
    texto('avisoNota','Esperando la partida…');
@@ -77,7 +100,6 @@
      return
    }
    partida=m.partida;
-   mantenerPantalla(m.estado==='pendiente');
    const [estado,ayuda]=avisos[m.estado];
    situacion(m.ensayo?'Ensayo conectado':'Partida conectada',ayuda,true);
    const segundos=m.segundos;
@@ -146,7 +168,7 @@
    consultar(enviando||'consultar')
  }
  setInterval(pulso,1500);
- document.addEventListener('visibilitychange',()=>document.hidden?mantenerPantalla(false):pulso());
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)pulso()});
  window.addEventListener('pageshow',pulso);
  window.__onGCastApiAvailable=ok=>{
    if(ctx)return;
