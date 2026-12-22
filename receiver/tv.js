@@ -51,6 +51,12 @@ function receive(event){
   if(!postal.hidden&&['map','prepareLetter','letter'].includes(m.action)){
     reply(event.senderId,m.seq);return
   }
+  // Acompañamiento del fondo en espera. Nunca abre ni tapa el mapa o la postal.
+  if(m.action==='palace'){
+    if(postal.hidden&&!cielo.hidden&&!tapiz?.activo&&!planoCasa?.visible&&!CorreoTV.visible)
+      ambiente?.palacio?.(m.seconds,m.paused===true);
+    reply(event.senderId,m.seq);return
+  }
   if(m.action==='prepareLetter'){
     if(!cielo.hidden&&!planoCasa?.visible)CorreoTV.preparar();
     reply(event.senderId,m.seq);return

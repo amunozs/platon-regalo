@@ -543,12 +543,26 @@ function compra(){
  </section>`;
  const regalo=$('.regaloCarro');
  const animada=motion&&!g.carroVisto;
- const tiempo=t=>animada?t:Compra.fin;
+ let palacio,interrumpida=false;
+ function iniciar(entorno){
+   try{palacio=Palacio.iniciar(entorno)}
+   catch(error){console.warn('Continuando al armario',error)}
+ }
+ function proyectar(c,ahora){
+   if(!palacio)return false;
+   try{return palacio.proyectar(c,ahora)}
+   catch(error){
+     console.warn('Continuando al regalo',error);
+     palacio.cerrar();palacio=null;interrumpida=true;return false
+   }
+ }
+ const tiempo=t=>!animada||interrumpida?Compra.fin:palacio?palacio.tiempo:t;
  let antes=0;
  function frame(c,W,H,cam,mueble,elapsed){
    const t=tiempo(elapsed);
-   if(animada&&antes<Compra.fin)Compra.sonido(antes,t);
+   if(animada&&!palacio&&!interrumpida&&antes<Compra.fin)Compra.sonido(antes,t);
    Compra.revelar(c,W,H,cam,mueble.centro,t);
+   palacio?.fundir(c);
    if(t>=Compra.fin&&regalo.hidden){
      g.carroVisto=true;save();
      regalo.hidden=false
@@ -556,6 +570,6 @@ function compra(){
    antes=t
  }
  registerExit();
- const stop=Casa.start('compra',{frame,tiempo});
- cleanup=target=>{stop();if(target!=='misterio')unregisterExit()}
+ const stop=Casa.start('compra',{frame,tiempo,animada,iniciar,proyectar,get enPalacio(){return !!palacio&&palacio.tiempo<5.44}});
+ cleanup=target=>{palacio?.cerrar();stop();if(target!=='misterio')unregisterExit()}
 }

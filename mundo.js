@@ -177,10 +177,10 @@ function renderer(){
 }
 function size(){
  W=innerWidth;H=innerHeight;cam.aspect=W/H;
- let p=min(gpu?min(devicePixelRatio,2):1,sqrt((gpu?(tele?921600:1900000):260000)/(W*H)));
+ let p=min(gpu?min(devicePixelRatio,2):1,sqrt((gpu?(tele?921600:mode==='compra'&&chapter.animada?1050000:1900000):260000)/(W*H)));
  if(gpu)gpu.setSize(Math.round(W*p),Math.round(H*p),false);
  else fallback.resize(Math.round(W*p),Math.round(H*p));
- const s=tele ? .1 : min(1.7,devicePixelRatio);fx.width=Math.round(W*s);fx.height=Math.round(H*s);fxc.setTransform(s,0,0,s,0,0)
+ const s=tele ? .1 : min(1.7,devicePixelRatio,mode==='compra'&&chapter.animada?p:2);fx.width=Math.round(W*s);fx.height=Math.round(H*s);fxc.setTransform(s,0,0,s,0,0)
 }
 const group=(root,x=0,y=0,z=0)=>{const a=new M.Group();root.add(a);a.position.set(x,y,z);return a};
 const hex=c=>[(c>>16)/255,(c>>8&255)/255,(c&255)/255];
@@ -2834,8 +2834,9 @@ function render(now){
  }else if(mode==='premio'){
    if(dt<(gpu?.012:.026))return
  }else if(mode==='compra'){
-   // No descartar fotogramas por redondeo en pantallas de 90 Hz.
-   if(dt<(gpu?.0095:.026))return
+   // El palacio usa dos cámaras y un reflejo. Limitarlo a unos 30 fps
+   // deja margen para las transiciones incluso en pantallas de 90 Hz.
+   if(dt<(chapter.enPalacio? .029:gpu? .0095:.026))return
  }else if(mode==='viaje'){
    if(dt<(gpu?.011:.026))return
  }else if(!gpu&&dt<.026||mode!=='play'&&dt<.033)return;
@@ -2844,6 +2845,7 @@ function render(now){
  // de la cámara. El carro, la luz y los sonidos comparten este reloj.
  const sceneDt=mode==='compra'?min(frameTime,.085):mode==='viaje'?frameTime:dt;
  previous=now;clock+=dt;elapsed+=sceneDt;
+ if(mode==='compra'&&chapter.proyectar(fxc,now))return;
  if(mode==='viaje'){
    const {world,camera}=vuelo.frame(elapsed,dt,W,H,fxc);
    if(gpu)gpu.render(world,camera);else fallback.render(world,camera);
@@ -3149,6 +3151,10 @@ function start(kind,num=0,desdeArriba=false){
      return ()=>{sofa.position.y=altura;objetos.forEach((o,i)=>o.visible=antes[i])}
    }});
  const stage=$('#immersive');stage.append(board,fx);size();
+ if(mode==='compra'&&admitePalacio()&&chapter.animada){
+   chapter.iniciar({gpu,Model,group,casa:scene3,salon,anexo,ceiling,fan,walls,lowMesh,balls,
+     ocultar:[friend.base,friendShadow,ballShadow],paseo:cat,kitten,mat})
+ }
  if(mode==='viaje'){
    const entorno={M,Model,group,vec,ease,mix,sat};
    vuelo=Florencia.crear(entorno,cat,num);
@@ -3207,5 +3213,8 @@ function start(kind,num=0,desdeArriba=false){
  }
 }
 function caress(){petting=1;purr()}
-return {start,caress,stash,guide,cambiarCamara,get paseando(){return mode==='play'&&!despertar&&!guiding&&!avisoSalida&&enabled},get automatica(){return automatica},get cenital(){return wide}}
+function admitePalacio(){
+ return motion&&typeof Palacio!=='undefined'&&!!gpu&&(gpu.capabilities.isWebGL2||gpu.extensions.has('ANGLE_instanced_arrays'))
+}
+return {get admitePalacio(){return admitePalacio()},start,caress,stash,guide,cambiarCamara,get paseando(){return mode==='play'&&!despertar&&!guiding&&!avisoSalida&&enabled},get automatica(){return automatica},get cenital(){return wide}}
 })();

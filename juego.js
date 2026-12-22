@@ -491,7 +491,9 @@ document.addEventListener('click',e=>{
     if(ensayoCarro){
       g.avatar={...ensayos.cuadros};g.sellos=[true,true];g.vinilo=true;
       g.dificil=new URLSearchParams(location.search).has('dificil');
-      go('compra');return
+      go('compra');
+      if(new URLSearchParams(location.search).has('tele'))Tele.panel();
+      return
     }
     if(rehearsal==='libros'&&!new URLSearchParams(location.search).has('antes'))g.carroVisto=true;
     if(rehearsal==='globo'){

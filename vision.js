@@ -40,7 +40,7 @@ const Aparicion=(()=>{
    c.putImageData(im,0,0)
  }
  // El Cristo, con el rostro inclinado y medio cubierto por el pelo.
- function cristo(){
+ function cristo(capa=0){
    const c=lienzo(600,900),{forma,linea,grad}=pincel(c),azar=random(471);
    const sombra='#492226',oro='#ffe5ad';
    const carne=(x,y)=>grad(x,0,y,0,'#a45636','#f2bf7e','#ffe1ac','#c18355','#703636','#e6a456');
@@ -79,6 +79,9 @@ const Aparicion=(()=>{
    forma('M240 402 Q264 426 293 405 Q311 393 311 409 L300 423 L307 459 L287 452 L291 423 Q262 442 240 402Z','#f4e3ba');
    linea('M250 395Q274 410 293 399M244 409Q262 431 291 413L280 445M303 408 Q329 411 350 392M303 420Q322 439 358 439M313 411Q343 432 357 417M306 427L314 457','#916753',3);
    linea('M250 383Q293 410 348 382M290 403L311 397M316 409L355 399M311 419Q331 439 363 434', '#fffce3',4);
+   // El palacio anima la cabeza independientemente de la cruz.
+   if(capa===1){grano(c,15,34);return c.canvas}
+   if(capa===2)c.clearRect(0,0,600,900);
    c.save();c.translate(286,170);c.rotate(-.27);
    oval(c,0,-1,62,64,'#ffd47242');
    forma('M-42 9Q-53 -46 -15 -54Q35 -68 43 -5L46 47Q28 29 24 30L-30 65Q-58 52 -42 9','#2c1920');
@@ -187,73 +190,6 @@ const Aparicion=(()=>{
    }
    c.restore()
  }
- // El oro del Cristo y el azul del robot ocupan mitades opuestas del mismo reloj.
- // Una unidad de dibujo equivale al radio exterior de la esfera.
- function esfera(c,x,y,r,t,tiempo){
-   if(r<1)return;
-   const trazo=ease(1.02,2.1,t),brillo=ease(2.94,3.43,t)-ease(3.43,4.19,t);
-   const giro=ease(1.21,3.44,t),inicio=1-ease(1,2.29,t);
-   c.save();c.translate(x,y);c.scale(r,r);
-   const {grad}=pincel(c);
-   const oro=grad(-.69,-1,.63,.94,'#e38939','#ffe9ac','#cb8140','#fffac8','#ffac49');
-   const plata=grad(-.3,-1,.66,1,'#52ddeb','#faffea','#59d9da','#e1ffed','#48b9cc');
-   function arco(rad,color,grosor,a=0,b=tau){
-     c.beginPath();c.arc(0,0,rad,a,b);c.lineWidth=grosor;c.strokeStyle=color;c.stroke()
-   }
-   c.globalCompositeOperation='source-over';
-   const fondo=c.createRadialGradient(0,0,.03,0,0,1.03);
-   fondo.addColorStop(0,'#2d4261');fondo.addColorStop(.71,'#111531');
-   fondo.addColorStop(.91,'#152244');fondo.addColorStop(1,'#070a1d');
-   oval(c,0,0,.988,.988,fondo);
-   // Zodíaco calado y pétalos de la rosa central.
-   c.save();c.rotate(.068*tiempo+inicio*PI);
-   for(let j=0;j<12;j++){
-     c.rotate(PI/6);c.fillStyle=j%2?'#46c7ef24':'#eca55321';
-     c.strokeStyle=j%2?'#96fcff8c':'#f9cd8577';c.lineWidth=.004;
-     c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-.22,-.21,-.19,-.46,0,-.655);
-     c.bezierCurveTo(.19,-.46,.22,-.21,0,0);c.fill();c.stroke()
-   }
-   c.restore();
-   for(const [radio,ancho]of [[.986,.024],[.945,.005],[.867,.009],[.68,.012],[.64,.005],[.187,.007]]){
-     arco(radio,oro,ancho,PI*.5,PI*(.5+trazo));
-     arco(radio,plata,ancho,PI*1.5,PI*(1.5+trazo))
-   }
-   c.save();c.rotate(-inicio*PI*.52);
-   c.globalAlpha*=ease(1.18,1.97,t);
-   for(let j=0;j<60;j++){
-     const largo=j%5?.033:.076;
-     c.fillStyle=j<30?plata:oro;c.fillRect(-.006,-.948,.012,largo);
-     c.rotate(tau/60)
-   }
-   c.textAlign='center';c.textBaseline='middle';
-   c.font='12px Georgia,serif';c.scale(.01,.01);
-   const horas=['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
-   for(let j=0;j<12;j++){
-     const ang=j*PI/6;
-     c.fillStyle=j<6?'#bcffff':'#ffe6a4';
-     c.fillText(horas[j],77*sin(ang),-77*cos(ang)+1);
-   }
-   c.restore();
-   c.globalCompositeOperation='lighter';
-   c.save();c.rotate(-.07*tiempo+inicio*PI*.75);
-   for(let j=0;j<24;j++){
-     c.rotate(PI/12);
-     c.fillStyle=j%2?'#fce5a9':'#8de6ed';estrella(c,0,-1.053,j%3?.014:.036)
-   }
-   c.restore();
-   // Dos agujas arrancan a velocidades diferentes y se reúnen a medianoche.
-   for(const [a,l,color] of [[-PI*1.48*(1-giro),.535,oro],[tau*2.35*(1-giro),.82,plata]]){
-     c.save();c.rotate(a);c.fillStyle=color;
-     c.beginPath();c.moveTo(0,-l);c.lineTo(.046,-l+.15);c.lineTo(.014,-l+.19);
-     c.lineTo(.015,.16);c.lineTo(0,.24);c.lineTo(-.015,.16);c.lineTo(-.014,-l+.19);
-     c.lineTo(-.046,-l+.15);c.closePath();c.fill();
-     luz(c,0,-l,.18,'#fff2b1',.63);c.restore()
-   }
-   luz(c,0,0,.51,'#ffc450',.72);
-   c.fillStyle='#ffecad';estrella(c,0,0,.105+brillo*.16);
-   luz(c,0,0,1.57,'#ffecac',brillo*.74);
-   c.restore()
- }
  // Una primera respuesta prende el halo de su figura. La señal queda
  // encendida al volver a los cuadros con sólo una respuesta guardada.
  function encender(c,x,y,R,t,color,claro,azar){
@@ -300,90 +236,6 @@ const Aparicion=(()=>{
    }
    c.restore()
  }
- function conjuncion(c,W,H,puntos,colores,claros,motas,t,ritmo){
-   if(t<=0)return;
-   if(!motion)t=4.88;
-   const ancho=W>H,cx=W/2,escala=min(W*.354,H*(ancho?.222:.203));
-   const montar=ease(.87,2.29,t),parar=ease(3.21,3.46,t);
-   const descarga=parar-ease(3.46,4.36,t),fin=ease(3.99,5.42,t);
-   const cy=H*mix(ancho?.386:.453,ancho?.41:.204,fin);
-   const radio=escala*(.93*montar+.07*ease(2.4,3.41,t)+.082*descarga)*(1-fin*(ancho?.16:.456));
-   const velo=ease(.33,1.93,t);
-   c.save();c.globalCompositeOperation='source-over';
-   c.fillStyle='#060b24';c.globalAlpha=.68*velo;c.fillRect(0,0,W,H);
-   c.globalAlpha=1;c.globalCompositeOperation='lighter';
-   // La luz desciende por dos curvas, rodea la esfera y dibuja su bisel.
-   const cabeza=ease(.07,1.88,t),cola=ease(1.59,2.88,t);
-   if(t<2.88)for(const [i,[x,y]]of puntos.entries()){
-     const lado=i?1:-1,color=colores[i];
-     const punto=(k,hilo)=>{
-       const f=min(1,k/.63),g=max(0,(k-.63)/.37),s=f*(2-f);
-       const a=PI*(.3+1.71*g),d=escala*(.27+.79*k);
-       const r=d+sin(k*23+ritmo*5+hilo)*escala*.058;
-       return [mix(x,cx+lado*r*cos(a),s)+lado*escala*.34*sin(f*PI),
-         mix(y,cy+r*sin(a),s)+.26*escala*sin(f*tau)]
-     };
-     const trama=c.createLinearGradient(x,y,cx,cy);
-     trama.addColorStop(0,color+'2f');trama.addColorStop(.51,color);trama.addColorStop(1,claros[i]);
-     for(let j=0;j<4;j++){
-       c.globalAlpha=(1-cola)*(j?.67:.94);c.beginPath();
-       for(let m=0;m<=64;m++){
-         const k=mix(cola,cabeza,m/64);
-         const [X,Y]=punto(k,j*1.57);c.lineTo(X,Y)
-       }
-       if(!j){c.strokeStyle=color+'37';c.lineWidth=.089*escala;c.stroke()}
-       c.strokeStyle=trama;c.lineWidth=max(.95,escala*(j?.009:.027));c.stroke();
-       const [p,q]=punto(cabeza,j*1.57);
-       if(!j)luz(c,p,q,escala*.47,color,1);
-       c.fillStyle=claros[i];estrella(c,p,q,escala*(j?.04:.107))
-     }
-     c.globalAlpha=1;
-     for(let j=0;j<65;j++){
-       const [a,b,d,f]=motas[j],k=mix(cola,cabeza,(a+t*(.12+f*.42))%1);
-       const [p,q]=punto(k,d*tau);
-       c.fillStyle=claros[i];estrella(c,p+(b-.5)*escala*.14,q+(f-.5)*escala*.14,.4+2.5*d*d)
-     }
-   }
-   if(montar>0){
-     c.save();c.translate(cx,cy);c.globalAlpha=montar;
-     for(const i of [0,1]){
-       const lado=i?1:-1;
-       luz(c,lado*radio*.8,0,radio*1.55,colores[i],.41+.36*descarga);
-       c.save();c.rotate(lado*(1-montar)*PI);
-       c.strokeStyle=claros[i];c.lineWidth=max(1,radio*.009);
-       const n=64;
-       c.beginPath();
-       for(let j=0;j<n;j++){
-         const ang=PI*(j/n-.5),r=radio*(1.09+.039*sin(ang*32+ritmo*3));
-         c.lineTo(lado*r*cos(ang),r*sin(ang))
-       }
-       c.stroke();c.restore()
-     }
-     c.restore();
-     esfera(c,cx,cy,radio,t,ritmo)
-   }
-   if(t>3.32&&t<5.64){
-     // Campanada, ondas y fragmentos que salen en perspectiva desde el centro.
-     c.save();c.translate(cx,cy);
-     for(const i of [0,1]){
-       const q=ease(3.38+.14*i,4.63+.29*i,t);
-       c.globalAlpha=(1-q)*.84;
-       if(q>0&&q<1)rueda(c,escala*.86+q*Math.hypot(W,H)*.71,q*(i?1:-1),claros[i],96)
-     }
-     for(const [a,b,d,f]of motas){
-       const dt=(t-3.32-.33*b)/(1.31+f*.61);
-       if(dt<0||dt>1)continue;
-       const ang=tau*a,dist=escala*(.32+b*.81)+(1-(1-dt)**3)*(.27+.6*d)*max(W,H);
-       const x=cos(ang)*dist,y=sin(ang)*dist+.54*H*dt*dt;
-       c.globalAlpha=(1-dt)*.92;c.fillStyle=claros[+(x>0)];
-       estrella(c,x,y,1+3.3*f);
-       c.beginPath();c.moveTo(x,y);c.lineTo(x-escala*.125*cos(ang),y-escala*(.125*sin(ang)+.25*dt));
-       c.strokeStyle=colores[+(x>0)];c.lineWidth=1.3;c.stroke()
-     }
-     c.restore()
-   }
-   c.restore()
- }
  function construir(){
    const azar=random(179),motas=Array.from({length:194},()=>[azar(),azar(),azar(),azar()]);
    const rayos=Array.from({length:76},()=>[azar(),azar(),azar()]);
@@ -408,16 +260,13 @@ const Aparicion=(()=>{
      }
      grano(c,6,12);fondo=c.canvas;return fondo
    }
-   function pintar(c,W,H,t,reloj,abiertos,union,turno){
+   function pintar(c,W,H,t,reloj,abiertos,turno){
      const cx=W/2,panorama=W>H,L=min(W,panorama?1.77*H:1.09*H);
      const R=min(.207*L,.252*H),ritmo=motion?reloj:0;
-     const converger=ease(.16,2.47,union),destello=ease(2.94,3.46,union)*(1-ease(3.46,4.48,union));
-     const levantar=motion?ease(1.33,3.38,union)-ease(3.7,4.92,union):0;
-     const alturaGato=min(H*(panorama?.319:.211),W*.446)*(1+.065*levantar);
+     const alturaGato=min(H*(panorama?.319:.211),W*.446);
      const base=H*(panorama?.908:.921),suelo=base-alturaGato*.64;
-     const pies=base-levantar*alturaGato*.46+levantar*sin(ritmo*3)*alturaGato*.024;
+     const pies=base;
      const apertura=motion?ease(0,2.59,t):1;
-     const postura=motion?ease(.64,2.22,union)-ease(3.21,4.36,union):0;
      const rostros=[];
      const {quien,gesto,edad}=turno??{};
      // El foco solo cambia al cambiar de personaje, incluso entre frases seguidas.
@@ -430,11 +279,11 @@ const Aparicion=(()=>{
        const u=ease(i?.76:.04,i?3.15:2.37,t);
        const cerca=ease(.01,.72,t);
        const separacion=panorama?max(.304*L,L*.5-min(.18*L,125)):.241*L;
-       const x=cx+lado*(separacion*(.84+.16*cerca)+.079*L*converger)+sin(ritmo*.43+i)*R*.019;
+       const x=cx+lado*(separacion*(.84+.16*cerca))+sin(ritmo*.43+i)*R*.019;
        const h=min(H*(panorama?.542:.412),L*.88)*(i?.92:1);
        const w=min(.482*L,h*(i?.76:.744));
-       const margen=panorama?max(0,82-.17*H)*(1-converger):0;
-       const centro=H*(panorama?.347:.334)+margen+(1-u)*H*.26+sin(ritmo*.57+i)*R*.028-.044*H*converger;
+       const margen=panorama?max(0,82-.17*H):0;
+       const centro=H*(panorama?.347:.334)+margen+(1-u)*H*.26+sin(ritmo*.57+i)*R*.028;
        const y=centro-h*.5;
        const foco=y+h*(i?.247:.188);
        rostros.push([x,foco]);
@@ -467,7 +316,7 @@ const Aparicion=(()=>{
        luz(c,x,foco,R*1.45,color,llave*.58);
        c.globalCompositeOperation='source-over';
        c.save();c.translate(x,centro);
-       const escala=.26+.74*u+.062*sin(PI*u)+.13*destello+(motion&&i?.068*voz:0);
+       const escala=.26+.74*u+.062*sin(PI*u)+(motion&&i?.068*voz:0);
        c.scale(escala*w/(i?530:600),escala*h/(i?720:900));
        c.rotate((1-u)*lado*.22);c.translate(i?-265:-300,i?-360:-450);
        if(i)gestoRobot(c,t,ritmo,llave,voz,gesto,edad);
@@ -507,16 +356,16 @@ const Aparicion=(()=>{
        const y=suelo+(H-suelo)*(j/6)**2;c.fillStyle='#82a3b177';c.fillRect(0,y,W,.9)
      }
      c.globalAlpha=1;
-     const radio=alturaGato*(.885+.09*levantar);
+     const radio=alturaGato*(.885);
      c.save();c.translate(cx,base);c.scale(1,.34-.075*apertura);
-     luz(c,0,0,radio*1.36,'#ffb762',.42+.3*levantar);
+     luz(c,0,0,radio*1.36,'#ffb762',.42);
      rueda(c,radio*.87,ritmo*.145,'#ffd484bd',72);
      rueda(c,radio*.7,-ritmo*.117,'#91ece7ab',36);
      c.restore();
      c.globalCompositeOperation='source-over';
      oval(c,cx,base,alturaGato*.376,alturaGato*.083,'#0e071896');
      c.globalCompositeOperation='lighter';
-     luz(c,cx,pies-alturaGato*.55,alturaGato*.987,'#ffc779',.32+.41*converger);
+     luz(c,cx,pies-alturaGato*.55,alturaGato*.987,'#ffc779',.32);
      // Rayas de profundidad al abrirse el salón y al coincidir las dos claves.
      for(const [a,b,d,f] of motas){
        const z=.18+.82*((b+ritmo*(.019+f*.023))%1);
@@ -524,13 +373,12 @@ const Aparicion=(()=>{
        if(x<-2||x>W+2)continue;
        c.globalAlpha=.31+.55*sin(d*45+ritmo*1.2)**2;c.fillStyle=claros[+(x>cx)];
        estrella(c,x,y,(.35+1.6*f*f)/z);
-       const k=(1-ease(0,1.64,t))*.35+.27*destello;
+       const k=(1-ease(0,1.64,t))*.35;
        if(k>0){c.strokeStyle=c.fillStyle;c.lineWidth=.9;c.beginPath();c.moveTo(x,y);c.lineTo(x+(x-cx)*k,y+(y-H*.42)*k);c.stroke()}
      }
      c.globalAlpha=1;
      for(const [i,[x,y]]of rostros.entries())
        encender(c,x,y,R,abiertos[i],colores[i],claros[i],rayos);
-     conjuncion(c,W,H,rostros,colores,claros,motas,union,ritmo);
      c.restore();c.restore();
      derivadas(c,...rostros[0],R,abiertos[0]);
      // Velar la figura que escucha junto con sus rayos y su sello de acierto.
@@ -546,16 +394,16 @@ const Aparicion=(()=>{
        c.restore()
      }
      // Platón está de espaldas. Compensar el giro del cuerpo al cambiar de voz.
-     const turn=(-.36+.11*sin(ritmo*.9))*(1-converger)+.1*converger;
-     const mirarA=turno?(quien?-.60:.60)-turn:(.61*sin(t*1.18-.55)+.18)*(1-converger);
+     const turn=(-.36+.11*sin(ritmo*.9));
+     const mirarA=turno?(quien?-.60:.60)-turn:(.61*sin(t*1.18-.55)+.18);
      miradaGato=mix(miradaGato,mirarA,1-Math.exp(-7*(t-ultimo)));
      ultimo=t;
-     return {height:alturaGato,feet:pies,reach:postura*.87,
-       pitch:.67-.173*apertura-.126*levantar,turn,gaze:motion?miradaGato:turno?mirarA:0}
+     return {height:alturaGato,feet:pies,reach:0,
+       pitch:.67-.173*apertura,turn,gaze:motion?miradaGato:turno?mirarA:0}
    }
    return pintar
  }
- return {construir,marcos}
+ return {construir,marcos,cristo,klee,mirar,ojos}
 })();
 
 const dialogosCuadros={
@@ -572,7 +420,7 @@ const dialogosCuadros={
  acuerdo:[
    [0,'¿Estamos de acuerdo, hermano?'],
    [1,'Por una vez… sí.','asiente'],
-   [0,'Entonces… desvelemos el secreto.']
+   [0,'Platón… cuando quieras.']
  ],
  regreso:[[0,'¿Te ha gustado el regalo?','complice'],[1,'No ha estado mal.']],
  gesto:[[1,'Hm.','complice']]
@@ -608,7 +456,7 @@ function vision(){
  }
  const regreso=sellos.every(Boolean)&&g.carroVisto;
  let entrada=motion&&!regreso;
- let ahora=0,anterior=0,union=Infinity,saliendo=false,iniciado=false,turno=null;
+ let ahora=0,anterior=0,saliendo=false,iniciado=false,turno=null;
  const fechas=sellos.map(ok=>ok?-10:Infinity);
  const sonar=(notas,dur,vol)=>notas.forEach(n=>tone(n,dur,vol));
  const viewport=window.visualViewport;
@@ -664,16 +512,20 @@ function vision(){
    const resuelto=sellos.every(Boolean);
    if(resuelto){
      solucionTemporal=null;
-     lineas.push(...dialogosCuadros.acuerdo)
+     // Con 3D, el acuerdo forma parte de la secuencia con música.
+     if(Casa.admitePalacio)Palacio.preparar();
+     else lineas.push(...dialogosCuadros.acuerdo)
    }
-   conversar(lineas,()=>{
+   function continuar(){
      delete g.respuestaCuadros;
      if(resuelto){
        g.acuerdoCuadros=true;
-       union=ahora
+       alCarro()
      }else pruebas();
      save()
-   })
+   }
+   if(lineas.length)conversar(lineas,continuar);
+   else continuar()
  }
  function comenzar(){
    if(regreso){
@@ -782,9 +634,7 @@ function vision(){
    const t=entrada?elapsed:elapsed+5.25;
    const paso=s=>anterior<s&&ahora>=s;
    const fade=Math.max(0,1-Math.abs(t-1.72)/.6);
-   const tiempoUnion=ahora-union;
-   const destello=motion&&tiempoUnion>=0?Math.max(0,1-Math.abs(tiempoUnion-3.46)/.37)*.36:0;
-   luz.style.opacity=String(Math.min(1,fade*1.35+destello));
+   luz.style.opacity=String(Math.min(1,fade*1.35));
    if(t<1.72)ui.style.setProperty('--penumbra',String(Math.min(.64,t*.6)));
    else if(anterior<1.72)ui.style.removeProperty('--penumbra');
    if(entrada){
@@ -793,18 +643,6 @@ function vision(){
      if(paso(2.93))sonar([45,52,64],2.2,.11);
      if(paso(4.21))sonar([50,57,69],2.5,.1)
    }
-   if(motion&&union>=0&&Number.isFinite(union)){
-     if(paso(union+.12))sonar([38,45,57,62],2.8,.14);
-     if(paso(union+.65))[62,69,74,78,81,86].forEach((n,j)=>tone(n,1.42,.09,.127*j));
-     if(paso(union+1.58))sonar([43,50,59,66],2.48,.13);
-     for(const golpe of [1.73,2.23,2.64,2.97,3.23])
-       if(paso(union+golpe))tone(79,.12,.064,0,'triangle');
-     if(paso(union+3.43)){
-       tone(38,3.96,.28,0,'triangle');sonar([50,57,62,69,74],3.75,.165);
-       [74,81,86,90].forEach((n,j)=>tone(n,2.7,.083,.176*j))
-     }
-   }else if(!motion&&paso(union+.18))chord(true);
-   if(tiempoUnion>=(motion?5.08:.65)&&!dialog.open)alCarro();
    anterior=ahora;
    if(t<1.72)return null;
    if(!iniciado&&t>=5.16){iniciado=true;comenzar()}
@@ -812,7 +650,7 @@ function vision(){
      turno.edad=ahora-turno.desde;
      if(turno.breve&&turno.edad>=1.35&&!dialog.open)alCarro()
    }
-   return pintar(c,W,H,t-1.72,clock,fechas.map(x=>ahora-x),ahora-union,turno)
+   return pintar(c,W,H,t-1.72,clock,fechas.map(x=>ahora-x),turno)
  }
  registerExit();
  viewport?.addEventListener('resize',ajustar);

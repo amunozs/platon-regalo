@@ -210,6 +210,7 @@ const Tele=(()=>{
    if(!p||!sesion||m.seq<=ultima)return;
    pendientes.delete(m.seq);ultima=m.seq;
    respuesta=performance.now();ms=Math.round(respuesta-p.t);segundos=m.uptime;espera=m.scene==='sky'?null:m.waitSeconds;
+   if(p.action==='palace'&&m.scene!=='wait'&&objetivo==='wait'&&scene==='compra')enviar('wait');
    if(p.action==='ping'&&aviso.startsWith('No ha llegado'))aviso='';
    if(['map','mapOff','letter','letterOff'].includes(p.action)){
      if(!consulta||!p.action.startsWith(consulta.accion))return;
@@ -423,6 +424,11 @@ const Tele=(()=>{
    if(hasSave&&!g.completed)recuperar();
    portada()
  }
- return {abrir,panel,dejarTele,alVolver,sincronizar,conCielo,abrirPlano,prepararCarta,abrirCarta,ocultarPlano,
+ function palacio(seconds,paused){
+   if(Oriente.activo||!sesion||objetivo!=='wait')return;
+   // Una sesión que se cierra durante el envío no debe interrumpir al móvil.
+   try{enviar('palace',{seconds,paused})}catch{/* Se recupera en el siguiente pulso. */}
+ }
+ return {palacio,abrir,panel,dejarTele,alVolver,sincronizar,conCielo,abrirPlano,prepararCarta,abrirCarta,ocultarPlano,
    get enMensaje(){return Oriente.enMensaje||consulta?.accion==='letter'},get conectada(){return !!sesion},get consultando(){return !!consulta}}
 })();

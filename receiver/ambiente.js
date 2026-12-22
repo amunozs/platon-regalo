@@ -4,7 +4,7 @@ function crearAmbienteTV(cubierto=()=>false){
   const cielo=document.getElementById('estelas'),arena=document.getElementById('viento');
   const c=cielo.getContext('2d'),d=arena.getContext('2d');
   if(!c||!d)return {mostrar(){},ocultar(){},telefono(){}};
-  const {min,max,sin,PI}=Math,quieto=matchMedia('(prefers-reduced-motion: reduce)');
+  const {min,max,sin,cos,PI}=Math,quieto=matchMedia('(prefers-reduced-motion: reduce)');
   let encendido=false,raf=0,previo=-Infinity,alto=0,lado=0;
   let ultimoCielo=-Infinity,pausa=null,desfase=0;
   const limitar=n=>min(1,max(0,n));
@@ -75,7 +75,7 @@ function crearAmbienteTV(cubierto=()=>false){
         c.fillRect(x,y,s.radio,s.radio)
       }
     }
-    if(!quieto.matches)fugaz(t);
+    if(!quieto.matches&&!viajeReal)fugaz(t);
     c.globalAlpha=1;
   }
   const viaje=typeof crearCaravanaTV==='function'?crearCaravanaTV(d):null;
@@ -110,17 +110,66 @@ function crearAmbienteTV(cubierto=()=>false){
     }
     d.globalAlpha=1
   }
+  // La aurora se superpone al mismo cielo. La caravana conserva su
+  // posición al frenar y reanudar, aunque la señal llegue a medio viaje.
+  let viajeReal=null,cintas,aurora,hilos,camino=0,anterior=null;
+  function palacio(segundos,pausa){
+    if(!Number.isFinite(segundos)||segundos<0||lado||quieto.matches)return;
+    viajeReal=segundos>=33.5?null:{t:segundos-6,pausa,desde:performance.now()/1000};
+    ultimoCielo=-Infinity
+  }
+  function S(a,b,x){const v=limitar((x-a)/(b-a));return v*v*(3-2*v)}
+  function velo(t,lado){
+    const col=lado?'#22e0cb':'#ffb647';
+    const g=aurora.createLinearGradient(0,-242,0,12);
+    g.addColorStop(0,col+'00');g.addColorStop(.55,col+'43');g.addColorStop(.89,col+'bc');
+    g.addColorStop(.968,lado?'#96fff8':'#ffecb3');g.addColorStop(1,col+'00');
+    aurora.save();aurora.globalCompositeOperation='lighter';
+    if(lado){aurora.translate(800,0);aurora.scale(-1,1)}
+    for(let i=0;i<350;i++){
+     const u=i/349;
+     const onda=sin(u*8.6+.5*t+lado)+.29*sin(22*u-.74*t)+.18*cos(u*34+1.7*t);
+     const x=i*1.56+10*onda,y=160+lado*62+52*sin(u*6.2+t*.46+lado)+25*onda+16*u;
+     const h=(.46+.33*hilos[i]+.41*sin(u*6.2+t*.22)**2)*(.72+.68*u);
+     aurora.save();aurora.translate(x,y);aurora.transform(1,0,.18*cos(6*u+t*.36)-.36,h,0,0);
+     aurora.globalAlpha=(.086+.28*hilos[i])*(1-S(.58,1,u));aurora.fillStyle=g;
+     aurora.fillRect(-2.3,-245,5.1,258);aurora.restore()
+    }
+    aurora.restore()
+  }
+  function boreal(t){
+    const brillo=S(1.95,5.62,t)-S(19.2,25.9,t);
+    if(brillo<=0)return;
+    if(!cintas){
+      cintas=document.createElement('canvas');cintas.width=800;cintas.height=336;
+      aurora=cintas.getContext('2d');hilos=Array.from({length:350},azar)
+    }
+    if(!aurora)return;
+    aurora.clearRect(0,0,800,336);velo(t,0);velo(t,1);
+    c.save();c.globalCompositeOperation='lighter';
+    c.globalAlpha=brillo*(.77+.12*sin(t*1.7));c.drawImage(cintas,0,0,cielo.width,alto*.747);
+    const k=S(17.2,18.75,t)-S(18.9,21.85,t);
+    lucero(cielo.width/2,alto*.36,alto*(.074+k*.062),false,brillo*(.64+.35*k));
+    c.restore()
+  }
   function pintar(reloj,forzar=false){
     const t=quieto.matches?0:(pausa??reloj)-desfase;
     const r=lado/2000+.022,h=247.5;
+    // Si el móvil desaparece, la animación se retira por sí sola.
+    if(viajeReal&&(reloj-viajeReal.desde> (viajeReal.pausa?45:7)||quieto.matches))viajeReal=null;
+    const fase=viajeReal?viajeReal.t+(viajeReal.pausa?0:reloj-viajeReal.desde):-6;
+    const velocidad=viajeReal?.pausa ? 0:1-S(-.1,.9,fase)+S(23.4,24.4,fase);
+    const avance=anterior===null?t:max(0,t-anterior)*velocidad;
+    camino+=avance;anterior=t;
     // El brillo varía lentamente. Durante el paso de la estrella fugaz
     // el cielo recupera la frecuencia de la caravana, incluida la salida.
-    if(forzar||t-ultimoCielo>=.095||(t+9)%14<1.95){
+    if(forzar||t-ultimoCielo>=(viajeReal ? .062 : .095)||(!viajeReal&&(t+9)%14<1.95)){
       ultimoCielo=t;
       firmamento(t,r);
+      if(viajeReal)boreal(fase);
       if(lado)c.clearRect(cielo.width/2-alto*r,alto*(.36-r),2*r*alto,2*r*alto)
     }
-    caravana(t,reloj);
+    if(forzar||avance>0||!viajeReal)caravana(camino,reloj);
     // Dejar libres el cuadrado de las cartulinas y las marcas de ajuste.
     if(lado)d.clearRect(220-h*r,150-h*(.65+r),2*r*h,2*r*h)
   }
@@ -148,12 +197,12 @@ function crearAmbienteTV(cubierto=()=>false){
   document.addEventListener('visibilitychange',reiniciar);
   quieto.addListener(reiniciar);
   return {
-    telefono,
+    telefono,palacio,
     mostrar(tamano){
-      const anterior=lado;lado=tamano;
+      const anterior=lado;lado=tamano;viajeReal=null;
       if(!encendido){encendido=true;reiniciar()}
       else if(anterior!==lado)pintar(quieto.matches?0:performance.now()/1000,true)
     },
-    ocultar(){encendido=false;pausa=null;cancelAnimationFrame(raf)}
+    ocultar(){viajeReal=null;encendido=false;pausa=null;cancelAnimationFrame(raf)}
   }
 }
