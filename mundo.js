@@ -1464,9 +1464,7 @@ function accionesCercanas(dt){
    if(margenMiau>0)return
  }
  if(zona!==nearStation)atencion=0;
- approachStation(zona);
- if(!zona&&!wide&&g.gestos?.miau&&!g.gestos.camara&&!g.gestos.vistaOfrecida&&
-    (hypot(state.vx,state.vz)>.12||elapsed>3))mostrarGesto(true)
+ approachStation(zona)
 }
 function mirarObjeto(dt,rapidez){
  const punto=intereses[objetivoMiau()];
@@ -1654,7 +1652,7 @@ function meow(){
  if(!enabled||mode!=='play'||dialog.open||guiding||advancing)return;
  // El aviso y la acción comparten el objetivo del último fotograma visible.
  const objetivo=objetivoMiau();
- if(objetivo){aprender('miau');callStation(objetivo);return}
+ if(objetivo){callStation(objetivo);return}
  if(petting>.5)return;
  petting=1;magicT=3.55;magicAge=0;ringCenter.set(state.x,state.y+.027,state.z);
  init();Surco.play('miau',.9);
@@ -1925,16 +1923,17 @@ function reiniciarSeguimiento(){
  f.objeto=f.distancia=f.altura=f.inclinacion=f.punto=null
 }
 function mostrarCamara(){
- const boton=$('#centrar');
- boton.querySelector('span').textContent=wide?'Bajar':'Centrar';
- boton.setAttribute('aria-label',wide?'Bajar la cámara':'Centrar la cámara detrás de Platón');
- $('#orbit').classList.toggle('sinGiro',wide);
- mostrarGesto()
+ $('#centrar').hidden=wide;
+ const boton=$('#vistaAlta');
+ boton.querySelector('span').textContent=wide?'Bajar':'Desde arriba';
+ boton.setAttribute('aria-label',wide?'Bajar la cámara':'Ver desde arriba');
+ $('#orbit').classList.toggle('sinGiro',wide)
 }
 function cambiarCamara(tipo){
  if(mode!=='play'||guiding||advancing||Tele.consultando)return;
  if(tipo!=='arriba')automatica=tipo==='auto';
  setMap(tipo==='arriba');
+ mostrarGesto();
  try{localStorage.setItem(clave+'-camara',tipo)}catch{}
 }
 // El arrastre parte del encuadre actual y comparte el mismo brazo de cámara.
@@ -1958,6 +1957,7 @@ function girarVista(dx,dy){
 // Fijar el rumbo una sola vez. Seguir el ángulo del gato durante el
 // gesto haría girar también el objetivo si el joystick sigue pulsado.
 function centrarVista(){
+ aprender('centrar');
  const s=state,f=seguimiento;
  f.centrado={desde:s.yaw,hasta:turn(s.yaw,s.angle+PI,1),pitch:s.pitch,t:0,
    ajuste:turn(s.yaw,f.azimut??s.yaw,1)-s.yaw};
@@ -2918,7 +2918,10 @@ function render(now){
  if(mode==='folio')openTome(fastBook?6:elapsed);
 
  cat.base.visible=ballShadow.visible=!['folio','compra'].includes(mode);
- if(mode==='play'&&!castRoom&&!despertar)accionesCercanas(sceneDt);
+ if(mode==='play'&&!castRoom&&!despertar){
+   if(g.gestos)avanzarGesto(min(.2,frameTime));
+   accionesCercanas(sceneDt)
+ }
  const exhibit=mode==='shelf'||mode==='room'||mode==='carta';
  if(exhibit){
    if(mode==='carta'){s.x=-1.297;s.y=.561;s.z=.643;s.angle=1.419}
@@ -3043,7 +3046,7 @@ function controls(){
  // Tras arrastrar la vista o con el otro pulgar en el mando, Android
  // puede entregar ambos eventos de puntero y omitir el click. Dar
  // prioridad al click nativo y recuperar solo un toque en el mismo botón.
- for(const boton of [$('#centrar'),$('#miaow'),$('#tools [data-a=menu]'),mapa,cerrar]){
+ for(const boton of [$('#centrar'),$('#vistaAlta'),$('#miaow'),$('#tools [data-a=menu]'),mapa,cerrar]){
    if(!boton)continue;
    let inicio=null,pendiente;
    on(boton,'pointerdown',e=>{
@@ -3063,7 +3066,7 @@ function controls(){
    });
    on(boton,'click',()=>clearTimeout(pendiente))
  }
- const bloqueables=[$('#centrar'),$('#tools'),pad,view,$('.moves')];
+ const bloqueables=[$('#centrar'),$('#vistaAlta'),$('#tools'),pad,view,$('.moves')];
  function estadoPlano(fase){
    if(!mapa.isConnected)return;
    aviso.hidden=!fase;
@@ -3090,12 +3093,15 @@ function controls(){
  on(window,'blur',ocultarMapa);
  on(window,'pagehide',Tele.ocultarPlano);
  on(document,'visibilitychange',()=>{if(document.hidden)ocultarMapa()});
- function map(){if(guiding||advancing||Tele.consultando)return;soltarVista();cambiarCamara(wide?(automatica?'auto':'libre'):'arriba')}
- on($('#centrar'),'click',()=>{
+ function alternarAltura(){
    if(guiding||advancing||!enabled||Tele.consultando)return;
-   soltarVista();
-   if(wide)cambiarCamara(automatica?'auto':'libre');
-   else centrarVista()
+   soltarVista();clearPad();
+   cambiarCamara(wide?(automatica?'auto':'libre'):'arriba')
+ }
+ on($('#vistaAlta'),'click',alternarAltura);
+ on($('#centrar'),'click',()=>{
+   if(wide||guiding||advancing||!enabled||Tele.consultando)return;
+   soltarVista();centrarVista()
  });
  // Cambiar de escena al soltar para no pulsar un control de la siguiente.
  on($('#miaow'),'click',()=>{init();meow()});
@@ -3110,7 +3116,7 @@ function controls(){
    if(e.target.closest?.('button')&&(e.code==='Space'||e.code==='Enter'))return;
    if(dialog.open||!enabled)return;
    if(['Space','ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].includes(e.code))e.preventDefault();
-   keys.add(e.code);if(!e.repeat){if(e.code==='Space')jump();if(e.code==='KeyM')meow();if(e.code==='KeyV')map();}
+   keys.add(e.code);if(!e.repeat){if(e.code==='Space')jump();if(e.code==='KeyM')meow();if(e.code==='KeyV')alternarAltura()}
  });
  on(window,'keyup',e=>keys.delete(e.code));
  on(window,'blur',()=>{keys.clear();clearPad();soltarVista()});

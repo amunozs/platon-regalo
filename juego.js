@@ -8,7 +8,7 @@ const ensayos={
  cocina:{x:T.recibidor.puerta,y:0,z:-3.76,yaw:0,angle:Math.PI,pitch:.16},
  mascara:{x:-2.39,y:0,z:-3.86,yaw:Math.PI/2,angle:-Math.PI/2,pitch:.16},
  camara:{x:-.97,y:0,z:-2.09,yaw:.05,angle:Math.PI+.05,pitch:.23},
- plano:T.estudio,mapa:{x:-.55,y:0,z:1.41,yaw:0,angle:Math.PI,pitch:.23},
+ plano:T.estudio,controles:true,mapa:{x:-.55,y:0,z:1.41,yaw:0,angle:Math.PI,pitch:.23},
  baltasar:T.disco,gaspar:T.disco,estrellas:T.coches,coches:T.coches,globo:T.globo,cascabeles:true,
  entrada:{x:3.16,y:0,z:-2.42,yaw:3.26,angle:.118,pitch:.18},
  puerta:{x:2.44,y:0,z:-3.84,yaw:-Math.PI/2,angle:Math.PI/2,pitch:.155},
@@ -27,7 +27,7 @@ const ensayoCarta=test&&rehearsal==='carta';
 const ensayoNariz=test&&rehearsal==='platon';
 const scenePreview=test&&(ensayoNariz||ensayoCarta||rehearsal==='mirada'||rehearsal==='florencia'||Object.prototype.hasOwnProperty.call(ensayos,rehearsal));
 // Los ensayos aislados del resto de la casa siguen siendo de acceso libre.
-const esperarEnSalon=!scenePreview||ensayoNariz||ensayoCarta||rehearsal==='salida';
+const esperarEnSalon=!scenePreview||ensayoNariz||ensayoCarta||rehearsal==='salida'||rehearsal==='controles';
 const clave='platon-reyes-v6'+(test?'-ensayo':'');
 
 const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -41,6 +41,8 @@ if(!scenePreview)try{
  const old=JSON.parse(localStorage.getItem(clave));
  if(old?.page){
    g=old;hasSave=true;
+   // Quien ya llegó al primer objeto en la versión anterior terminó la bienvenida.
+   if(g.gestos?.miau||g.gestos?.vistaOfrecida)delete g.gestos;
    // La antigua búsqueda del sobre ya no limita el movimiento ni el miau.
    if(g.page==='explore'&&!g.avatar&&g.returnSpot)g.avatar=g.returnSpot;
    delete g.returnSpot;
@@ -280,6 +282,8 @@ function explore(despertar){
  nearStation=null;
  play.innerHTML=`<section class="motor fill"><div id="immersive"></div><div id="orbit"></div>
  <div class="topLeft"><button id="centrar" class="mini" aria-label="Centrar la cámara detrás de Platón"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="M3 8V4h5m8 0h5v4m0 8v4h-5m-8 0H3v-4"/><circle cx="12" cy="12" r="3.7"/></svg><span>Centrar</span></button>
+ <button id="vistaAlta" class="mini" aria-label="Ver desde arriba">
+ <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 14 10 5 10-5M2 18l10 5 10-5M12 14V2m-5 5 5-5 5 5"/></svg><span>Desde arriba</span></button>
  <button id="mapaTV" class="mini" aria-label="Ver el mapa en la tele" aria-pressed="false">
  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>Mapa</button></div>
  <div id="consultaTV" hidden role="status"><div>
@@ -307,49 +311,43 @@ const nombresMiau={
  vision:'Cuadros',mascara:'Mask of Fear',premio:'Coches de F1',vinyl:'Tocadiscos',globo:'Bola del mundo'
 };
 function objetivoMiau(){return ensayoCast?null:nearStation}
-// Las ayudas pertenecen a la partida. Se puede aprender en cualquier orden.
+// Una sola indicación, sin bloquear los demás controles. El reloj del paseo
+// se detiene al abrir el menú, consultar el mapa o salir del navegador.
+const gestosIniciales=[
+ ['camara','#orbit','Arrastra para mover la cámara'],
+ ['pasos','#joy','Mueve a Platón con el joystick'],
+ ['centrar','.topLeft','Toca para centrar la cámara']
+];
+let pasoActivo='',tiempoGesto=0;
+function avanzarGesto(dt){
+ if(pasoActivo&&(tiempoGesto+=dt)>=3.2)aprender(pasoActivo)
+}
 function aprender(accion){
  if(!g.gestos||g.gestos[accion])return;
  g.gestos[accion]=true;
- if(g.gestos.camara&&g.gestos.pasos&&g.gestos.miau)delete g.gestos;
- save();
- mostrarGesto()
+ mostrarGesto();
+ save()
 }
-function mostrarGesto(ofrecerCamara=false){
- const anterior=$('#gesto'),hecho=g.gestos;
- if(!hecho||document.body.classList.contains('despertando')){
-   anterior?.remove();return
+function mostrarGesto(){
+ if(!g.gestos)return;
+ const anterior=$('#gesto');
+ const siguiente=gestosIniciales.find(([id])=>!g.gestos[id]&&(!Casa.cenital||id==='pasos'));
+ if(!siguiente){
+   anterior?.remove();pasoActivo='';delete g.gestos;
+   return
  }
- // La cámara es opcional. Presentarla una vez al reanudar la búsqueda,
- // después del primer miau y sin competir con otro objeto cercano.
- const cerca=objetivoMiau();
- const mirarLuego=(ofrecerCamara||anterior?.className==='camara')&&hecho.miau&&
-   !hecho.camara&&!cerca&&!$('#orbit').classList.contains('sinGiro');
- const paso=cerca&&!hecho.miau?'miau':!hecho.pasos?'pasos':mirarLuego?'camara':null;
+ const [paso,destino,texto]=siguiente;
  if(anterior?.className===paso)return;
- anterior?.remove();
- if(!paso)return;
+ anterior?.remove();pasoActivo=paso;tiempoGesto=0;
  const aviso=document.createElement('span');
  aviso.id='gesto';aviso.className=paso;
  aviso.setAttribute('role','status');
- if(paso==='miau'){
-   aviso.textContent='Pulsa para maullar';
-   $('#miaow b').append(aviso);
-   return
- }
- const mirar=paso==='camara';
- if(mirar){
-   if(hecho.vistaOfrecida)return;
-   hecho.vistaOfrecida=true;
-   save();
-   setTimeout(()=>aviso.remove(),5500)
- }
- aviso.innerHTML=`<span>${mirar?'Desliza si quieres mirar alrededor':'Arrastra para mover a Platón'}</span>
+ aviso.innerHTML=`<span>${texto}</span>
    <svg aria-hidden="true" viewBox="0 0 52 60" fill="none">
     <circle cx="19" cy="12" r="10" stroke="#ffe6ab" stroke-width="2"/>
     <path d="M15 34V13a4 4 0 0 1 8 0v12a4 4 0 0 1 8 0v2a4 4 0 0 1 8 1v3a4 4 0 0 1 8 1v7q0 8-7 16H21L6 36c-3-5 2-9 6-5Z" fill="#fff3d4" stroke="#192337" stroke-width="2" stroke-linejoin="round"/>
    </svg>`;
- $(mirar?'#orbit':'#joy').append(aviso)
+ $(destino).append(aviso)
 }
 function drawHUD(){
  const target=objetivoMiau();
@@ -364,7 +362,6 @@ function drawHUD(){
  button.querySelector('span').textContent=target?'¡Miau!':'Miau';
  badge.hidden=!target;
  badge.textContent=nombre+(parcial?' · 1/2':'');
- mostrarGesto()
 }
 let galleryView=0;
 function room(){
@@ -488,6 +485,9 @@ document.addEventListener('click',e=>{
   start(){if(scenePreview&&!ensayoCarta){
     if(rehearsal==='florencia'){go('viaje');return}
     Disco.reiniciar();g=fresh();T.prepare(g);
+    if(rehearsal==='controles'){
+      g.avatar=Despertar.posicion();g.gestos={};go('explore');return
+    }
     if(rehearsal==='libre'){g.completed=true;g.page='ending';go('libre');return}
     if(ensayoCorreo){probarCorreo();return}
     if(ensayoMapa){probarMapa();return}

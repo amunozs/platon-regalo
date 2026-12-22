@@ -99,7 +99,35 @@ h2{font-size:clamp(2rem,4.6vw,3rem)}p{text-wrap:pretty}strong{font-weight:400;co
  #dialog .opcionesPaseo+.actions{max-width:440px;margin:12px auto 0;gap:6px 10px}
 }
 .motor button{touch-action:none}
-.topLeft{display:flex;position:absolute;left:var(--edge);top:var(--top);gap:8px}
+.topLeft{display:flex;position:absolute;left:var(--edge);top:var(--top);gap:8px;white-space:nowrap}
+#centrar[hidden]{display:none}
+#vistaAlta{padding-inline:11px;gap:6px}
+.topLeft .mini svg{height:20px}
+.sinGiro+.topLeft #vistaAlta{color:#302116;background:#ffdd93;box-shadow:0 0 0 3px #ffd68144}
+.sinGiro+.topLeft #vistaAlta svg{transform:scaleY(-1)}
+/* Mantener los nombres de las dos acciones de cámara al estrechar la pantalla. */
+@media(max-width:440px){
+ .motor .topLeft{gap:5px}
+ .motor .topLeft :is(#centrar,#vistaAlta,#mapaTV,#cieloOriente){padding-inline:8px;gap:4px;font-size:.84rem;min-width:44px}
+ .topLeft .mini svg{width:16px}
+}
+@media(max-width:355px){
+ .motor .topLeft #mapaTV{font-size:0;gap:0;padding:0;width:44px}
+ .motor .topLeft #mapaTV svg{width:20px}
+}
+@media(max-width:334px){
+ .topLeft:not(:has(#cieloOriente)) #centrar svg{display:none}
+}
+@media(max-width:529px){
+ .motor .topLeft:has(#cieloOriente) :is(#centrar,#mapaTV){font-size:0;padding:0;gap:0;width:44px}
+ .motor .topLeft:has(#cieloOriente) :is(#centrar,#mapaTV) svg{width:20px}
+}
+@media(max-width:384px){
+ .motor .topLeft #cieloOriente{width:44px;font-size:0;gap:0;padding:0}
+}
+@media(max-width:334px){
+ .motor .topLeft:has(#cieloOriente) #vistaAlta svg{display:none}
+}
 #runHelp{font-size:21px}
 #quest{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 260px);text-align:center;pointer-events:none;filter:drop-shadow(0 1px 5px #0e0a1c);text-shadow:0 2px 6px #0a0c1e}
 #quest span{display:block;color:#ffda8b;font-size:.81rem;letter-spacing:.13em;text-transform:uppercase}
@@ -270,18 +298,19 @@ h2{font-size:clamp(2rem,4.6vw,3rem)}p{text-wrap:pretty}strong{font-weight:400;co
 
 /* Los gestos se dibujan sobre el control real sin interceptar los toques. */
 #gesto,#gesto *{pointer-events:none}
-#gesto:not(.miau){position:absolute;display:grid;justify-items:center;z-index:1;width:max-content;color:var(--paper);font:700 clamp(14px,3.8vw,16px)/1.3 Nun,sans-serif}
+#gesto{position:absolute;display:grid;justify-items:center;z-index:1;width:max-content;color:var(--paper);font:700 clamp(14px,3.8vw,16px)/1.3 Nun,sans-serif}
 #gesto>span{padding:9px 16px;border:1px solid #ffdb97bd;border-radius:22px;background:#0b182ded;box-shadow:0 3px 14px #06112955}
 #gesto svg{position:absolute;width:44px;filter:drop-shadow(0 2px 3px #020e21b0);transform-origin:37% 20%;rotate:-15deg}
 #gesto.camara{max-width:95vw;text-align:center;top:26%;left:50%;translate:-50% 0}
 #gesto.camara:before{content:'';position:absolute;top:calc(100% + 33px);width:134px;height:2px;background:linear-gradient(90deg,transparent,#ffe8b5 16% 84%,transparent);box-shadow:0 1px 5px #12162b66}
 #gesto.camara svg{top:calc(100% + 24px);left:calc(50% - 16px)}
 #gesto.pasos{left:-1px;bottom:calc(100% + 19px)}
-#gesto.pasos>span:after{content:'';position:absolute;bottom:-5px;left:45px;width:9px;height:9px;background:#0b182d;border:solid #ffdb97bd;border-width:0 1px 1px 0;rotate:45deg}
-#gesto.pasos svg{top:calc(100% + 58px);left:36px}
-#joy:has(.pasos){outline:2px solid #ffe2a5;box-shadow:0 0 23px #ffc565aa,inset 0 0 16px #fbc37966}
-#gesto.miau{display:block;color:white;font-size:.92rem;margin-top:1px}
-#miaow b:has(.miau){padding:7px 13px;color:#8feaff;text-align:right}
+#gesto.pasos>span:after,#gesto.centrar>span:after{content:'';position:absolute;bottom:-5px;left:45px;width:9px;height:9px;background:#0b182d;border:solid #ffdb97bd;border-width:0 1px 1px 0;rotate:45deg}
+#gesto.pasos svg{top:calc(100% + 68px);left:42px}
+#gesto.centrar{left:0;top:calc(100% + 15px)}
+#gesto.centrar>span:after{top:-5px;left:28px;rotate:225deg}
+#gesto.centrar svg{display:none}
+#joy:has(.pasos),.topLeft:has(.centrar) #centrar{outline:2px solid #ffe2a5;box-shadow:0 0 23px #ffc565aa,inset 0 0 16px #fbc37966}
 @media(orientation:landscape) and (max-height:490px){
  #gesto.camara{top:calc(var(--top) + 52px)}
  #gesto.pasos svg{top:calc(100% + 55px);left:31px}
