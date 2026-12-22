@@ -3,7 +3,7 @@
 // antes de reproducirlo es la que recibe el jugador al terminar.
 const Despertar=(()=>{
  const duracion=19.5;
- const formatos=['apertura/vertical.mp4?v=2cb25b310f1e','apertura/horizontal.mp4?v=fea7c5b5c20e'];
+ const formatos=['apertura/vertical.mp4?v=63755eb5c669','apertura/horizontal.mp4?v=47985da82ef6'];
  let reserva;
  function posicion(){
    const x=-.55,z=.386,angle=Math.atan2(1.954-x,.513-z);
