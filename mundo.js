@@ -1395,6 +1395,15 @@ function props(){
    b.cyl(0,0,0,.092,.019,0xfed681,15);
    const m=b.mesh(scene3,x,.093,z);balls.push({m,vx:0,vz:0})
  }
+ // Un cordón fino de luces de Reyes sobre el estor.
+ const thread=new Model(),points=new Model(2);
+ let prev;
+ for(let j=0;j<=32;j++){
+  const x=-1.978+3.954*j/32,h=2.19-.181*abs(sin(j*PI/8)),z=2.698;
+  if(prev)thread.rod(prev,[x,h,z],.005,.005,0xa89366,4);
+  prev=[x,h,z];points.ball(x,h-.026,z,.019,.02,.019,0xffdda1,6,4);glow(x,h-.026,z,.138);
+ }
+ walls.push([thread.mesh(),'z',2.705,1],[points.mesh(),'z',2.705,1]);
  function smudge(s){
    const m=new Model(2);m.ball(0,0,0,.188*s,.006,.326*s,0x472c32,18,4);
    m.ball(0,.003,0,.146*s,.007,.255*s,0x2b2533,14,4);return m.mesh()
