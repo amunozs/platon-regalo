@@ -202,9 +202,13 @@ function go(name,despertar=false){
  if(name==='intro'){name='explore';despertar=true} // Partidas anteriores y entrada sin tele.
  if(name==='explore'&&despertar&&!hasSave)g.gestos={};
  if(name==='explore'&&!g.avatar){
-   const yaw=-.56;
-   g.avatar={x:-1.245,y:.551,z:1.005,yaw,angle:yaw+Math.PI,pitch:.23};
-   if(despertar)despertar='sofa'
+   if(despertar){
+     g.avatar=Despertar.posicion();
+     despertar='universo'
+   }else{
+     const yaw=-.56;
+     g.avatar={x:-1.245,y:.551,z:1.005,yaw,angle:yaw+Math.PI,pitch:.23}
+   }
  }
  // Una partida interrumpida en el antiguo travelling continúa en el armario.
  if(name==='calendario')name='compra';
@@ -288,7 +292,7 @@ function explore(despertar){
    document.body.classList.add('despertando');
    $('.motor').classList.add('primeraMirada')
  }
- drawHUD();cleanup=Casa.start('play',despertar==='sofa'?'sofa':despertar?'despertar':0,scenePreview&&rehearsal==='plano')
+ drawHUD();cleanup=Casa.start('play',despertar==='universo'?'universo':despertar?'despertar':0,scenePreview&&rehearsal==='plano')
 }
 const textbtn=(a,t)=>btn(a,t,'text');
 let quietUntil=0;

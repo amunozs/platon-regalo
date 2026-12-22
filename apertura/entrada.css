@@ -1,0 +1,27 @@
+/* El fondo negro del acercamiento al ojo continúa detrás de la película. */
+#despertarPlaton{position:fixed;inset:0;z-index:15;overflow:hidden;background:black;display:grid;place-items:center;isolation:isolate}
+body.despertando:has(#despertarPlaton):after{display:none}
+#despertarPlaton.directo{background:none}
+#despertarPlaton video{display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);height:100%;width:100%;object-fit:cover;pointer-events:none}
+@media(min-aspect-ratio:13/20) and (max-aspect-ratio:5/6){#despertarPlaton video{width:auto;height:115%}}
+@media(min-aspect-ratio:21/10){#despertarPlaton video{width:auto;height:107%}}
+#despertarPlaton video.ajustado{width:100%;height:100%;object-fit:contain}
+#despertarPlaton .preparando{font:normal clamp(18px,4.8vw,22px) Ital,serif;color:#ffdb9c;opacity:0;animation:entradaSuave .5s 1.35s forwards}
+#despertarPlaton button{position:absolute;z-index:5}
+#despertarPlaton:has(button) .preparando{visibility:hidden}
+#despertarPlaton .pregunta{z-index:3;top:max(10vh,calc(var(--top) + 52px));animation:apareceGato .26s both,adiosGato .38s 2.01s forwards}
+@media(max-aspect-ratio:5/6){
+ #despertarPlaton .pregunta{top:max(6.7dvh,calc(var(--top) + 10px))}
+}
+@media(min-aspect-ratio:6/5){
+ #despertarPlaton .pregunta{left:clamp(124px,26vw,33vw);top:14%}
+ #despertarPlaton .pregunta:before{left:74%}
+}
+@media(orientation:landscape) and (max-height:530px){
+ #despertarPlaton .pregunta{padding:12px 19px}
+}
+@keyframes entradaSuave{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ .primeraMirada .topLeft,.primeraMirada #joy,.primeraMirada .moves,body:has(.primeraMirada) #tools{animation:entradaSuave .46s both}
+ body.despertando .primeraMirada .topLeft,body.despertando .primeraMirada #joy,body.despertando .primeraMirada .moves,body.despertando #tools{animation:none}
+}

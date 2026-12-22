@@ -9,6 +9,7 @@ const Platon=(()=>{
    ['Venga, vamos con ello, que tengo cosas que hacer.', 'bienvenida']
  ];
  function charla(zona,cara,fin){
+   if(!g.avatar&&!hasSave)Despertar.precargar();
    const bocadillo=document.createElement('button');
    bocadillo.className='charla';
    bocadillo.innerHTML=`<span class="papelGato">
@@ -97,5 +98,5 @@ const Platon=(()=>{
    const voz=bocadillo('Ya no hay palomas…');
    setTimeout(()=>voz.remove(),3600)
  }
- return {charla,comentar,puerta,balconVacio}
+ return {charla,comentar,puerta,balconVacio,bocadillo}
 })();

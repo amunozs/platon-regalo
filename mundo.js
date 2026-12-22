@@ -616,7 +616,7 @@ function kitten(other=false){
      g.rotation.y=(j?.11:.75)+.107*sin(5*t-j*.34)
    }
  }
- return {base,rib,skull,animate,descansar,chase,reactToName,escuchar,atender,vigilar,pedir,planear,atrapar}
+ return {legs,earParts,tail,eyes,parpados,miau,lengua,dePie,base,rib,skull,animate,descansar,chase,reactToName,escuchar,atender,vigilar,pedir,planear,atrapar}
 }
 const {recibidor,accesoEstudio:{jamba:marcoX,frente:frenteArmario}}=Noche;
 const X=2.2,Z=Noche.fachada,obstacles=[],walls=[],sparks3=[],floating=[],balls=[],glows=[],occlusion=[];
@@ -2267,7 +2267,7 @@ function vistaAlta(s){
  cam.fov=360/PI*Math.atan(alto/(2*distancia))
 }
 // El mismo plano acaba exactamente en la cámara de juego, también en modo libre.
-let despertar=false,tiempoOjos=0;
+let apertura=null,despertar=false,tiempoOjos=0;
 function abrirOjos(dt){
  const s=state;
  tiempoOjos+=min(.1,dt);
@@ -2845,6 +2845,13 @@ function render(now){
  // de la cámara. El carro, la luz y los sonidos comparten este reloj.
  const sceneDt=mode==='compra'?min(frameTime,.085):mode==='viaje'?frameTime:dt;
  previous=now;clock+=dt;elapsed+=sceneDt;
+ if(apertura){
+   if(apertura.frame(now,W,H))return;
+   apertura.cerrar();apertura=null;
+   despertar=false;clock=Despertar.duracion;elapsed=0;
+   fxc.clearRect(0,0,W,H);document.body.classList.remove('despertando');
+   controls()
+ }
  if(mode==='compra'&&chapter.proyectar(fxc,now))return;
  if(mode==='viaje'){
    const {world,camera}=vuelo.frame(elapsed,dt,W,H,fxc);
@@ -3178,8 +3185,34 @@ function start(kind,num=0,desdeArriba=false){
    focoMascara=Noche.station(state.x,state.z)==='mascara'&&roaming?ease(.69,.975,sin(state.yaw)):0;
    focoDisco=Noche.station(state.x,state.z)==='vinyl'&&roaming?ease(.54,.91,cos(state.yaw))*ease(4.79,4.35,state.x):0;
    focoArte=Noche.station(state.x,state.z)==='vision'&&roaming?ease(.6,.95,-sin(state.yaw)):0;
-   despertar=num==='despertar'||num==='sofa';tiempoOjos=0;
-   chaseY=state.y;if(!tele&&!despertar)controls();
+   despertar=num==='despertar'||num==='universo';tiempoOjos=0;
+   chaseY=state.y;
+   if(num==='universo'&&!castRoom){
+     // El mismo encuadre que al soltar la cámara manual sobre el respaldo.
+     // Se suaviza al caminar sin cambiar la preferencia del jugador.
+     if(automatica&&!wide)seguimiento.manual={avance:0,peso:1,vertical:-.125,margen:W/H<.81?.263:.198,ajuste:0};
+     npc.t=0;npc.a=.32;
+     if(motion){
+       cat.base.position.set(state.x,state.y,state.z);
+       cat.base.rotation.y=state.angle;
+       cat.animate(0,0,0,0,false,0);
+       despertar=false;positionCamera(0);despertar=true;
+       const final=cam.clone();
+       function prepararFondo(){
+         despertar=false;positionCamera(0);despertar=true;
+         cat.animate(Despertar.duracion,0,0,0,false,0);
+         ballShadow.position.set(state.x,state.y+.009,state.z);
+         ballShadow.rotation.y=state.angle;ballShadow.scale.setScalar(.94);
+         friend.base.visible=friendShadow.visible=false;
+         espejos.dibujar(scene3,cam,Despertar.duracion);
+         if(gpu)gpu.render(scene3,cam);else fallback.render()
+       }
+       apertura=Despertar.reproducir({gpu,cam,final,scene3,salon,anexo,cat,state,ballShadow,
+         friend,friendShadow,fxc,Model,group,mat,librosVisibles,libraryAir,ceiling,fan,walls,
+         lowMesh,espejos,vec,prepararFondo})
+     }
+   }
+   if(!tele&&!despertar)controls();
 
  }
  const syncClock=()=>{previous=performance.now()};
@@ -3189,6 +3222,7 @@ function start(kind,num=0,desdeArriba=false){
    document.removeEventListener('visibilitychange',syncClock);
    cancelAnimationFrame(frameId);
    if(despertar){
+     apertura?.cerrar();apertura=null;
      despertar=false;board.style.filter='';
      document.body.classList.remove('despertando');
      document.body.style.removeProperty('--apertura')
