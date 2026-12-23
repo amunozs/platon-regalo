@@ -2,7 +2,7 @@
 // El viaje final. Cada plano de la ciudad tiene su propio recorrido en 3D.
 const Florencia=(()=>{
  const {sin,cos,PI,abs,max,min,sqrt,atan2}=Math,TAU=2*PI;
- function crear(entorno,cat,{titulo,fin,sobreElArno}){
+ function crear(entorno,cat,{titulo,fin,sincronizar}){
   const {M,Model,group,vec,ease,mix,sat}=entorno;
   const camera=new M.PerspectiveCamera(60,1,.04,490);
   const ciudad=new M.Scene();
@@ -1155,13 +1155,13 @@ const Florencia=(()=>{
   // vuelo, pero tiene sus propias transformaciones y su propio reloj.
   const llegada=Atlas.recoger();
   const libro=llegada&&Revelacion.crear(entorno,Obra,llegada,puente,catedral);
+  // Una repetición sin atlas entra directamente en el puente.
+  const relojTele=sincronizar?.(!!libro);
   function frame(reloj,dt,w,h,c){
+    if(relojTele)reloj=relojTele(reloj);
     if(libro){
       if(reloj<libro.duracion)return libro.frame(reloj,w,h,c);
       reloj-=libro.duracion;
-      // Solo después de que el libro haya mostrado el destino y las fechas.
-      // Si el móvil pausa la escena, la tele tampoco se adelanta.
-      if(sobreElArno){queueMicrotask(sobreElArno);sobreElArno=null}
     }
     musica(reloj);
     // La última luz del libro se abre directamente sobre el Ponte Vecchio.

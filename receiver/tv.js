@@ -25,7 +25,8 @@ function reply(id,seq){
     seq,issue,letterActive:CorreoTV.visible,letterState:CorreoTV.estado,mapActive:!!planoCasa?.visible,phone:document.body.classList.contains('miraMovil'),uptime:Math.floor((now-arranque)/1000),
     waitSeconds:cielo.hidden?null:Math.floor((now-esperaDesde)/1000),
     skySize:tapiz&&tapiz.activo?tapiz.lado:null,
-    scene:!postal.hidden?'postcard':tapiz&&tapiz.activo?'sky':!cielo.hidden?'wait':cuadro?cuadro.nombre:house?'house':film.hidden?'cat':'film',
+    vuelo:VueloTV.consultar(),
+    scene:VueloTV.activo()?'flight':!postal.hidden?'postcard':tapiz&&tapiz.activo?'sky':!cielo.hidden?'wait':cuadro?cuadro.nombre:house?'house':film.hidden?'cat':'film',
     stats:cuadro?cuadro.stats:house?house.platon.stats:cat?cat.stats:null
   });
 }
@@ -47,13 +48,25 @@ function receive(event){
   if(m?.correo){CorreoTV.recibir(event.senderId,m);return}
   if(!m || typeof m.seq!=='number')return;
   if(m.buzon===true)CorreoTV.registrar(event.senderId);
+  if(m.action==='prepareFlight'){
+    if(!cielo.hidden&&!CorreoTV.visible)VueloTV.preparar();
+    reply(event.senderId,m.seq);return
+  }
+  if(m.action==='flight'||m.action==='flightTime'){
+    if(m.action==='flight'&&!cielo.hidden){
+      CorreoTV.ocultar();planoCasa?.ocultar();tapiz?.ocultar();
+      cielo.classList.remove('cartaCeleste');
+      VueloTV.comenzar(m)
+    }else VueloTV.sonido(m);
+    reply(event.senderId,m.seq);return
+  }
   // Ignorar consultas retrasadas del paseo mientras se ve el destino.
-  if(!postal.hidden&&['map','prepareLetter','letter'].includes(m.action)){
+  if((!postal.hidden||VueloTV.activo())&&['map','prepareLetter','letter'].includes(m.action)){
     reply(event.senderId,m.seq);return
   }
   // Acompañamiento del fondo en espera. Nunca abre ni tapa el mapa o la postal.
   if(m.action==='palace'){
-    if(postal.hidden&&!cielo.hidden&&!tapiz?.activo&&!planoCasa?.visible&&!CorreoTV.visible)
+    if(!VueloTV.activo()&&postal.hidden&&!cielo.hidden&&!tapiz?.activo&&!planoCasa?.visible&&!CorreoTV.visible)
       ambiente?.palacio?.(m.seconds,m.paused===true);
     reply(event.senderId,m.seq);return
   }
@@ -88,6 +101,7 @@ function receive(event){
     cat.gesto('abajo')
   }
   if(cambio){
+    VueloTV.cancelar();
     CorreoTV.ocultar();
     planoCasa?.ocultar();
     if(document.body.classList.contains('miraMovil')){
@@ -95,7 +109,7 @@ function receive(event){
       cat.gesto('')
     }
     const mapa=m.action==='sky';
-    // Conservar el último fotograma de la caravana debajo del fundido.
+    // Reponer también la dedicatoria al reconectar después del vídeo.
     postal.hidden=m.action!=='postcard';
     const espera=!postal.hidden||mapa||m.action==='wait'||m.action==='star';
     if(!mapa&&tapiz)tapiz.ocultar();

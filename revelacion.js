@@ -6,8 +6,8 @@ const Revelacion=(()=>{
  function crear(entorno,Obra,datos,puente,duomo){
    const {M,Model,group,ease,mix,sat}=entorno;
    const ciudad=Fiesta.ciudad(entorno,Obra,puente,duomo);
-   const extra=3*8*.174;
-   const duracion=9.4+extra,world=new M.Scene(),camera=new M.PerspectiveCamera(48,1,.1,520);
+   const {pausa:extra,puente:duracion}=Desenlace;
+   const world=new M.Scene(),camera=new M.PerspectiveCamera(48,1,.1,520);
    world.background=new M.Color(0x0b162c);
    const raiz=group(world),hojas=group(raiz),piezas=[];
    const oro=0xf5bd5a,pergamino=0xffe6af;

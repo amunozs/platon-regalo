@@ -32,29 +32,29 @@ main canvas{transition:transform .6s ease}
 .miraMovil #movil{opacity:1}
 @font-face{font-family:Nun;src:url(../fonts/text.woff)}
 @font-face{font-family:Ital;src:url(../fonts/italic.woff)}
-/* El paisaje de la postal solo se solicita al terminar la revelación. */
-#postal{position:fixed;inset:0;z-index:2;background:linear-gradient(#071742,#392759 58%,#122036);overflow:hidden}
-#postal:not([hidden]){background:url(postal.webp?v=a23e5052f3d6) center/100% 100% no-repeat,linear-gradient(#071742,#392759 58%,#122036)}
-#postal svg{position:absolute;inset:0;width:100%;height:100%;fill:#fff4c2}
-#postal header{position:absolute;top:10.4%;left:5%;width:52%;white-space:nowrap;color:#fff4d5;text-shadow:0 .2vh 1.8vh #07123a}
-#postal small{font:2.35vh Nun,sans-serif;letter-spacing:.39em;padding-left:.39em;text-transform:uppercase;color:#ffda8b}
-#postal h1{font:normal 14.6vh/1.1 Ital,Georgia,serif;letter-spacing:-.04em;margin:.4vh 0 0}
-#postal b{display:flex;align-items:center;justify-content:center;gap:1.55vh;color:#ffda8b;font:2.4vh/1.5 Georgia,serif}
-#postal b:before,#postal b:after{content:'';height:1px;width:16vh;background:linear-gradient(90deg,transparent,#ecbd77)}
-#postal b:after{transform:rotate(180deg)}
-#postal p{font:3.85vh/1.3 Fra,Georgia,serif;letter-spacing:.005em;margin:1vh 0 0}
-@keyframes aparecerPostal{from{opacity:0}to{opacity:1}}
-@keyframes brillar{from{opacity:.08}to{opacity:.94}}
+@font-face{font-family:Pen;src:url(../fonts/pen.woff)}
+#viaje{position:fixed;z-index:3;object-fit:contain}
+#postal{position:fixed;inset:0;z-index:2;overflow:hidden;background:radial-gradient(ellipse,#1c2531,#0c1524 80%)}
+#postal:not([hidden]){display:flex;align-items:center;justify-content:center}
+#postal article{position:relative;box-sizing:border-box;width:112vh;max-width:92vw;padding:5.7vh 4vh 5.3vh;
+ background:linear-gradient(125deg,#fff1ce,#fae2b9);border-radius:1.75vh;color:#37212a;
+ box-shadow:0 1.4vh 6vh #05070f80;font:3.75vh/1.35 Nun,sans-serif}
+#postal article:before{content:'';position:absolute;inset:1.7vh;border:1px solid #aa743b91;border-radius:.28vh}
+#postal .kicker{display:flex;align-items:center;justify-content:center;gap:2vh;letter-spacing:.2em;
+ text-transform:uppercase;font:2.9vh/1.25 Nun,sans-serif;color:#8e4029}
+#postal .kicker:before,#postal .kicker:after{content:'';width:8vh;height:1px;background:linear-gradient(90deg,transparent,#ca9452)}
+#postal .kicker:after{transform:rotate(180deg)}
+#postal h2{margin:1.7vh 0 .7vh;font:normal 12.6vh/1.08 Fra,Georgia,serif;letter-spacing:-.06em;color:#822e24}
+#postal p{margin:0}
+#postal .date{font:4.55vh/1.35 Nun,sans-serif;color:#703e27}
+#postal .city{display:block;color:#9e4b31;width:61vh;height:21.8vh;margin:1.5vh auto 1.1vh}
+#postal .sign{font:6.25vh/1.04 Pen,cursive;color:#913c27;margin-top:2.5vh}
 @media(prefers-reduced-motion:no-preference){
- #postal:not([hidden]){animation:aparecerPostal 3.6s ease-in-out both}
- #postal header{animation:aparecerPostal 2.4s 2.3s ease both}
- #postal p{animation:aparecerPostal 2s 3.7s ease both}
- #postal use{animation:brillar 2.7s ease-in-out infinite alternate}
- #postal use:nth-child(2n){animation-duration:3.6s;animation-delay:-2.3s}
- #postal use:nth-child(3n){animation-delay:-4s}
- #postal .rio use{animation-duration:1.45s}
- #postal .rio use:nth-child(2n){animation-duration:1.96s}
+ #postal:not([hidden]) article{animation:aparecerPostal .75s ease both}
+ #postal:not([hidden]) .city path{stroke-dasharray:1000;animation:dibujarCiudad 3.4s both ease}
 }
+@keyframes aparecerPostal{from{opacity:0;transform:translateY(1.5vh)}to{opacity:1;transform:translateY(0)}}
+@keyframes dibujarCiudad{from{stroke-dashoffset:1000}to{stroke-dashoffset:0}}
 #cartaCasa{position:fixed;inset:0;z-index:20;background:#02091c91}
 /* Conservar la maquetación y cargar las fuentes antes de la primera consulta. */
 #cartaCasa[hidden]{display:block;visibility:hidden}
@@ -94,34 +94,8 @@ main canvas{transition:transform .6s ease}
   <canvas hidden id="tapiz"></canvas>
 </div>
 <div id="movil">Ahora mira tu móvil</div>
-<section id="postal" hidden>
-  <svg viewBox="0 0 1672 941" preserveAspectRatio="none" aria-hidden="true">
-    <defs>
-      <path id="lucero" d="M0 -10 Q1 -1 8 0 Q1 1 0 10 Q-1 1 -8 0 Q-1 -1 0 -10"/>
-      <path id="rizo" d="M-19 0 Q-3 -2 17 0 Q3 2 -19 0 M-5 5 Q3 3 11 5 Q2 6 -5 5"/>
-    </defs>
-    <g>
-      <use href="#lucero" x="162" y="221"/><use href="#lucero" x="320" y="78"/>
-      <use href="#lucero" x="804" y="131"/><use href="#lucero" x="912" y="225"/>
-      <use href="#lucero" x="705" y="413"/><use href="#lucero" x="1098" y="104"/>
-      <use href="#lucero" x="1537" y="63"/><use href="#lucero" x="1336" y="157"/>
-    </g>
-    <g class="rio">
-      <use href="#rizo" x="246" y="895"/><use href="#rizo" x="273" y="853"/>
-      <use href="#rizo" x="577" y="823"/><use href="#rizo" x="592" y="892"/>
-      <use href="#rizo" x="687" y="851"/><use href="#rizo" x="896" y="882"/>
-      <use href="#rizo" x="909" y="842"/><use href="#rizo" x="1008" y="818"/>
-      <use href="#rizo" x="1191" y="854"/><use href="#rizo" x="1299" y="865"/>
-      <use href="#rizo" x="1371" y="885"/><use href="#rizo" x="1489" y="891"/>
-    </g>
-  </svg>
-  <header>
-    <small>Nos vamos a</small>
-    <h1>Florencia</h1>
-    <b aria-hidden="true">✦</b>
-    <p>Del 11 al 15 de febrero de 2027</p>
-  </header>
-</section>
+<video id="viaje" hidden playsinline preload="none" data-src="../cast/luz.mp4?v=9174c7537812"></video>
+<section id="postal" hidden><article></article></section>
 <video id="videoBaltasar" hidden playsinline preload="none" data-src="../cast/baltasar.mp4?v=b86b17eb3c98"></video>
 <section id="correoReal" hidden>
  <article>
@@ -149,5 +123,7 @@ main canvas{transition:transform .6s ease}
 <script src="ambiente.js?v=c6f76a0c708d"></script>
 <script src="plano.js?v=f1456d6b4251"></script>
 <script src="correo.js?v=3ab7198fddfa"></script>
-<script src="tv.js?v=3e593d134893"></script>
+<script src="../desenlace.js?v=86292ab0fd3e"></script>
+<script src="vuelo.js?v=7848569e4fd5"></script>
+<script src="tv.js?v=f34607a45567"></script>
 </html>

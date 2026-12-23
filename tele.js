@@ -61,19 +61,108 @@ const Tele=(()=>{
  function conCielo(){
    return (!Libre.activo||scene==='premio')&&!!g.mensajera&&!g.parrilla&&!T.victoria(g)
  }
- function sincronizar(vueloRevelado=false){
-   if(Oriente.activo)return;
+ // El globo se mueve por completo en el teléfono. La tele espera en la
+ // caravana sin mostrar ni el vídeo ni la respuesta antes del acierto.
+ let vuelo=null;
+ function prepararVuelo(){
+   if(sesion&&scene==='globo'&&T.atlasCompleto(g))enviar('prepareFlight')
+ }
+ function sonidoVuelo(){
+   if(master)master.gain.value=sound&&!vuelo ? .5 : 0;
+   if(vuelo?.confirmado)enviar('flightTime',{vuelo:vuelo.id,silencio:!sound})
+ }
+ function soltarVuelo(){
+   if(!vuelo)return;
+   cancelAnimationFrame(vuelo.arranque);
+   clearTimeout(vuelo.pulso);
+   vuelo=null;sonidoVuelo()
+ }
+ function seguirEnMovil(){
+   soltarVuelo();objetivo='wait';
+   if(sesion)enviar('wait')
+ }
+ function relojVuelo(completo){
+   if(!sesion||Oriente.activo||fase||scene!=='viaje')return null;
+   // Un identificador por pase permite reenviar la primera orden sin que
+   // una respuesta perdida vuelva a arrancar el vídeo.
+   const v=vuelo={id:crypto.getRandomValues(new Uint32Array(2)).join('-')};
+   objetivo='flight';sonidoVuelo();
+   const duracion=Desenlace.duracion-(completo?0:Desenlace.puente);
+   let t=0,anterior=0,muestra=0,instante=0,corriendo=false,fin=false;
+   let ultimoDibujo=0,menorViaje=Infinity,desfase=0;
+   let intentos=0,limite=0;
+   function renovar(){intentos=0;limite=performance.now()+3200}
+   function consultar(){
+     if(vuelo!==v||fin)return;
+     // Un fotograma lento o una suspensión no son una desconexión. Exigir
+     // también varios envíos sin avance antes de pasar al sonido del móvil.
+     if(!limite||document.hidden)renovar();
+     if(intentos>=4&&performance.now()>limite){seguirEnMovil();return}
+     intentos++;
+     enviar(v.confirmado?'flightTime':'flight',{vuelo:v.id,completo,silencio:!sound});
+     const intervalo=!corriendo||t<.6||duracion-t<1?100:650;
+     v.pulso=setTimeout(consultar,v.confirmado?intervalo:450)
+   }
+   v.recibir=(dato,ahora,idaVuelta)=>{
+     if(fin)return;
+     if(!dato||dato.id!==v.id||dato.estado==='error'){
+       seguirEnMovil();return
+     }
+     if(dato.estado==='fin'){
+       fin=true;clearTimeout(v.pulso);return
+     }
+     if(!v.confirmado){
+       v.confirmado=true;renovar();clearTimeout(v.pulso);
+       v.pulso=setTimeout(consultar,40)
+     }
+     if(!Number.isFinite(dato.segundos)||!Number.isFinite(dato.marca)){seguirEnMovil();return}
+     corriendo=dato.estado==='reproduciendo';
+     // Solo el avance real del vídeo renueva el plazo. Un Chromecast que
+     // contesta pero no reproduce tampoco debe bloquear el desenlace.
+     if(dato.segundos>muestra)renovar();
+     muestra=dato.segundos;
+     // Calibrar ambos relojes con la respuesta de menor latencia. Aunque el
+     // teléfono esté ocupado dibujando, la muestra conserva su hora real.
+     if(idaVuelta<menorViaje){
+       menorViaje=idaVuelta;
+       desfase=ahora-idaVuelta/2-dato.marca
+     }
+     instante=dato.marca+desfase
+   };
+   // Dar tiempo a dibujar el mapa y compilar los materiales del primer plano.
+   v.arranque=requestAnimationFrame(consultar);
+   return reloj=>{
+     const local=Math.max(0,reloj-anterior);
+     anterior=reloj;
+     if(vuelo!==v){t+=local;return t}
+     if(fin)return duracion+.01;
+     const ahora=performance.now(),paso=(ahora-ultimoDibujo)/1000;
+     ultimoDibujo=ahora;
+     if(!corriendo)return t;
+     const estimacion=muestra+Math.max(0,ahora-instante)/1000;
+     const error=estimacion-t-paso;
+     // Nunca retroceder sobre la textura liberada del mapa. La corrección
+     // suave es local, sin saltos ni cambios de velocidad en el Chromecast.
+     if(!t||Math.abs(error)>.28)t=Math.max(t,estimacion);
+     else t+=paso+Math.max(-paso*.09,Math.min(paso*.09,error*.16));
+     t=Math.min(t,duracion-.01);
+     return t
+   }
+ }
+ function sincronizar(){
+   if(scene!=='viaje')soltarVuelo();
+   if(Oriente.activo||scene==='viaje')return;
    if(fase||scene==='reyes'||(scene==='cover'&&objetivo!=='postcard'))return;
    if(test&&!ensayoCielo&&!ensayoMapa&&!ensayoCorreo&&!ensayoCarro&&!ensayoPostal)return;
-   // Una repetición desde la tarjeta final conserva el paisaje de la tele.
-   const postal=scene==='ending'||(scene==='viaje'&&(vueloRevelado||objetivo==='postcard'));
-   const orden=postal?'postcard':conCielo()?'sky':'wait';
-   if(objetivo===orden)return;
-   const saliaDelCielo=objetivo==='sky';
-   objetivo=orden;
-   clearTimeout(ajuste);
-   if(sesion)enviar(orden==='wait'&&saliaDelCielo?'star':orden);
-   actualizar()
+   const orden=scene==='ending'?'postcard':conCielo()?'sky':'wait';
+   if(objetivo!==orden){
+     const saliaDelCielo=objetivo==='sky';
+     objetivo=orden;
+     clearTimeout(ajuste);
+     if(sesion)enviar(orden==='wait'&&saliaDelCielo?'star':orden);
+     actualizar()
+   }
+   prepararVuelo()
  }
  // La partida y la preferencia de Cast tienen ciclos de vida independientes.
  const entrada=new URLSearchParams(location.search);
@@ -150,7 +239,7 @@ const Tele=(()=>{
    if(!sesion)return;
    const n=++seq;
    ultimoEnvio=performance.now();
-   pendientes.set(n,{action,t:ultimoEnvio,revision,objetivo});
+   pendientes.set(n,{action,t:ultimoEnvio,revision,objetivo,vuelo:datos.vuelo});
    if(pendientes.size>12)pendientes.delete(pendientes.keys().next().value);
    sesion.sendMessage(channel,{seq:n,action,buzon:CorreoReal.habilitado(),...datos}).catch(()=>{
      if(pendientes.has(n)){aviso='No ha llegado la orden. Comprueba la conexión.';actualizar()}
@@ -167,7 +256,7 @@ const Tele=(()=>{
    sesion=s;inicio=performance.now();respuesta=0;aviso='';segundos=0;
    sesion.addMessageListener(channel,recibir);
    if(restaurada&&fase==='sobre')fase='recuperando';
-   enviar(restaurada?'ping':objetivo);actualizar()
+   enviar(restaurada?'ping':objetivo);prepararVuelo();actualizar()
  }
  async function conectar(orden){
    objetivo=orden;aviso='';
@@ -192,6 +281,7 @@ const Tele=(()=>{
    if(!sesion)return;
    sesion.removeMessageListener(channel,recibir);
    clearTimeout(ajuste);tamano=null;sesion=null;pendientes.clear();respuesta=0;
+   if(vuelo)seguirEnMovil();
    ocultarPlano();
    if(['envio','video','recuperando'].includes(fase))fase='sobre';
    aviso='Se ha desconectado la tele.';
@@ -210,6 +300,13 @@ const Tele=(()=>{
    if(!p||!sesion||m.seq<=ultima)return;
    pendientes.delete(m.seq);ultima=m.seq;
    respuesta=performance.now();ms=Math.round(respuesta-p.t);segundos=m.uptime;espera=m.scene==='sky'?null:m.waitSeconds;
+   if(p.vuelo){
+     if(p.vuelo===vuelo?.id)vuelo.recibir(m.vuelo,respuesta,ms);
+     return
+   }
+   if(p.action==='prepareFlight'&&scene==='globo'&&objetivo==='wait'&&m.scene!=='wait'){
+     enviar('wait');return
+   }
    if(p.action==='palace'&&m.scene!=='wait'&&objetivo==='wait'&&scene==='compra')enviar('wait');
    if(p.action==='ping'&&aviso.startsWith('No ha llegado'))aviso='';
    if(['map','mapOff','letter','letterOff'].includes(p.action)){
@@ -429,6 +526,6 @@ const Tele=(()=>{
    // Una sesión que se cierra durante el envío no debe interrumpir al móvil.
    try{enviar('palace',{seconds,paused})}catch{/* Se recupera en el siguiente pulso. */}
  }
- return {palacio,abrir,panel,dejarTele,alVolver,sincronizar,conCielo,abrirPlano,prepararCarta,abrirCarta,ocultarPlano,
+ return {relojVuelo,sonidoVuelo,palacio,abrir,panel,dejarTele,alVolver,sincronizar,conCielo,abrirPlano,prepararCarta,abrirCarta,ocultarPlano,
    get enMensaje(){return Oriente.enMensaje||consulta?.accion==='letter'},get conectada(){return !!sesion},get consultando(){return !!consulta}}
 })();
