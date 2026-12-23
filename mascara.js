@@ -164,7 +164,9 @@ function mascara(){
       <div class="aparicion">
         <canvas width="760" height="880" role="img" aria-label="${libre?'El Huidizo baila':'Mask of Fear mira de un lado a otro'}"></canvas>
       </div>
-      <div class="confesion"><div class="frases">${frases.map((f,i)=>`<p${musica&&!recuerdo&&i===0?' class="preludio"':''}>${f}</p>`).join('')}</div></div>
+      <div class="confesion"><div class="frases">${frases.map((f,i)=>`<p${musica&&!recuerdo&&i===0?' class="preludio"':''}>${f}</p>`).join('')}</div>
+        <div class="finPista" inert>${controlDisco()}${volverSalon()}</div>
+      </div>
     </div>
   </section>`;
   const lineas=document.querySelectorAll('.miedo .frases p');
@@ -200,8 +202,12 @@ function mascara(){
       lineas[frase].classList.add('dicha');
       tone(notas[frase],1.2,.073);
       frase++;
-      if(musica&&!libre&&frase===lineas.length&&!g.pistaHuidizo){
-        g.pistaHuidizo=true;save()
+      if(frase===lineas.length){
+        if(musica&&!libre&&!g.pistaHuidizo){g.pistaHuidizo=true;save()}
+        const fin=$('.miedo .finPista');
+        if(!Disco.sonando)fin.querySelector('.pararDisco')?.remove();
+        fin.inert=false;
+        $('.miedo .goSalon').hidden=true
       }
     }
   }

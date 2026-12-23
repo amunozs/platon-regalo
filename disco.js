@@ -274,6 +274,10 @@ function ruidoPunk(c,x,y,ancho,t){
   c.restore();
 }
 
+// El disco tiene su propia pausa, independiente del sonido de la partida.
+function controlDisco(){
+  return Disco.sonando?btn('pararDisco','Apagar música','mini pararDisco','disc'):''
+}
 function vinyl(){
   registerExit();
   play.innerHTML=`<section class="scene fill music gramophone">${exitNav()}
@@ -355,12 +359,8 @@ function vinyl(){
   function prepararMandos(){
     mandos.innerHTML=`<div class="kicker">${CaraA.artist}</div>
       <h2 aria-live="polite"></h2>
-      <div class="pistas">${CaraA.tracks.map(({title},i)=>`<button aria-label="${i+1}. ${title}">${i+1}</button>`).join('')}</div>
-      <div class="transporte">
-        <button class="mini" id="anterior" aria-label="Anterior">${ico('back')}</button>
-        <button class="primary" id="tocar"></button>
-        <button class="mini" id="siguiente" aria-label="Siguiente">${ico('back')}</button>
-      </div>
+      <button class="mini" id="tocar"></button>
+      ${volverSalon()}
       ${Libre.activo||test?'<div class="extras"><button class="text" id="quitar">Quitar disco</button></div>':''}`;
   }
   function cargado(){
@@ -368,11 +368,8 @@ function vinyl(){
     plato.innerHTML=`<div class="record"><img class="lpArtwork" src="gatarrakos-vinilo.webp" alt="Vinilo de Los Gatarrakos" draggable="false"></div>
       <canvas class="golpes" width="600" height="600" aria-hidden="true"></canvas>`;
     prepararMandos();
-    const botones=[...mandos.querySelectorAll('.pistas button')],titulo=mandos.querySelector('h2');
+    const titulo=mandos.querySelector('h2');
     const tocar=$('#tocar'),ctx=$('.golpes').getContext('2d');
-    botones.forEach((b,i)=>b.onclick=()=>Disco.elegir(i));
-    $('#anterior').onclick=()=>Disco.elegir(Disco.pista-1);
-    $('#siguiente').onclick=()=>Disco.elegir(Disco.pista+1);
     tocar.onclick=()=>Disco.sonando?Disco.pausa():Disco.seguir();
     if(Libre.activo||test)$('#quitar').onclick=()=>{
       Disco.reiniciar();
@@ -383,7 +380,7 @@ function vinyl(){
     brazo.setAttribute('role','slider');
     brazo.setAttribute('aria-label','Aguja · Cambiar canción');
     brazo.setAttribute('aria-valuemin','1');
-    brazo.setAttribute('aria-valuemax','5');
+    brazo.setAttribute('aria-valuemax',CaraA.tracks.length);
     brazo.tabIndex=0;
     brazo.onkeydown=e=>{
       if(!['ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].includes(e.key))return;
@@ -400,7 +397,7 @@ function vinyl(){
     brazo.onpointermove=e=>{
       if(arrastre?.id!==e.pointerId)return;
       const distancia=(arrastre.x-e.clientX)/Math.max(17,plato.clientWidth*.071);
-      arrastre.pista=Math.max(0,Math.min(4,arrastre.origen+Math.round(distancia)));
+      arrastre.pista=Math.max(0,Math.min(CaraA.tracks.length-1,arrastre.origen+Math.round(distancia)));
     };
     brazo.onlostpointercapture=brazo.onpointercancel=brazo.onpointerup=e=>{
       if(arrastre?.id!==e.pointerId)return;
@@ -415,7 +412,7 @@ function vinyl(){
       if(clave!==previo){
         previo=clave;
         titulo.textContent=CaraA.tracks[n].title;
-        botones.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)));
+        brazo.setAttribute('aria-valuetext',titulo.textContent);
         brazo.setAttribute('aria-valuenow',n+1);
         mueble.classList.toggle('activo',Disco.sonando);
         tocar.innerHTML=Disco.sonando?'Ⅱ &nbsp; Pausa':ico('play')+'Reproducir';

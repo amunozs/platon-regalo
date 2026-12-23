@@ -286,6 +286,7 @@ function explore(despertar){
  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 14 10 5 10-5M2 18l10 5 10-5M12 14V2m-5 5 5-5 5 5"/></svg><span>Desde arriba</span></button>
  <button id="mapaTV" class="mini" aria-label="Ver el mapa en la tele" aria-pressed="false">
  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>Mapa</button></div>
+ ${T.resuelto(g,'mascara')?controlDisco():''}
  <div id="consultaTV" hidden role="status"><div>
  <svg viewBox="0 0 90 72" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><rect x="4" y="6" width="82" height="51" rx="6"/><path d="M45 57v9m-17 0h34"/><g transform="translate(29,15) scale(1.34)">${svgs.paw}</g></svg>
  <h2></h2><button class="primary" id="cerrarMapa">Volver a Platón</button></div></div>
@@ -468,6 +469,7 @@ document.addEventListener('click',e=>{
   casoFacil:()=>Libre.elegir('misterio','facil'),
   casoDificil:()=>Libre.elegir('misterio','dificil'),
   skipFilm(){if(scene==='found')shortFilm=true},
+  pararDisco(){Disco.pausa();b.remove()},
   discWalk:leavePuzzle,skipBook(){fastBook=true},
   resolver(){if(puedeResolver()){dialog.close();solucionTemporal()}},
   audio(){sound=!sound;init();if($('#destello'))$('#destello').muted=!sound;Disco.silenciar();if(sound)Surco.warm();Tele.sonidoVuelo();if(sound)tone(72);try{localStorage.setItem('platonaudio',sound?'1':'0')}catch(e){}if(scene!=='explore')toolBar();

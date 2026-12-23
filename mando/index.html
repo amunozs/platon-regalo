@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Mando de Platón · Noche de Reyes</title>
 <link rel="icon" href="../huella.svg">
-<link rel="stylesheet" href="mando.css?v=ecff7f09ce4c">
+<link rel="stylesheet" href="mando.css?v=f9652931b1a9">
 <script src="../actualizar.js?v=2c55f3d04edb"></script>
 </head>
 <body>
@@ -18,6 +18,7 @@
  </header>
  <h1>Mando de Platón</h1>
  <div id="conexion" role="status">Preparando Cast…</div>
+ <button type="button" class="principal" id="reconectar" hidden>Reconectar mando</button>
  <section class="correo">
   <svg class="sello" viewBox="0 0 124 90" fill="none" aria-hidden="true">
    <path d="M5 32v12m-5-6h10m106 20v16m-7-8h14M101 4v10m-5-5h10M16 73v6m-3-3h6" stroke="#fdd891" stroke-width="1.8"/>
@@ -39,7 +40,7 @@
   <button type="button" class="principal" id="conectar" disabled>
    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M2 7V5a1 1 0 011-1h18a1 1 0 011 1v14a1 1 0 01-1 1h-6M2 10a10 10 0 0110 10M2 15a5 5 0 015 5M2 20h.1"/>
-   </svg>Conectar a la tele
+   </svg><span id="conectarTexto">Conectar a la tele</span>
   </button>
   <button type="button" class="principal" id="enviar" hidden disabled>Enviar mensaje de Baltasar</button>
  </section>
@@ -58,6 +59,6 @@
   <p id="avisoLibro" role="status">Esperando la partida…</p>
  </section>
 </main>
-<script src="mando.js?v=c42e8305d829"></script>
+<script src="mando.js?v=76c97bf48261"></script>
 </body>
 </html>

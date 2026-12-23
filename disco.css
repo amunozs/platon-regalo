@@ -105,11 +105,7 @@
 .brazo.moviendo{transition:transform .06s;cursor:grabbing;filter:drop-shadow(0 1px 6px #ffe59f)}
 .mandos{width:100%;display:grid;gap:clamp(7px,1.5dvh,14px);justify-items:center}
 .mandos h2{color:#ffebbe;font-size:clamp(1.34rem,6.1vw,1.85rem)}
-.pistas,.transporte,.extras{display:flex;align-items:center;justify-content:center;gap:clamp(6px,2.4vw,16px)}
-.pistas button{transition:transform .15s;border:1px solid #dcb98780;background:#0a1e2b;color:#f8eaca;width:clamp(44px,12vw,55px);aspect-ratio:1;border-radius:10px;font:1.3rem Fra}
-.pistas button[aria-pressed=true]{background:#ffcf80;color:#382221;box-shadow:0 3px #aa5a36,0 0 18px #ffa54233}
-.transporte .primary{padding:10px 16px;min-height:47px;min-width:144px}
-#siguiente svg{transform:rotate(180deg)}
+.extras{display:flex;align-items:center;justify-content:center;gap:clamp(6px,2.4vw,16px)}
 .extras{min-height:42px}
 .extras button{font-size:clamp(.8rem,3.8vw,1rem);padding:3px}
 .lectorLP,.insercion{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:16px;background:#071422fa;z-index:5}
@@ -150,10 +146,24 @@
  99%,100%{transform:translate(var(--dx),var(--dy)) scale(var(--escala))}
 }
 @keyframes pataLP{0%,55%{transform:translateX(80%) rotate(23deg)}66%,82%{transform:rotate(23deg)}99%,100%{transform:translateX(170%) rotate(32deg)}}
-@media(max-height:700px){.mueble{width:min(84vw,42dvh)}.mandos{gap:7px}.tocadiscos{gap:22px}.pistas button{width:44px}}
+@media(max-height:700px){.mueble{width:min(84vw,42dvh)}.mandos{gap:7px}.tocadiscos{gap:22px}}
 @media(orientation:landscape) and (max-height:610px){
  .tocadiscos{width:min(95vw,960px);grid-template-columns:45% 55%;align-items:center;gap:0;padding-bottom:8px}
  .mueble{width:min(39vw,77dvh)}.mandos{gap:5px}.mandos h2{font-size:1.26rem}
- .pistas,.transporte,.extras{gap:6px}.extras button{font-size:.85rem}.mandos .kicker{display:none}
+ .extras{gap:6px}.extras button{font-size:.85rem}.mandos .kicker{display:none}
 }
 @media(prefers-reduced-motion:reduce){.record,.insercion,.funda,.funda img,.extraido,.patita{animation:none}.brazo{transition:none}}
+
+/* Una única salida destacada cuando ya se ha revelado la pista. */
+:is(.gramophone,.balcony,.descent,.readingBook):has(.volverSalon)>.goSalon{display:none}
+.volverSalon.primary{min-height:50px;padding:11px 22px;white-space:nowrap}
+.mandos #tocar{min-width:145px;color:var(--gold)}
+.pararDisco.mini{background:#0d192bef;border-color:var(--gold);color:var(--gold)}
+.motor>.pararDisco{position:absolute;top:calc(var(--top) + 54px);left:var(--edge)}
+.conPlano .pararDisco,.motor:has(.aparteGato,#gesto)>.pararDisco{visibility:hidden}
+@media(orientation:landscape) and (max-height:430px){
+ .gramophone:has(.cargado) .tocadiscos{padding-top:10px;padding-bottom:10px}
+ .gramophone:has(.cargado) .mueble{width:min(37vw,75dvh)}
+ .gramophone .mandos{padding-top:48px}
+ .gramophone .mandos h2{font-size:1.12rem}
+}

@@ -122,3 +122,20 @@
   .miedo .frases p {transition:none}
   .miedo .visor,.miedo #codigo,.miedo .escena {animation:none}
 }
+
+.miedo .finPista[inert]{visibility:hidden;opacity:0}
+.miedo .finPista{display:grid;justify-items:center;gap:10px;margin-top:var(--hueco)}
+@media(orientation:landscape) and (max-height:450px){
+ .miedo .finPista{gap:7px}
+ .miedo .frases .preludio{margin-bottom:.32em}
+ .miedo .finPista .primary{min-height:44px;padding:8px 14px}
+}
+
+@media(orientation:landscape) and (max-height:380px){
+ .miedo:not(.juicioRobot) .encuentro{bottom:max(9px,env(safe-area-inset-bottom))}
+ .miedo .confesion .frases{font-size:clamp(16px,5dvh,18px);line-height:1.16}
+ .miedo .confesion .finPista{margin-top:7px;gap:6px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .miedo .finPista{transition:opacity .35s ease .25s}
+}

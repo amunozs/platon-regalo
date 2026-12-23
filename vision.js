@@ -505,7 +505,8 @@ function vision(){
    })
  }
  function pruebas(){
-   panel.hidden=false;ajustar()
+   panel.hidden=false;ajustar();
+   ui.querySelector('.goSalon').innerHTML=volverSalon()
  }
  function responder(indices){
    const lineas=indices.map(i=>dialogosCuadros.aciertos[i]);

@@ -62,3 +62,11 @@ main:has(#balcon:not([hidden])) h1{margin-top:14px;font-size:2rem}
 .niveles button[aria-pressed=false]:disabled{opacity:.5}
 .correo.cerrado :is(.asunto,.sello,#enviar),.correo.cerrado+#ayuda{display:none}
 .correo.cerrado:has(#conectar[hidden]) dl{margin-bottom:0}
+
+#reconectar{margin-top:14px}
+#reconectar:not([hidden])~.correo :is(.sello,.asunto,#enviar){display:none}
+#reconectar:not([hidden])~.correo #conectar{background:none;color:#ffdf99;box-shadow:none;font-size:.94rem;min-height:44px}
+main:has(#reconectar:not([hidden])){display:flex;flex-direction:column}
+main:has(#reconectar:not([hidden])) :is(header,h1,#conexion,#reconectar,#ayuda){order:-1}
+
+main:has(#reconectar:not([hidden]))>section{width:100%}

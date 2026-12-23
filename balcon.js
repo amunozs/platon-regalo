@@ -538,6 +538,7 @@ function balcon(){
    if(fase==='suelo'){
      if(g.caidaPendiente){delete g.caidaPendiente;save()}
      Oriente.balcon();
+     acciones.innerHTML=volverSalon();
      if(!Libre.activo&&!test){mandos(true);return}
      mando('Ver la caída','play',()=>pasar('caida'));
      mando('Volver a jugar','reset',()=>{
@@ -587,7 +588,7 @@ function balcon(){
    // Si Ana recoge la nota con la escena aún abierta, dejar acabar el plano
    // y mantener la salida a la vista sin volver a ofrecer la repetición.
    if(fase==='suelo'&&g.notaRecogida&&document.body.classList.contains('mirada')){
-     acciones.replaceChildren();
+     acciones.querySelectorAll('.circle').forEach(b=>b.remove());
      estrellas.setAttribute('aria-label','El balcón está vacío');
      mandos(false);
      document.body.classList.remove('mirada')

@@ -290,3 +290,18 @@ fieldset{border:0;margin:13px 0 0;padding:0}legend{font-weight:700;font-size:1re
  .investigation .reportHead{padding-bottom:4px}
  .investigation .reportHead svg{width:31px;height:31px}
 }
+
+.solvedCase .primary{margin:14px auto 4px;min-height:52px}
+@media(orientation:portrait) and (max-height:620px){
+ .solvedCase .bookScene{--cover-width:125px;margin:12px auto}
+}
+@media(orientation:landscape) and (max-height:625px){
+ .frame:has(.solvedCase){max-width:950px}
+ .solvedCase{display:grid;grid-template-columns:34% 1fr;max-width:840px;align-items:center}
+ .solvedCase .bookScene{grid-area:1/1/7/2;--cover-width:min(23vw,37dvh);margin:auto}
+ .solvedCase>*:not(.bookScene){grid-column:2}
+ .solvedCase blockquote{margin:6px auto;font-size:1.2rem}
+ .solvedCase .primary{margin:8px 0 4px}
+ .solvedCase p{line-height:1.25}
+ .solvedCase h2{font-size:1.8rem}
+}

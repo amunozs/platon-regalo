@@ -53,6 +53,9 @@ body:has(.gp:is([data-fase=luces],[data-fase=carrera],[data-fase=previa],[data-f
 /* Consola de análisis del GP */
 .gp[data-fase=telemetria]{background:linear-gradient(125deg,#203950,#091729 58%,#102d44)}
 body:has(.gp[data-fase=telemetria]) #dust,.gp[data-fase=telemetria]::before,.gp[data-fase=telemetria] #immersive{display:none}
+.gp[data-fase=telemetria] .goSalon{display:none}
+.gpDatos footer .volverSalon{font-size:1rem;min-height:48px;padding:8px 18px}
+@media(max-width:390px){.gpDatos footer:has(#gpRepetir){flex-direction:column}}
 .gp[data-fase=telemetria] #gpPanel{padding:calc(var(--top) + 52px) 0 var(--bot);background:none}
 
 .gpDatos{width:min(92vw,660px);color:#eaf7ff}

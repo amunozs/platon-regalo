@@ -88,3 +88,10 @@
  .vision .consulta p{font-size:15px}
  .vision label{margin-bottom:4px}
 }
+
+.vision .goSalon .volverSalon{background:linear-gradient(179deg,#ffdfa0,#f6bd68);padding-inline:14px}
+.vision:has(.juicioRobot) .goSalon,.vision:has(.vozCuadros:not([hidden])) .goSalon:has(.volverSalon){display:none}
+@media(orientation:portrait){
+ .vision:has(.sellos:not(.editando)) .goSalon:has(.volverSalon){inset:auto 0 var(--bot);text-align:center}
+}
+@media(max-width:365px){.vision .goSalon .volverSalon{font-size:.94rem;padding-inline:8px}}

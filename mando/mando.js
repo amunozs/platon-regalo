@@ -5,6 +5,15 @@
  const canal='urn:x-cast:es.platon.directo';
  const id=nombre=>document.getElementById(nombre);
  const conectar=id('conectar'),salir=id('salir'),enviar=id('enviar');
+ const reconectar=id('reconectar'),claveSesion='platon-mando-sesion-v1';
+ // El mando recuerda solo la sesión de Cast. Cada enlace exige un nuevo
+ // intercambio con la partida antes de permitir órdenes.
+ let guardada='',buscando=false,selector=false,plazo;
+ try{guardada=localStorage.getItem(claveSesion)||''}catch{}
+ function recordar(valor){
+   guardada=valor;
+   try{if(valor)localStorage.setItem(claveSesion,valor);else localStorage.removeItem(claveSesion)}catch{}
+ }
  const recoger=id('recoger'),niveles=[id('facil'),id('dificil')];
  function nivel(m){
    const elegido=niveles.find(b=>b.id===m?.dificultad);
@@ -86,11 +95,19 @@
    texto('enviar','Esperando la partida…');
    situacion(titulo,ayuda)
  }
+ function finBusqueda(){
+   clearTimeout(plazo);buscando=false;reconectar.disabled=false
+ }
+ function sinRespuesta(titulo='La partida no responde'){
+   finBusqueda();
+   reconectar.hidden=false;
+   esperar(titulo,'Deja el juego abierto en el otro móvil y pulsa «Reconectar mando». Se buscará la misma sesión sin cambiar la emisión.')
+ }
  function recibir(ns,m){
    if(!sesion)return;
    try{if(typeof m==='string')m=JSON.parse(m)}catch{return}
    if(m?.correo==='sinJuego'){
-     esperar('Tele conectada','Abre la partida en el otro móvil y conéctalo a esta tele.');return
+     if(!buscando)sinRespuesta('Tele conectada, sin partida');return
    }
    if(m?.correo!=='estado'||!Number.isInteger(m.turno)||m.turno<=confirmado||m.turno>turno||!Object.hasOwn(avisos,m.estado))return;
    ultimo=Date.now();confirmado=m.turno;
@@ -99,6 +116,8 @@
      partida=m.partida;
      return
    }
+   finBusqueda();
+   reconectar.hidden=true;
    partida=m.partida;
    const [estado,ayuda]=avisos[m.estado];
    situacion(m.ensayo?'Ensayo conectado':'Partida conectada',ayuda,true);
@@ -119,28 +138,61 @@
    enviando=''
  }
  function consultar(orden='consultar'){
-   if(!sesion||document.hidden)return;
+   if(!sesion||!visible())return;
    const actual=sesion;
    const n=++turno;
-   sesion.sendMessage(canal,{correo:'mando',orden,partida,turno:n}).catch(()=>{
-     if(sesion===actual&&confirmado<n)esperar('Sin confirmación','Comprueba que ambos móviles están conectados a la misma tele.')
-   })
+   function fallo(){
+     if(sesion===actual&&confirmado<n&&!buscando)sinRespuesta('Sin confirmación')
+   }
+   try{actual.sendMessage(canal,{correo:'mando',orden,partida,turno:n}).catch(fallo)}
+   catch{fallo()}
+ }
+ function soltar(){
+   try{sesion?.removeMessageListener(canal,recibir)}catch{}
+   sesion=null;confirmado=turno
  }
  function unir(s){
    if(!s||s===sesion)return;
-   sesion?.removeMessageListener(canal,recibir);
-   sesion=s;ultimo=Date.now();confirmado=turno;
+   const clave=s.getSessionId();
+   if(!selector&&clave!==guardada)return;
+   soltar();
+   recordar(clave);
+   sesion=s;ultimo=Date.now();
    conectar.hidden=true;enviar.hidden=salir.hidden=id('biblioteca').hidden=id('balcon').hidden=false;
    esperar('Tele conectada','Buscando el juego de Platón…');
-   sesion.addMessageListener(canal,recibir);
+   try{sesion.addMessageListener(canal,recibir)}catch{sinRespuesta();return}
    consultar()
  }
  function desconectar(){
-   sesion?.removeMessageListener(canal,recibir);
-   sesion=null;enviar.hidden=salir.hidden=id('biblioteca').hidden=id('balcon').hidden=true;
+   soltar();finBusqueda();
+   enviar.hidden=salir.hidden=id('biblioteca').hidden=id('balcon').hidden=true;
+   reconectar.hidden=!guardada;
    conectar.hidden=conectar.disabled=false;
-   esperar('Sin conexión','Cuando el juego ya se vea en la tele, elige el mismo Chromecast.')
+   texto('conectarTexto',guardada?'Elegir otra sesión':'Conectar a la tele');
+   if(guardada)esperar('Mando desconectado','Pulsa «Reconectar mando» para recuperar la partida. Elige otra sesión solo si has iniciado una emisión nueva desde el juego.');
+   else esperar('Sin conexión','Cuando el juego ya se vea en la tele, elige el mismo Chromecast.')
  }
+ function recuperar(){
+   if(!ctx||!guardada||buscando||selector||!visible())return;
+   buscando=true;
+   reconectar.hidden=false;reconectar.disabled=true;conectar.hidden=true;
+   esperar('Reconectando…','Buscando la partida en la misma tele.');
+   // Reenlazar también si Chrome conserva el objeto pero perdió su listener.
+   // No abrir el selector ni terminar la sesión compartida para recuperarlo.
+   soltar();
+   plazo=setTimeout(()=>{
+     if(sesion)sinRespuesta();else desconectar()
+   },6500);
+   const actual=ctx.getCurrentSession();
+   if(actual?.getSessionId()===guardada)unir(actual);
+   function buscarSesion(){
+     try{chrome.cast.requestSessionById(guardada)}catch{}
+   }
+   buscarSesion();
+   // Tras una recarga, Cast puede tardar en completar su inicialización.
+   setTimeout(()=>{if(buscando&&!sesion)buscarSesion()},1400)
+ }
+ reconectar.onclick=recuperar;
  function pedir(boton,orden,espera){
    if(!partida||boton.disabled||enviando||!sesion)return;
    // Descartar respuestas pendientes de consultas anteriores al toque.
@@ -153,23 +205,32 @@
  enviar.onclick=()=>pedir(enviar,'enviar','Confirmando el envío…');
  recoger.onclick=()=>pedir(recoger,'recoger','Confirmando la recogida…');
  conectar.onclick=async()=>{
-   if(!ctx||sesion)return;
-   conectar.disabled=true;
+   if(!ctx||sesion||buscando||selector)return;
+   selector=true;reconectar.disabled=conectar.disabled=true;
    try{await ctx.requestSession();unir(ctx.getCurrentSession())}
    catch{if(!sesion)desconectar()}
-   finally{conectar.disabled=false}
+   finally{selector=false;reconectar.disabled=conectar.disabled=false}
  };
- salir.onclick=()=>{if(sesion)ctx.endCurrentSession(false);desconectar()};
+ salir.onclick=()=>{
+   const conectado=!!sesion;
+   recordar('');desconectar();
+   if(conectado)ctx.endCurrentSession(false)
+ };
  function pulso(){
-   if(!sesion||document.hidden)return;
-   if(Date.now()-ultimo>6500)esperar('La partida no responde','Comprueba la conexión del otro móvil. Si la tele sigue sin responder, vuelve a conectar el juego y después el mando.');
+   if(!sesion||!visible())return;
+   if(!buscando&&Date.now()-ultimo>6500)sinRespuesta();
    // Reintentar una orden perdida hasta la confirmación o la pérdida del enlace.
    // Las órdenes son idempotentes en el móvil de juego.
    consultar(enviando||'consultar')
  }
  setInterval(pulso,1500);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)pulso()});
- window.addEventListener('pageshow',pulso);
+ function alVolver(){
+   if(!visible())return;
+   if(!sesion||Date.now()-ultimo>6500)recuperar();
+   else pulso()
+ }
+ document.addEventListener('visibilitychange',alVolver);
+ window.addEventListener('pageshow',e=>{if(e.persisted)alVolver()});
  window.__onGCastApiAvailable=ok=>{
    if(ctx)return;
    if(!ok){situacion('Cast no disponible','Abre este enlace en Chrome, con el móvil en la misma wifi que el Chromecast.');return}
@@ -177,10 +238,13 @@
    ctx=fw.CastContext.getInstance();
    ctx.addEventListener(fw.CastContextEventType.SESSION_STATE_CHANGED,e=>{
      if(['SESSION_STARTED','SESSION_RESUMED'].includes(e.sessionState))unir(e.session);
-     if(e.sessionState==='SESSION_ENDED')desconectar()
+     if(e.sessionState==='SESSION_ENDED'&&sesion&&(!e.session||e.session===sesion))desconectar()
    });
    ctx.setOptions({receiverApplicationId:'B1A2DE0A',autoJoinPolicy:chrome.cast.AutoJoinPolicy.PAGE_SCOPED,resumeSavedSession:false});
-   if(!sesion)desconectar()
+   if(!sesion){
+     desconectar();
+     if(guardada)recuperar()
+   }
  };
  const sdk=document.createElement('script');
  sdk.src='https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';

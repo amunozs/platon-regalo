@@ -57,6 +57,7 @@ function measureFlight(){
  flightWindow={x:usableW*.5,y:(usableH+pad)*.5,diameter:Math.max(108,Math.min(usableW*.834,(usableH-pad)*.843))}
 }
 const exitNav=()=>`<nav class="goSalon">${btn('discWalk','Atrás','mini','back')}</nav>`;
+const volverSalon=()=>btn('discWalk','Volver al salón','primary volverSalon','back');
 const preguntaLibro='¿Qué libro buscas?';
 function found(){
  filmDone=false;shortFilm=!motion||!!g.libroAnticipado;returnAt=null;lastFrame=0;afterFlight='';swat=-10;
@@ -126,7 +127,7 @@ function askAuthor(){
    feedback.innerHTML=`<p>Vale, Ana, voy a serte sincero.</p>
      <p class="acierto">Has acertado… pero antes de tiempo.</p>
      <p>Sigue jugando. Sabrás cuándo volver aquí.</p>`;
-   form.insertAdjacentHTML('beforeend',btn('discWalk','Volver al salón','primary','back'));
+   form.insertAdjacentHTML('beforeend',volverSalon());
    solucionTemporal=null;
    measureFlight()
  }
@@ -162,7 +163,7 @@ function finishBook(){
  foot.classList.add('ready');
  if(g.coordenadas){
    foot.innerHTML=`<div class="kicker">La divina comedia</div>
-    ${Atlas.pista()}<div class="actions">${btn('discWalk','Volver con Platón','primary','back')}</div>`;
+    ${Atlas.pista()}<div class="actions">${volverSalon()}</div>`;
    chime(2);return
  }
  foot.innerHTML=`<div class="kicker" aria-label="Edición de Abada. Paraíso, canto XV, versos 97 a 99.">Edición de Abada</div><h2>La divina comedia</h2>

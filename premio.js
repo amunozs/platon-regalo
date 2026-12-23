@@ -219,7 +219,7 @@ function premio(){
          <i>v</i>(<i>t</i>) = 2<i>t</i><span class="gpRaiz">√<i>t</i></span> + ${a}(<i>t</i> − ${b})²
        </div>
      </div>
-     <footer>${btn('discWalk','Volver al estudio','primary','back')}
+     <footer>${volverSalon()}
        ${Libre.activo||test?'<button class="text" id="gpRepetir">'+ico('reset')+'Repetir carrera</button>':''}
      </footer>
    </article>`;
