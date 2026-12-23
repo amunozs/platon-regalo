@@ -227,7 +227,7 @@ function go(name,despertar=false){
  clearTimeout(delay);if(cleanup)cleanup(name);cleanup=resizeWorld=solucionTemporal=null;advancing=false;
  if(dialog.open)dialog.close();$('#live').className='';
  scene=name;vigilarPantalla();Tele.sincronizar();
- document.title=(name==='carta'?'Una carta de Oriente':'El teorema de Platón')+' · Noche de Reyes';
+ document.title=(name==='carta'?'Una carta de Oriente':'La mirada de Platón')+' · Noche de Reyes';
 
  if(name!=='reyes'&&name!=='cover'&&name!=='room'&&name!=='carta'){
    // Si se interrumpe el desenlace, volver al atlas con el acierto guardado.
@@ -267,7 +267,7 @@ function cover(){
   play.innerHTML=`<section class="cover fill"><div id="immersive"></div><div class="coverShade"></div>
   ${test?`<div class="rehearse">${btn('gallery','Ver salón','mini','eye')}</div>`:''}
   <div class="heroCopy">${crown}<div class="kicker">Noche de Reyes</div>
-  <h1><span>El teorema</span><span><i>de</i> Platón</span></h1>${ribbon}
+  <h1><span>La mirada</span> <span><i>de</i> Platón</span></h1>${ribbon}
   ${btn('start',scenePreview&&!ensayoCarta?'Ver la escena':hasSave?(g.completed?'Volver al final':'Continuar'):'Comenzar la aventura','primary','paw')}
   ${g.completed&&!scenePreview?btn('libre','Modo libre','mini','paw'):!test&&!hasSave?btn('reyes','Los Reyes en la tele','text'):''}
   ${hasSave?btn('restart','Nueva partida','text'):''}</div>
@@ -450,7 +450,7 @@ function opcionesPartida(){
 function puedeResolver(){return (Libre.activo||test)&&typeof solucionTemporal==='function'}
 function menu(){
  if(scene==='explore')Casa.stash();
- modal(Libre.activo?'Modo libre':test?'Partida de ensayo':'El teorema de Platón',opcionesPartida(),
+ modal(Libre.activo?'Modo libre':test?'Partida de ensayo':'La mirada de Platón',opcionesPartida(),
    btn('close','Seguir')+(puedeResolver()?textbtn('resolver','Resolver al instante'):'')+
    (Libre.activo?textbtn('libre','Pruebas y vídeos'):'')+textbtn('home','Portada'))
 }
